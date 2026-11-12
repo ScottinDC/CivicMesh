@@ -122,7 +122,7 @@ Export a portable, versioned organization snapshot:
 node src/export.js harbor > harbor-export.json
 ```
 
-Exports contain that organization's owned coordination records and participant workflows, including its private-visibility coordination items. They exclude private provider notes, credentials and other organizations' inventory. Treat an export as organization data, not as a public network broadcast. Import/merge and signed federation are not implemented.
+Exports contain that organization's owned coordination records and participant workflows, including its private-visibility coordination items. They exclude private provider notes, credentials and other organizations' inventory. Treat an export as organization data, not as a public network broadcast. Import/merge is not implemented; signed federation runs separately using the independent-node commands above.
 
 ## How distributed is this?
 

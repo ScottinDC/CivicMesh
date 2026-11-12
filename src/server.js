@@ -20,8 +20,8 @@ export function createConsole(mesh, { port = 8787 } = {}) {
     if (![`127.0.0.1:${actualPort}`, `localhost:${actualPort}`].includes(req.headers.host)) return json(403, { error: 'Local host required' });
     const origin = req.headers.origin;
     if (origin && ![`http://127.0.0.1:${actualPort}`, `http://localhost:${actualPort}`].includes(origin)) return json(403, { error: 'Origin denied' });
-    const url = new URL(req.url, `http://127.0.0.1:${actualPort}`);
     try {
+      const url = new URL(req.url, `http://127.0.0.1:${actualPort}`);
       if (req.method === 'GET' && assets[url.pathname]) {
         const [file, type] = assets[url.pathname];
         const content = readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8').replace('__CSRF_TOKEN__', token);

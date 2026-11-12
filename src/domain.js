@@ -1,4 +1,4 @@
-import { DatabaseSync } from 'node:sqlite';
+import { openDatabase } from './database.js';
 import { randomUUID, createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -28,17 +28,17 @@ export class Mesh {
   constructor(path = defaultPath(), { clock = Date.now } = {}) {
     this.clock = clock;
     if (path !== ':memory:') mkdirSync(dirname(resolve(path)), { recursive: true });
-    this.db = new DatabaseSync(path);
-    this.db.exec(`PRAGMA journal_mode=WAL; PRAGMA busy_timeout=5000;
-      CREATE TABLE IF NOT EXISTS objects (bucket TEXT, id TEXT, body TEXT NOT NULL, PRIMARY KEY(bucket,id));`);
-    this.tx(() => {
-      if (!this.get('meta', 'seeded')) {
-        for (const org of organizations) {
-          this.put('orgs', org);
-          this.put('private', { id: org.id, owner: org.id, internalNote: 'Synthetic local-only case note — never exported' });
-          for (const provider of ['airtable', 'slack']) this.put('connections', {
-            id: `${org.id}:${provider}`, owner: org.id, provider, mode: 'mock', state: 'connected', lastSuccess: this.clock()
-          });
+    this.db = openDatabase(path);
+    try {
+      this.db.exec('CREATE TABLE IF NOT EXISTS objects (bucket TEXT, id TEXT, body TEXT NOT NULL, PRIMARY KEY(bucket,id));');
+      this.tx(() => {
+        if (!this.get('meta', 'seeded')) {
+          for (const org of organizations) {
+            this.put('orgs', org);
+            this.put('private', { id: org.id, owner: org.id, internalNote: 'Synthetic local-only case note — never exported' });
+            for (const provider of ['airtable', 'slack']) this.put('connections', {
+              id: `${org.id}:${provider}`, owner: org.id, provider, mode: 'mock', state: 'connected', lastSuccess: this.clock()
+            });
         }
         for (const record of seedRecords(this.clock())) {
           this.put('items', record);
@@ -46,7 +46,8 @@ export class Mesh {
         }
         this.put('meta', { id: 'seeded', version: 1 });
       }
-    });
+      });
+    } catch (error) { this.db.close(); throw error; }
   }
   close() { this.db.close(); }
   get(bucket, key) {

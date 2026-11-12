@@ -12,6 +12,8 @@ Private keys/configuration are created with mode 0600 and node directories with 
 
 Anyone controlling a node's operating-system account can read its keys, edit its database or approve actions. The demo creates all six nodes on one machine; this does not isolate them from that machine's operator. Real organizations need independently administered hosts and authenticated human identities. An AI agent with general shell access can cross the local operator boundary even though approval is absent from MCP.
 
+Both storage modes configure a busy timeout before WAL initialization and retry transient SQLite busy errors within a five-second startup budget. Startup failures close their database connection; business transactions are not automatically replayed. The legacy HTTP console catches malformed request URLs and returns an error without terminating.
+
 Owner SQLite transactions serialize reservations. Cached discovery never reserves stock. Holds expire; committed/fulfilled quantities never auto-release. Lost replies retain uncertainty and are reconciled with the same reservation ID. New commitments stop when their owner is unavailable, while other nodes retain their local state.
 
 Safety assumes the owner's durable database and identity survive restart. Database loss or rollback is not an ordinary outage: restoring an old backup can lose commitments or regress counters and requires reconciliation before serving traffic. Signatures cannot prevent dishonest stock claims, physical food shortages, an operator editing data or a stolen key impersonating a node.

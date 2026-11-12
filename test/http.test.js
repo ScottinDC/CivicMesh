@@ -5,6 +5,29 @@ import { request } from 'node:http';
 import { Mesh } from '../src/domain.js';
 import { createConsole } from '../src/server.js';
 
+test('malformed request targets return 400 and leave the console usable', async () => {
+  const mesh = new Mesh(':memory:'); const server = createConsole(mesh, { port: 0 });
+  server.listen(0, '127.0.0.1'); await once(server, 'listening');
+  const port = server.address().port;
+  try {
+    for (const path of ['//%', 'http://[']) {
+      const status = await new Promise((resolve, reject) => {
+        // Pass the raw request target; fetch would normalize/reject it locally.
+        const req = request({ hostname: '127.0.0.1', port, path }, res => {
+          res.resume(); res.on('end', () => resolve(res.statusCode));
+        });
+        req.on('error', reject); req.end();
+      });
+      assert.equal(status, 400);
+    }
+    const base = `http://127.0.0.1:${port}`;
+    const page = await fetch(base); assert.equal(page.status, 200);
+    const token = (await page.text()).match(/name="civicmesh-token" content="([^"]+)"/)[1];
+    const response = await fetch(`${base}/api/state`, { headers: { 'x-civicmesh-token': token } });
+    assert.equal(response.status, 200); assert.equal((await response.json()).actor, 'harbor');
+  } finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); mesh.close(); }
+});
+
 test('local console serves assets, rejects foreign origins, and supports human approval workflow', async () => {
   const mesh = new Mesh(':memory:'); const server = createConsole(mesh, { port: 0 });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
