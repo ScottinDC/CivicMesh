@@ -1,0 +1,13 @@
+node_modules/
+data/
+coverage/
+.env
+.DS_Store
+*.log
+# Local review memo contains private source-document links; not a public asset.
+docs/mcp-prototype-plan.md
+*-export.json
+# Node identities must never enter source control, even if copied outside data/.
+private.pem
+node.sqlite*
+node.json

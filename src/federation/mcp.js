@@ -1,0 +1,31 @@
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { z } from 'zod';
+import { loadConfig, configPath } from './config.js';
+import { FederationNode } from './node.js';
+import { httpTransport } from './http.js';
+
+const config = loadConfig(process.env.CIVICMESH_NODE_CONFIG || configPath(process.env.CIVICMESH_ORG || 'harbor'));
+const node = new FederationNode(config, { transport: httpTransport(config.peers) });
+const server = new McpServer({ name: `civicmesh-federated-${config.id}`, version: '0.2.0' });
+const id = z.string().uuid(), peer = z.string().min(1).max(40);
+function tool(name, description, shape, fn, readOnly = false) {
+  server.registerTool(name, { description, inputSchema: z.object(shape).strict(), annotations: { readOnlyHint: readOnly, destructiveHint: false, openWorldHint: true } }, async args => {
+    try { const result = await fn(args); return { content: [{ type: 'text', text: JSON.stringify(result) }], structuredContent: { result } }; }
+    catch (error) { return { isError: true, content: [{ type: 'text', text: error.message }] }; }
+  });
+}
+tool('node_state', 'Read this organization’s local offers, cached peer availability, reservation states and mock connector outcomes. Cached records do not guarantee capacity.', {}, () => node.state(), true);
+tool('sync_peer_availability', 'Fetch signed availability from an explicitly trusted peer; verify signature, audience, expiry and sequence.', { peer }, a => node.sync(a.peer));
+tool('prepare_reservation', 'Draft an immutable reservation from cached availability. A human must approve locally before sending it.', { peer, offerId: z.string().min(1).max(120), quantity: z.number().int().positive(), requestKey: z.string().min(1).max(120) }, a => node.prepare(a.peer, a.offerId, a.quantity, a.requestKey));
+tool('coordinate_reservation', 'Send/retry the SAME approved reservation ID. Owner approval creates a lease; commitment requires an online owner. An uncertain result is not a confirmed commitment.', { id }, a => node.act(a.id));
+tool('reconcile_reservation', 'Query signed owner status after a lost reply or restart. Retains an uncertain state if the owner cannot be contacted.', { id }, a => node.act(a.id, 'status'));
+tool('cancel_reservation', 'Cancel an uncommitted proposal/hold at its owner. Cannot release committed stock.', { id }, a => node.act(a.id, 'cancel'));
+tool('fulfill_reservation', 'Confirm receipt at the authoritative owner. Retries use the same ID and are idempotent.', { id }, a => node.act(a.id, 'fulfill'));
+tool('flush_mock_outcomes', 'Deliver this node’s queued mock Slack/Airtable outcomes without real provider calls.', {}, () => node.flush());
+// Human approval deliberately absent from the MCP interface.
+server.registerResource('federation-guide', 'civicmesh://federation', { mimeType: 'text/plain' }, async uri => ({ contents: [{ uri: uri.href, text: `Node ${config.id}. Each node has independent storage and an Ed25519 key. Sync, prepare, obtain local human approval via the operator CLI, coordinate, obtain supplier approval, coordinate again, then fulfill. Never substitute a new reservation ID after a timeout. Committed stock does not automatically expire. Private keys and operator approvals are not exposed as tools.` }] }));
+let closed = false; const close = () => { if (!closed) { closed = true; node.close(); } };
+process.on('SIGINT', () => { close(); process.exit(0); }); process.on('SIGTERM', () => { close(); process.exit(0); });
+await server.connect(new StdioServerTransport());
+server.onclose = close;

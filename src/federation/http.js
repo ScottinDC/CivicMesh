@@ -1,0 +1,58 @@
+import { createServer } from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
+import { FederationNode } from './node.js';
+
+const MAX_BYTES = 256 * 1024;
+async function readBounded(stream) {
+  const chunks = []; let size = 0;
+  for await (const chunk of stream) { size += chunk.length; if (size > MAX_BYTES) throw new Error('Message too large'); chunks.push(Buffer.from(chunk)); }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+export function httpTransport(peers, { timeout = 1500 } = {}) {
+  return async (peer, request) => {
+    const entry = peers[peer]; if (!entry) throw new Error('Untrusted peer');
+    const url = new URL(entry.url);
+    if (url.username || url.password || (url.protocol !== 'https:' && !(url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)))) throw new Error('Peer URL requires HTTPS outside loopback');
+    const response = await fetch(url, { method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(request), signal: AbortSignal.timeout(timeout) });
+    if (!response.ok) throw new Error(`Peer HTTP ${response.status}`);
+    return readBounded(response.body);
+  };
+}
+function tokenMatches(provided, expected) {
+  if (typeof provided !== 'string') return false;
+  const a = Buffer.from(provided), b = Buffer.from(`Bearer ${expected}`);
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+export function createNodeServer(config, { node = new FederationNode(config, { transport: httpTransport(config.peers) }) } = {}) {
+  const server = createServer(async (req, res) => {
+    const send = (status, value) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(value)); };
+    const port = server.address()?.port || config.port;
+    if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host) || req.headers.origin) return send(403, { error: 'Local host required; browser-origin requests are not supported' });
+    if (req.method === 'GET' && req.url === '/health') return send(200, { node: config.id, ready: true });
+    if (req.method !== 'POST' || !['/peer', '/admin'].includes(req.url)) return send(404, { error: 'Not found' });
+    if (req.url === '/admin' && !tokenMatches(req.headers.authorization, config.adminToken)) return send(403, { error: 'Local operator token required' });
+    try {
+      const payload = await readBounded(req);
+      if (req.url === '/peer') return send(200, node.receive(payload));
+      return send(200, { result: await localAction(node, payload) });
+    } catch (error) { return send(400, { error: error.message.slice(0, 1000) }); }
+  });
+  server.requestTimeout = 5000; server.headersTimeout = 5000;
+  return { server, node };
+}
+export async function localAction(node, a) {
+  switch (a.action) {
+    case 'state': return node.state();
+    case 'sync': return node.sync(a.peer);
+    case 'prepare': return node.prepare(a.peer, a.offerId, a.quantity, a.key);
+    case 'approve-intent': return node.approveIntent(a.id);
+    case 'approve-reservation': return node.approveReservation(a.id);
+    case 'coordinate': return node.act(a.id);
+    case 'status': case 'cancel': case 'fulfill': return node.act(a.id, a.action);
+    case 'flush': return node.flush();
+    case 'connection': return node.setConnection(a.provider, a.state);
+    case 'visibility': return node.setVisibility(a.offerId, a.visibility);
+    case 'publish': return node.publishOffer(a.offer);
+    default: throw new Error('Unknown local action');
+  }
+}

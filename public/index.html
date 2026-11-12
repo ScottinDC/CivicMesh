@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="civicmesh-token" content="__CSRF_TOKEN__">
+  <title>CivicMesh · Coordination desk</title><link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header><div><span class="eyebrow">CIVICMESH / LOCAL ALPHA</span><h1>Coordination desk</h1><p>Shared capacity. Clear handoffs. Organizations stay in control.</p></div>
+    <label>Acting as · synthetic role switch<select id="organization" aria-label="Synthetic organization"></select></label></header>
+  <aside class="notice">SYNTHETIC DEMO · Six fictional organizations. Slack and Airtable are local simulations. This console can impersonate any demo organization; it is not production authentication.</aside>
+  <div id="feedback" role="status" aria-live="polite">Loading local network…</div>
+  <main>
+    <section class="intro"><div><span class="eyebrow">TRY A COMPLETE HANDOFF</span><h2>40 boxes. Two organizations.<br>One visible outcome.</h2><p>Create a need as Harbor Pantry, find Island Garden's offer, and propose a match. Approve as Harbor, switch to Garden to approve and accept, then switch back to Harbor to confirm receipt.</p></div>
+      <form id="need-form"><h3>Publish a shared need</h3><label>Pantry boxes<input id="quantity" type="number" value="40" min="1" max="100000" required></label>
+      <label>Service area<select id="zone"><option>Alameda</option><option>Oakland</option></select></label>
+      <p>Window: tomorrow, from this time for four hours. All times are shown in your browser's local timezone.</p><button type="submit">Create need →</button></form></section>
+    <section><div class="section-title"><h2>Network capacity</h2><button id="refresh" class="secondary">Refresh</button></div><div id="items" class="grid"></div></section>
+    <section id="candidate-section" hidden><h2>Candidate matches</h2><div id="candidates" class="grid"></div></section>
+    <section><h2>Handoffs & approvals</h2><div id="matches" class="grid"></div></section>
+    <section><h2>Closed-loop referrals</h2><form id="referral-form" class="inline"><label>Send a pantry-box referral to<select id="referral-target"></select></label><button>Send referral</button></form><div id="referrals" class="grid"></div></section>
+    <section><h2>Mock connections</h2><p>Disconnect a provider to test a failed delivery. Reconnect and retry; the same event is delivered only once.</p><div id="connections" class="grid"></div><div class="actions"><button id="flush">Deliver / retry queued outcomes</button><button id="sync" class="secondary">Refresh mock Airtable capacity</button></div></section>
+    <section class="two-col"><div><h2>Mock Slack messages</h2><div id="messages"></div></div><div><h2>Mock Airtable outcomes</h2><div id="writebacks"></div></div></section>
+    <section class="two-col"><div><h2>Delivery queue</h2><div id="outbox"></div></div><div><h2>Activity history</h2><div id="events"></div></div></section>
+  </main><footer>Local ownership, shared coordination. This alpha uses one SQLite coordination store; it does not implement peer discovery, blockchain or distributed consensus.</footer>
+</body></html>

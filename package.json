@@ -1,0 +1,30 @@
+{
+  "name": "civicmesh-mcp-prototype",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Local MCP coordination prototype with six synthetic organizations and mock connectors",
+  "type": "module",
+  "engines": {
+    "node": ">=24.0.0 <25"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "demo": "node src/server.js",
+    "mcp": "node src/mcp.js",
+    "demo:scenario": "node src/scenario.js",
+    "demo:reset": "node src/reset.js",
+    "federation:init": "node src/federation/cli.js init",
+    "federation:demo": "node src/federation/walkthrough.js",
+    "node": "node src/federation/server.js",
+    "federation": "node src/federation/cli.js",
+    "mcp:federation": "node src/federation/mcp.js",
+    "test:federation": "node --test --test-concurrency=1 test/federation*.test.js",
+    "test": "node --test --test-concurrency=1 test/*.test.js",
+    "check": "node --check src/domain.js && node --check src/server.js && node --check src/mcp.js && node --check public/app.js && node --check src/federation/node.js && node --check src/federation/protocol.js && node --check src/federation/http.js && node --check src/federation/mcp.js && node --check src/federation/cli.js",
+    "verify": "npm run check && npm test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}

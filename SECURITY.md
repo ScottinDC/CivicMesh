@@ -1,0 +1,31 @@
+# Prototype security boundaries
+
+## Federation 0.2
+
+Each organization has a separate database, Ed25519 key and pinned peer public keys. Its owner is authoritative for availability and reservations. Signed canonical-JSON envelopes bind sender, recipient, operation, request ID and expiry. Snapshots carry persistent sequence numbers; reservation states carry monotonic versions. Exact reservation terms bind approvals and idempotent retries.
+
+Requester and supplier approvals are local operator actions, unavailable as MCP tools or peer operations. Remote peers rely on the requesting organization's signature as its assertion of authorization; they cannot independently prove a human clicked approval. Supplier approval remains independently enforced at the resource owner.
+
+The operator CLI uses a random per-node bearer token stored in protected local configuration. HTTP binds to loopback, validates Host, rejects browser Origin headers, caps bodies at 256 KiB and applies timeouts. Peer URLs require HTTPS outside loopback; redirects are rejected. Trusted peers are capped at 120 requests per minute and 100 active proposals/holds each. These controls are not a complete internet-facing denial-of-service defense.
+
+Private keys/configuration are created with mode 0600 and node directories with mode 0700 on supporting systems. The initializer refuses existing directories instead of replacing keys. An existing database is checked against its node identity/key. Model-visible tools never return keys, admin tokens or private provider notes.
+
+Anyone controlling a node's operating-system account can read its keys, edit its database or approve actions. The demo creates all six nodes on one machine; this does not isolate them from that machine's operator. Real organizations need independently administered hosts and authenticated human identities. An AI agent with general shell access can cross the local operator boundary even though approval is absent from MCP.
+
+Owner SQLite transactions serialize reservations. Cached discovery never reserves stock. Holds expire; committed/fulfilled quantities never auto-release. Lost replies retain uncertainty and are reconciled with the same reservation ID. New commitments stop when their owner is unavailable, while other nodes retain their local state.
+
+Safety assumes the owner's durable database and identity survive restart. Database loss or rollback is not an ordinary outage: restoring an old backup can lose commitments or regress counters and requires reconciliation before serving traffic. Signatures cannot prevent dishonest stock claims, physical food shortages, an operator editing data or a stolen key impersonating a node.
+
+There is no automatic key rotation, certificate authority, quorum, hardware key storage, cross-node atomic transaction, signed append-only audit chain or global consensus. Signed responses are retained as evidence; local audit rows are not tamper-proof. Terminal reservations and attempt/audit logs need retention and storage quotas before long-running deployment.
+
+Home dining additionally needs moderation, consent, private address handling and incident processes. Group purchasing needs thresholds, campaign deadlines, payment/refund rules and a multi-buyer commitment model. Signed availability alone does not provide those safeguards.
+
+## Legacy shared-database mode
+
+Use only synthetic data. This alpha has a local role-switching console and fixed environment-selected MCP identity; neither is production authentication. Do not expose the console to a network or connect real organizational records.
+
+Before a live pilot: implement authenticated memberships, server-side human authorization, per-organization credential storage, retention and withdrawal policies, real provider reconciliation and deployment hardening. Review all data that can enter model context.
+
+Tests cover organization scoping, approval binding, source-field allowlists, HTTP origin checks and capacity races. They do not establish regulatory compliance or resistance to a malicious local operator.
+
+If publishing this repository, configure a private security-reporting channel before inviting external users. Do not include actual case records or credentials in issue reports.
