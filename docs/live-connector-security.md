@@ -1,6 +1,6 @@
 # Live-connector security contract
 
-**Status: requirements for the next phase; not implemented.** Defined November 12, 2026 following accepted [ADR 001](architecture-decision-001.md). The current release has mock Slack/Airtable connections, local operator tokens and synthetic data only. This document does not authorize account connection, importing real records, remote exposure or credential creation. Blockchain and broader peer discovery remain deferred.
+**Status: full operational contract remains a future gate. The [read-only Airtable preview](airtable-readonly.md) implements a limited, non-publishing subset; allocation, writeback and individual staff controls are not implemented.** Defined November 12, 2026 following accepted [ADR 001](architecture-decision-001.md). Reservation workflows still use mock Slack/Airtable connections, local operator tokens and synthetic data. The opt-in preview may read a dedicated Airtable test base. This document does not authorize account connection, importing real records, remote exposure or credential creation. Blockchain and broader peer discovery remain deferred.
 
 Each organization's node remains its own MCP entry point and reservation authority for its network allocation. Existing tools retain operational records. Connectors cannot grant approvals or bypass the node's reservation rules.
 

@@ -1,3 +1,4 @@
+import { previewAirtable } from '../connectors/airtable-client.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
@@ -23,6 +24,15 @@ tool('reconcile_reservation', 'Query signed owner status after a lost reply or r
 tool('cancel_reservation', 'Cancel an uncommitted proposal/hold at its owner. Cannot release committed stock.', { id }, a => node.act(a.id, 'cancel'));
 tool('fulfill_reservation', 'Confirm receipt at the authoritative owner. Retries use the same ID and are idempotent.', { id }, a => node.act(a.id, 'fulfill'));
 tool('flush_mock_outcomes', 'Deliver this node’s queued mock Slack/Airtable outcomes without real provider calls.', {}, () => node.flush());
+if (process.env.CIVICMESH_AIRTABLE_CONFIG) {
+  let previewRunning = false;
+  tool('preview_airtable_inventory', 'Read configured Airtable inventory as an unshared preview. Does not change offers or reservations.', {}, async () => {
+    if (previewRunning) throw new Error('Airtable preview already running');
+    previewRunning = true;
+    try { return await previewAirtable(process.env.CIVICMESH_AIRTABLE_CONFIG, config.id); }
+    finally { previewRunning = false; }
+  }, true);
+}
 // Human approval deliberately absent from the MCP interface.
 server.registerResource('federation-guide', 'civicmesh://federation', { mimeType: 'text/plain' }, async uri => ({ contents: [{ uri: uri.href, text: `Node ${config.id}. Each node has independent storage and an Ed25519 key. Sync, prepare, obtain local human approval via the operator CLI, coordinate, obtain supplier approval, coordinate again, then fulfill. Never substitute a new reservation ID after a timeout. Committed stock does not automatically expire. Private keys and operator approvals are not exposed as tools.` }] }));
 let closed = false; const close = () => { if (!closed) { closed = true; node.close(); } };

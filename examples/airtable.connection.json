@@ -1,0 +1,15 @@
+{
+  "organization": "harbor",
+  "enabled": false,
+  "generation": 1,
+  "baseId": "app00000000000000",
+  "tableId": "tbl00000000000000",
+  "fields": {
+    "category": "fld00000000000001",
+    "unit": "fld00000000000002",
+    "zone": "fld00000000000003",
+    "quantity": "fld00000000000004",
+    "availableFrom": "fld00000000000005",
+    "availableUntil": "fld00000000000006"
+  }
+}

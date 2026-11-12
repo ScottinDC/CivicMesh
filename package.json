@@ -20,8 +20,9 @@
     "mcp:federation": "node src/federation/mcp.js",
     "test:federation": "node --test --test-concurrency=1 test/federation*.test.js",
     "test": "node --test --test-concurrency=1 test/*.test.js",
-    "check": "node --check public/federation/dashboard.js && node --check public/federation/dashboard-view.js && node --check src/federation/dashboard.js && node --check src/database.js && node --check src/domain.js && node --check src/server.js && node --check src/mcp.js && node --check public/app.js && node --check src/federation/node.js && node --check src/federation/protocol.js && node --check src/federation/http.js && node --check src/federation/mcp.js && node --check src/federation/cli.js",
-    "verify": "npm run check && npm test"
+    "check": "node --check public/federation/dashboard.js && node --check public/federation/dashboard-view.js && node --check src/federation/dashboard.js && node --check src/database.js && node --check src/domain.js && node --check src/server.js && node --check src/mcp.js && node --check public/app.js && node --check src/federation/node.js && node --check src/federation/protocol.js && node --check src/federation/http.js && node --check src/federation/mcp.js && node --check src/federation/cli.js && node --check src/connectors/airtable.js && node --check src/connectors/airtable-mcp.js && node --check src/connectors/airtable-client.js && node --check src/connectors/airtable-entry.js && node --check src/connectors/airtable-cli.js",
+    "verify": "npm run check && npm test",
+    "airtable:preview": "node src/connectors/airtable-cli.js"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",

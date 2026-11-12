@@ -12,6 +12,14 @@ npm run federation:demo
 
 Tests run sequentially, except deliberate competing requests used to verify transaction safety. The HTTP integration test runs a supplier in one temporary child process and Harbor in the test process with separate databases. It kills the supplier using SIGKILL, restarts it from existing files and checks recovery. It closes that child before starting an MCP subprocess. Cleanup removes test data and task-created processes. No browser tabs or watchers are required.
 
+## Read-only Airtable integration verification
+
+November 12, 2026: `npm run verify` passed **74/74 tests**, with no failures or skips, including **24 new Airtable security/protocol regressions**. Syntax checks and both `npm run demo:scenario` and `npm run federation:demo` passed. Initial sandbox verification passed 70 tests; four existing HTTP tests could not bind loopback (`EPERM`). Re-running with loopback permission passed all 74; no test was skipped or weakened.
+
+Coverage includes fixed GET/resource/field restrictions; strict empty MCP arguments; rejection of write tools and organization overrides; opaque source IDs; private-field filtering; invalid quantities/units/windows and injected content; redacted provider/credential errors; 301/401/403/404/429/500 responses; oversized/malformed responses; repeated cursors/records; pagination ceilings; in-flight disable/generation changes; concurrent-read rejection and recovery. Tests exercise actual MCP protocol messages and a standalone stdio subprocess. No additional runtime dependency was introduced.
+
+Provider responses are synthetic. No real account was connected, no Keychain credential was created/read, and no live Airtable request was made. Keychain ACLs, actual PAT grants and test-account interoperability still require deployment verification. This is implementation regression evidence, **not a new Codex Security scan**, and the earlier dashboard scan does not cover this change. See [setup and limitations](airtable-readonly.md) and [ADR 002](architecture-decision-002.md).
+
 ## Codex Security review and remediation
 
 A Standard Codex Security review of commit `30fb65d69f45ad79a028418efaf9cc2f740e3601` reviewed all 36 tracked files sequentially. It found no reportable vulnerability within the documented local synthetic trust boundaries; it was not an independent audit or production clearance. Its validation exposed two robustness defects: an unauthenticated malformed request target crashed the legacy console, and one legacy concurrency test failed with `database is locked` during startup (44/45 passed). A targeted retry passed; the original failure remains part of the verification history.
