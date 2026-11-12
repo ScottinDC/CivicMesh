@@ -18,7 +18,28 @@ A Standard Codex Security review of commit `30fb65d69f45ad79a028418efaf9cc2f740e
 
 The follow-up fixes move URL parsing into the handler's error boundary and share SQLite initialization between both storage modes. Initialization installs the busy timeout before WAL access and retries primary/extended SQLite busy errors within a five-second budget. Non-busy errors propagate; unsuccessful initialization closes its connection. Federation database permissions are set before WAL initialization. Business transactions are not automatically replayed.
 
-New regressions send malformed raw HTTP targets and then verify that the console still serves an authenticated state request. Two separate storage tests hold an exclusive database lock while another client starts, release it, and verify successful WAL initialization and preserved data. The existing competing-reservation test still verifies capacity safety. All 48 tests pass after the fixes. These targeted checks do not constitute a new full Codex Security scan or prove every possible crash/recovery interleaving.
+New regressions send malformed raw HTTP targets and then verify that the console still serves an authenticated state request. Two separate storage tests hold an exclusive database lock while another client starts, release it, and verify successful WAL initialization and preserved data. The existing competing-reservation test still verifies capacity safety. All 48 tests passed after the fixes; the subsequent full rescan is recorded below. These tests do not prove every possible crash/recovery interleaving.
+
+## Latest Codex Security rescan
+
+Completed November 12, 2026 against [commit `cff20d8`](https://github.com/ScottinDC/CivicMesh/commit/cff20d86e5a302b119b4f25feef0bff58c43fa13), using the Standard Codex Security workflow. Scan ID: `259eaef3-39c0-4470-8631-ada8998b9518`.
+
+**Result: both fixes verified; no remaining reportable vulnerabilities identified within the documented local synthetic prototype boundaries.** The review covered all 39 tracked files, including the dashboard, both storage modes, peer protocol, reservation lifecycle, MCP interfaces, tests, CI and documentation. Dependency review covered lockfile metadata, not installed third-party implementations or a fresh online advisory lookup.
+
+| Verification | Observed result |
+| --- | --- |
+| Full regression suite | `npm run verify`: syntax checks and 48/48 tests passed; zero failures or skips on Node.js 24.14.0 |
+| Dashboard crash regression | Malformed raw request targets returned HTTP 400; a subsequent authenticated state request succeeded |
+| Repeated contention checks | Ten additional sequential rounds of three selected tests passed: both storage startup tests and the competing-reservation test, for 30/30 passes |
+| Persistent-lock deadline | Legacy and federation startup returned `SQLITE_BUSY` after approximately 5.24 and 5.23 seconds respectively, rather than retrying indefinitely |
+| Recovery after lock release | Both storage modes reopened successfully with the marker data preserved |
+| Federation protections | Signature, requester authorization, stale-response, approval, capacity and crash/restart regressions passed |
+
+The timeout observations reflect SQLite's approximate native timing, not an exact five-second wall-clock guarantee. The 30 repeated checks supplement the 48-test suite; they are not 30 new permanent test cases. The deadline/recovery probe was a scan-only validation script. Its script and output, the full regression output, and the generated report are retained in the local Codex Security scan artifacts under the scan ID above; those artifacts are not committed to this repository.
+
+The fix commit also passed [GitHub Actions run 43310944283](https://github.com/ScottinDC/CivicMesh/actions/runs/43310944283), including the regression suite and both documented walkthroughs. That CI run is separate from the subsequent Codex Security rescan and its additional probes.
+
+The rescan was read-only and sequential, without an independent second auditor. It supports continued prototype development, not production deployment clearance. Real provider integrations, multi-host TLS deployment, production human authentication, key rotation, retention, backup rollback recovery and human usability remain outside this verification. No source changes were made during the rescan, and its temporary test processes exited. Later code changes require their own verification; this result is bound to the commit above.
 
 ## Security and failure coverage
 

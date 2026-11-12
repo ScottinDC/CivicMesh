@@ -13,6 +13,8 @@ The guided walkthrough creates six isolated node stores, runs a supplier in a se
 
 For persistent nodes and manual approvals, follow the [federation setup and operator guide](docs/federation.md). For security and adaptability evidence, see [verification coverage and remaining limits](docs/verification.md). `npm run verify` checks both versions, including actual MCP and HTTP integration.
 
+The [November 12, 2026 Codex Security rescan](docs/verification.md#latest-codex-security-rescan) of commit `cff20d8` verified the dashboard crash and SQLite startup fixes. All 48 regression tests and 30 additional contention checks passed; no remaining reportable vulnerabilities were identified within the documented local synthetic boundaries. This is not production deployment clearance.
+
 ## Earlier shared-database demonstration
 
 A local coordination desk for six fictional community organizations. An AI client can discover capacity, propose a handoff and track outcomes through MCP. People approve commitments in a separate local console. Slack and Airtable are persistent local simulations; no account, API key, model subscription or external message is required to run the demo or tests.
