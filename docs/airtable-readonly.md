@@ -45,7 +45,7 @@ Each read reloads configuration before credential access, before every page and 
 
 Limits: one read at a time per node MCP process; 5 pages × 100 rows maximum, 1 MiB per response, 15-second API deadline, and a 25-second client tool timeout. Multiple independent clients share provider quotas; this is not a global rate limiter. No automatic retries: 401/403, rate limits, redirects, outages, malformed data, duplicate records/cursors, size limits and incomplete pagination all return a generic failure, without provider bodies or cached results. Wait for provider rate limits to recover before retrying. Check mapping, Keychain access and provider permissions locally. No partial snapshot is accepted. Pagination does not provide transactional snapshot isolation across concurrent Airtable edits.
 
-The integration holds no source cache/checkpoint, has no writeback, and never replenishes network inventory. Future publishing requires allocation approval, freshness checks on holds/commits, persisted reconciliation and individual staff access controls. The existing synthetic dashboard security scan does not cover this integration.
+The integration holds no source cache/checkpoint, has no writeback, and never replenishes network inventory. Future publishing requires allocation approval, freshness checks on holds/commits, persisted reconciliation and individual staff access controls. The separate [Airtable security scan](verification.md#airtable-codex-security-scan) covers the read-only connector at commit `14eb0f2`; it found no reportable vulnerabilities. It does not validate actual provider grants or Keychain access controls.
 
 ## Tests and maintenance
 
@@ -57,3 +57,5 @@ npm run verify
 Tests inject synthetic provider responses (no real PAT, Keychain reads or Airtable traffic), exercise real MCP protocol validation and a real stdio subprocess, verify scope overrides/write-tool rejection, field filtering, redaction, pagination/response limits, failures and in-flight configuration changes. They do not establish real-account interoperability or Keychain ACL correctness. Before a test-account pilot, verify those manually under the intended OS identity, including revocation and a locked keychain. Before real operational data, satisfy the full [connector security contract](live-connector-security.md).
 
 No new runtime dependencies are added. Maintain the server with CivicMesh, review MCP SDK/API changes and advisories, and run this suite before updates. Activepieces remains optional under [ADR 002](architecture-decision-002.md).
+
+The scoped scan reran all 24 connector tests and passed four additional checks for streamed-response revocation, the actual API timeout, disabled-connection behavior and malformed provider fields. See the [verification summary and test-account checklist](verification.md#airtable-codex-security-scan) before connecting a dedicated test account.

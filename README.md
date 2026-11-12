@@ -17,6 +17,8 @@ Accepted: [architecture decision — existing tools, node storage, and blockchai
 
 The [November 12, 2026 dashboard security rescan](docs/verification.md#latest-codex-security-rescan) reviewed commit `b84c4e5`: 46 tracked files, 50 passing regression tests, and 15 passing scan-only HTTP checks. No reportable vulnerabilities were identified within the local synthetic boundaries. This is not production clearance. The [live-connector security contract](docs/live-connector-security.md) defines credential, permission, data, revocation, inventory and staff-access requirements before real records are connected.
 
+The [Airtable security scan](docs/verification.md#airtable-codex-security-scan) reviewed commit `14eb0f2`: no reportable vulnerabilities in the five connector files, with 24 connector tests and four additional security probes passing. Real PAT grants, Keychain permissions and provider interoperability still require dedicated test-account verification; no account has been connected.
+
 ## Earlier shared-database demonstration
 
 A local coordination desk for six fictional community organizations. An AI client can discover capacity, propose a handoff and track outcomes through MCP. People approve commitments in a separate local console. Slack and Airtable are persistent local simulations; no account, API key, model subscription or external message is required to run the demo or tests.

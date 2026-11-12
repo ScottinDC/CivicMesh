@@ -18,7 +18,35 @@ November 12, 2026: `npm run verify` passed **74/74 tests**, with no failures or 
 
 Coverage includes fixed GET/resource/field restrictions; strict empty MCP arguments; rejection of write tools and organization overrides; opaque source IDs; private-field filtering; invalid quantities/units/windows and injected content; redacted provider/credential errors; 301/401/403/404/429/500 responses; oversized/malformed responses; repeated cursors/records; pagination ceilings; in-flight disable/generation changes; concurrent-read rejection and recovery. Tests exercise actual MCP protocol messages and a standalone stdio subprocess. No additional runtime dependency was introduced.
 
-Provider responses are synthetic. No real account was connected, no Keychain credential was created/read, and no live Airtable request was made. Keychain ACLs, actual PAT grants and test-account interoperability still require deployment verification. This is implementation regression evidence, **not a new Codex Security scan**, and the earlier dashboard scan does not cover this change. See [setup and limitations](airtable-readonly.md) and [ADR 002](architecture-decision-002.md).
+Provider responses are synthetic. No real account was connected, no Keychain credential was created/read, and no live Airtable request was made. Keychain ACLs, actual PAT grants and test-account interoperability still require deployment verification. These implementation checks preceded the separate Airtable Codex Security scan recorded below; the earlier dashboard scan does not cover this change. See [setup and limitations](airtable-readonly.md) and [ADR 002](architecture-decision-002.md).
+
+## Airtable Codex Security scan
+
+Completed November 12, 2026 against [commit `14eb0f2`](https://github.com/ScottinDC/CivicMesh/commit/14eb0f287099c6e0dd90380a8943f614959e87f0), using the Standard Codex Security workflow. Scan ID: `6c77124c-115b-4afd-96b6-6bb67636ed3a`.
+
+**Result: no reportable vulnerabilities identified in the scoped read-only Airtable integration.** All five files under `src/connectors` were reviewed, with supporting inspection of the federation MCP entry point, configuration, protocol constraints, tests, example mapping and security/setup documentation. The review checked organization binding, Keychain credential handling, fixed provider destination and GET-only access, approved-field projection, error redaction, resource limits, revocation checks and child-process lifecycle.
+
+| Verification | Observed result |
+| --- | --- |
+| Connector regression rerun | 24/24 tests passed; no failures or skips |
+| Disk revocation during streamed response | Late result rejected after connection disable/generation change |
+| Actual API deadline | Stalled simulated fetch aborted after approximately 15 seconds; busy state recovered |
+| Disabled connection | Neither credential reader nor provider called |
+| Prototype-shaped provider fields | Malformed record rejected; no prototype pollution observed |
+| Implementation release evidence | Earlier full suite: 74/74 tests; syntax checks and both demos passed; [GitHub Actions run 43322513722](https://github.com/ScottinDC/CivicMesh/actions/runs/43322513722) succeeded |
+
+The four additional checks are scan-only probes, not new permanent regression cases. They supplement the 24 connector tests; the full 74-test suite was not rerun during this scoped scan. The generated report, canonical threat model/findings/coverage, probe source and validation logs are retained in local Codex Security artifacts under the scan ID above, not committed to this repository. The audit ran sequentially without an independent second auditor. Relevant SDK stdio implementation was inspected, but this was not a complete dependency-source audit or fresh advisory lookup.
+
+No account was connected, no Keychain credential was created/read, and no live Airtable request was made. Source remained unchanged, the disposable checkout was removed, and temporary test processes exited. This result is bound to the reviewed commit and is not whole-repository or production clearance.
+
+### Before a dedicated test-account connection
+
+- Use only synthetic inventory in one dedicated base. Verify the actual PAT grant is restricted to that base and `data.records:read`; the adapter cannot attest to its grant scopes.
+- Verify the intended OS service account, Keychain access controls, locked/missing credential behavior, and protected configuration permissions. Process separation is not an OS sandbox.
+- During the controlled test-account validation, confirm real-provider reads, local disable/generation changes, token rotation and provider-side revocation. Do not include the token or raw private records in logs, screenshots or issue reports.
+- Keep output preview-only. Operational inventory publishing, individual staff authorization, freshness/reconciliation controls, remote deployment and live writeback remain separate gates in the [connector security contract](live-connector-security.md).
+
+These are remaining deployment checks, not confirmed vulnerabilities. Recording this scan does not connect or authorize an account. Follow the [Airtable setup guide](airtable-readonly.md) when the test-account phase is explicitly started.
 
 ## Codex Security review and remediation
 
