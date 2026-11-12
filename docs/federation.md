@@ -94,9 +94,9 @@ Use `src/federation/mcp.js` instead of legacy `src/mcp.js`. The MCP process read
 }
 ```
 
-Tools: `node_state`, `sync_peer_availability`, `prepare_reservation`, `coordinate_reservation`, `reconcile_reservation`, `cancel_reservation`, `fulfill_reservation`, `flush_mock_outcomes`. The resource `civicmesh://federation` explains the workflow. No tool grants human approval or returns the admin token. Obtain approvals through the operator CLI.
+Tools: `node_state`, `sync_peer_availability`, `prepare_reservation`, `coordinate_reservation`, `reconcile_reservation`, `cancel_reservation`, `fulfill_reservation`, `flush_mock_outcomes`. The resource `civicmesh://federation` explains the workflow. No tool grants human approval or returns the admin token. Obtain approvals through the node dashboard or operator CLI.
 
-The federation interface is MCP plus CLI. The earlier browser dashboard remains a separate shared-database demo. A federated dashboard and authenticated human approval UI are follow-up work; the old role-switching screen does not authorize independent nodes.
+Each organization’s node is its own MCP entry point. Its MCP process queries configured trusted peers directly; no central MCP gateway is required. Broader peer discovery is deferred. The dashboard and MCP use the same node operations, but MCP exposes no approval tool. The old role-switching dashboard remains a separate legacy demo.
 
 ## Wire protocol and trust
 
@@ -168,3 +168,19 @@ The operator's node owns the offer; input cannot impersonate another owner. Allo
 | Bulk meal deals | Meal quantities, supplier approval, reservation states | Minimum-buy thresholds, deadlines, aggregation, conditional commitment, payments/refunds and cancellation |
 
 Tests exercise seats and meal batches through this same lifecycle. They do not implement household safety or all-or-nothing group purchasing. Geography remains limited to Alameda/Oakland and initialized node identities remain the six synthetic organizations. Extend schemas, onboarding and compatibility tests when adding real organizations, regions or resource classes. Commercial metadata should be a reviewed extension rather than arbitrary free text.
+
+## Independent-node dashboard
+
+After initialization, start the needed nodes as above and open `http://127.0.0.1:8800` for Harbor or `http://127.0.0.1:8801` for Garden. Open that organization’s local `data/federation/<organization>/node.json` in an editor and copy its `adminToken` into the unlock form. Never share or commit this token. It grants local operator authority, not an individually attributable staff account. The browser keeps it in memory only; lock or reload to forget it.
+
+1. In Harbor, refresh Garden’s signed availability and prepare a quantity draft.
+2. Review and approve the exact request, then send it. Preparing alone reserves nothing.
+3. In Garden’s dashboard, refresh the desk, review the incoming request, and approve a temporary capacity hold.
+4. Return to Harbor, check owner status, and commit the handoff before the hold expires.
+5. Confirm receipt only after delivery. Deliver queued outcomes to inspect mock message/writeback counts.
+
+Use separate organization URLs; each dashboard is fixed to its own node. When a request is uncertain, check owner status or retry that same request. Do not create a replacement after a timeout. Refresh expired peer availability before drafting. Peer refresh and queue delivery are explicit; there is no background network polling.
+
+The dashboard API requires the exact same Origin plus that node’s bearer token; peer and CLI administration endpoints continue to reject browser Origin requests. The static page contains no credentials. Tokens are not kept in cookies or browser storage. This remains a loopback synthetic pilot: local machine access is trusted, production staff authentication and protected remote deployment remain future work.
+
+Existing tools remain the intended operational systems of record, with a node coordination journal as described in [accepted ADR 001](architecture-decision-001.md). Current Slack and Airtable outcomes are mocks. Live connectors, blockchain, and broader peer discovery are deferred.

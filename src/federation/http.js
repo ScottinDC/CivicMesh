@@ -1,6 +1,7 @@
 import { createServer } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import { FederationNode } from './node.js';
+import { dashboardAsset, dashboardCommand, dashboardState } from './dashboard.js';
 
 const MAX_BYTES = 256 * 1024;
 async function readBounded(stream) {
@@ -26,13 +27,36 @@ function tokenMatches(provided, expected) {
 export function createNodeServer(config, { node = new FederationNode(config, { transport: httpTransport(config.peers) }) } = {}) {
   const server = createServer(async (req, res) => {
     const send = (status, value) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(value)); };
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
     const port = server.address()?.port || config.port;
-    if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host) || req.headers.origin) return send(403, { error: 'Local host required; browser-origin requests are not supported' });
+    if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host)) return send(403, { error: 'Local host required' });
+    const origin = `http://${req.headers.host}`;
+    const browserApi = req.method === 'POST' && req.url === '/dashboard/api';
+    if (browserApi) {
+      // Same-origin is mandatory, even for callers with an operator token. No CORS.
+      if (req.headers.origin !== origin || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) return send(403, { error: 'Same-origin dashboard request required' });
+      if (!tokenMatches(req.headers.authorization, config.adminToken)) return send(403, { error: 'This node’s operator token is required' });
+    } else if (req.headers.origin && (req.headers.origin !== origin || ['/peer', '/admin'].includes(req.url))) {
+      return send(403, { error: 'Origin denied' });
+    }
     if (req.method === 'GET' && req.url === '/health') return send(200, { node: config.id, ready: true });
-    if (req.method !== 'POST' || !['/peer', '/admin'].includes(req.url)) return send(404, { error: 'Not found' });
+    if (req.method === 'GET') {
+      try {
+        const asset = dashboardAsset(req.url);
+        if (asset) { res.writeHead(200, { 'Content-Type': asset.type }); return res.end(asset.body); }
+      } catch { return send(500, { error: 'Dashboard asset unavailable' }); }
+    }
+    if (!browserApi && (req.method !== 'POST' || !['/peer', '/admin'].includes(req.url))) return send(404, { error: 'Not found' });
     if (req.url === '/admin' && !tokenMatches(req.headers.authorization, config.adminToken)) return send(403, { error: 'Local operator token required' });
     try {
       const payload = await readBounded(req);
+      if (browserApi) {
+        const command = dashboardCommand.parse(payload);
+        return send(200, { result: command.action === 'state' ? dashboardState(node) : await localAction(node, command) });
+      }
       if (req.url === '/peer') return send(200, node.receive(payload));
       return send(200, { result: await localAction(node, payload) });
     } catch (error) { return send(400, { error: error.message.slice(0, 1000) }); }

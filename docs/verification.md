@@ -90,3 +90,11 @@ The code review traced peer HTTP input through verification, schemas, recipient 
 Remaining deployment work is explicit in [SECURITY.md](../SECURITY.md): authenticated humans, separate operator hosts, key lifecycle, TLS/proxy operation, secret management, backup rollback recovery, retention/storage quotas, real provider behavior and independent audit. Loopback-only services and local OS control are intentional alpha boundaries. Signed messages do not prove honest stock, physical delivery or tamper-proof history.
 
 GitHub Actions `Verify prototype` runs the reproducible checks on pushes and pull requests. Consult its run for the commit under review; the local verification record above is separate from hosted CI results.
+
+## Independent-node dashboard verification — November 12, 2026
+
+The dashboard release adds two tests, bringing `npm run verify` to **50 passing tests**. New coverage exercises dashboard asset delivery and security headers, exact-Origin enforcement, sibling-node token rejection, command allowlisting, extra identity-field rejection, explicit two-party approval, stable prepare IDs, lost commit replies, same-ID recovery, inventory preservation, receipt confirmation, duplicate mock delivery, and action/freshness presentation rules. Existing tests retain offline-process restart, concurrent allocation and MCP integration coverage.
+
+Manual in-app browser verification used temporary synthetic data: unlock, signed peer refresh, quantity draft, explicit approval dialog, submission to proposed state, narrow-screen rendering at 390 pixels, and lock clearing the displayed organization records. The full two-party lifecycle is covered by HTTP integration tests; this is not a claim of exhaustive browser automation or accessibility certification. Temporary preview data, server and tab were removed.
+
+The earlier security scan remains bound to `cff20d8`; no new Codex Security scan was run for this release. Live providers, blockchain, automatic peer discovery, production staff identity and multi-host deployment remain outside this verification scope.

@@ -31,3 +31,9 @@ Before a live pilot: implement authenticated memberships, server-side human auth
 Tests cover organization scoping, approval binding, source-field allowlists, HTTP origin checks and capacity races. They do not establish regulatory compliance or resistance to a malicious local operator.
 
 If publishing this repository, configure a private security-reporting channel before inviting external users. Do not include actual case records or credentials in issue reports.
+
+## Independent-node browser access
+
+The node dashboard requires an operator bearer token and an exact same-origin request for its strict command API. Tokens remain in browser memory and are cleared on lock/reload. No cookies or local storage hold credentials. Static dashboard assets contain no secrets. CLI `/admin` and signed `/peer` endpoints still reject browser Origin requests. The dashboard does not expose identity switching, connector mutation, or arbitrary publication commands.
+
+Operator tokens represent local organization authority, not authenticated individual staff. A trusted local machine user can read node configuration. Production identities, remote deployment, and connector credentials require a separate review. The historical Codex Security rescan applies to its recorded commit; it does not constitute a scan of this dashboard release.

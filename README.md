@@ -1,6 +1,6 @@
 # CivicMesh MCP prototype · federated alpha
 
-**New in 0.2:** independent organization nodes with separate databases and Ed25519 keys, signed availability exchange, owner-controlled reservations, and crash/reconnect tests. The earlier shared-database dashboard remains available as a separate legacy demonstration.
+**New in 0.2:** independent organization nodes with separate databases and Ed25519 keys, signed availability exchange, owner-controlled reservations, and crash/reconnect tests. Each independent node now serves its own operator dashboard. The earlier shared-database dashboard remains a separate legacy demonstration.
 
 Try the independent-node workflow with Node.js 24:
 
@@ -12,6 +12,8 @@ npm run federation:demo
 The guided walkthrough creates six isolated node stores, runs a supplier in a separate process, verifies signed availability, deliberately crashes the supplier, retries the same reservation after restart, and confirms fulfillment. Human approvals are simulated in this automated walkthrough. It removes its temporary process and data when finished.
 
 For persistent nodes and manual approvals, follow the [federation setup and operator guide](docs/federation.md). For security and adaptability evidence, see [verification coverage and remaining limits](docs/verification.md). `npm run verify` checks both versions, including actual MCP and HTTP integration.
+
+Accepted: [architecture decision — existing tools, node storage, and blockchain](docs/architecture-decision-001.md). Each node is its organization’s MCP entry point. Live connectors, blockchain, and broader peer discovery are deferred.
 
 The [November 12, 2026 Codex Security rescan](docs/verification.md#latest-codex-security-rescan) of commit `cff20d8` verified the dashboard crash and SQLite startup fixes. All 48 regression tests and 30 additional contention checks passed; no remaining reportable vulnerabilities were identified within the documented local synthetic boundaries. This is not production deployment clearance.
 

@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { once } from 'node:events';
+import { initialize, loadConfig } from '../src/federation/config.js';
+import { FederationNode } from '../src/federation/node.js';
+import { createNodeServer } from '../src/federation/http.js';
+import { requestActions, offerUsable } from '../public/federation/dashboard-view.js';
+
+test('dashboard access, two-party approval, lost commit response and same-ID recovery', async () => {
+ const root=mkdtempSync(join(tmpdir(),'civicmesh-dashboard-'));const nodes={},servers=[],urls={},configs={};let loseReply=false;
+ try {initialize(root,19880);
+ for(const id of ['harbor','garden']){const config=configs[id]=loadConfig(join(root,id,'node.json'));nodes[id]=new FederationNode(config,{transport:async(peer,message)=>{const result=nodes[peer].receive(message);if(loseReply&&message.operation==='commit')throw new Error('Lost reply');return result;}});const {server}=createNodeServer(config,{node:nodes[id]});servers.push(server);server.listen(0,'127.0.0.1');await once(server,'listening');urls[id]=`http://127.0.0.1:${server.address().port}`;}
+ const post=async(id,command,headers={})=>{const r=await fetch(urls[id]+'/dashboard/api',{method:'POST',headers:{Origin:urls[id],Authorization:`Bearer ${configs[id].adminToken}`,...headers},body:JSON.stringify(command)});return {status:r.status,...await r.json()};};
+ for(const path of ['/','/dashboard.js','/dashboard-view.js','/dashboard.css']){const r=await fetch(urls.harbor+path);assert.equal(r.status,200);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(r.headers.get('cache-control'),'no-store');assert.ok(!(await r.text()).includes(configs.harbor.adminToken));}
+ for(const origin of ['null','https://evil.invalid',urls.garden,''])assert.equal((await post('harbor',{action:'state'},{Origin:origin})).status,403);
+ assert.equal((await post('harbor',{action:'state'},{Authorization:`Bearer ${configs.garden.adminToken}`})).status,403);
+ assert.equal((await post('harbor',{action:'state'},{'Sec-Fetch-Site':'cross-site'})).status,403);
+ assert.equal((await post('harbor',{action:'state',actor:'garden'})).status,400);
+ assert.equal((await post('harbor',{action:'publish',offer:{}})).status,400);
+ assert.equal((await fetch(urls.harbor+'/admin',{method:'POST',headers:{Origin:urls.harbor,Authorization:`Bearer ${configs.harbor.adminToken}`},body:'{}'})).status,403);
+ const state=(await post('harbor',{action:'state'})).result;assert.equal(state.node,'harbor');assert.doesNotMatch(JSON.stringify(state),/PRIVATE KEY|adminToken/);
+ await post('harbor',{action:'sync',peer:'garden'});
+ const command={action:'prepare',peer:'garden',offerId:'offer-garden',quantity:40,key:'dashboard-request'};
+ const draft=(await post('harbor',command)).result;assert.equal((await post('harbor',command)).result.id,draft.id);
+ const act=(id,action)=>post(id,{action,id:draft.id});
+ assert.equal((await act('harbor','coordinate')).status,400);
+ await act('harbor','approve-intent');assert.equal((await act('harbor','coordinate')).result.status,'proposed');
+ assert.equal((await act('harbor','approve-reservation')).status,400);
+ assert.equal((await act('garden','approve-reservation')).result.status,'held');
+ loseReply=true;assert.equal((await act('harbor','coordinate')).result.status,'uncertain');loseReply=false;
+ assert.equal((await act('harbor','coordinate')).result.status,'committed');
+ assert.equal(nodes.garden.state().reservations.length,1);assert.equal(nodes.garden.state().ownOffers.find(o=>o.id==='offer-garden').remaining,20);
+ assert.equal((await act('harbor','fulfill')).result.status,'fulfilled');await post('garden',{action:'flush'});const count=nodes.garden.state().messages.length;await post('garden',{action:'flush'});assert.equal(nodes.garden.state().messages.length,count);
+ } finally {for(const s of servers){s.closeAllConnections();await new Promise(r=>s.close(r));}for(const n of Object.values(nodes))n.close();rmSync(root,{recursive:true,force:true});}
+});
+test('dashboard actions distinguish uncertainty, approval, receipt and stale discovery',()=>{
+ const draft={status:'draft',approved:false,terms:{requestUntil:100}};
+ assert.deepEqual(requestActions(draft,101),[]);assert.equal(requestActions(draft,99)[0][0],'approve-intent');
+ assert.equal(requestActions({...draft,approved:true},99)[0][0],'coordinate');
+ assert.equal(requestActions({status:'committed'},99)[0][0],'fulfill');
+ assert.equal(requestActions({status:'uncertain',pendingAction:'fulfill'},99)[1][0],'fulfill');
+ assert.deepEqual(requestActions({status:'fulfilled'},99),[]);
+ assert.equal(offerUsable({trusted:true,validUntil:100},{availableUntil:200,remaining:1},100),false);
+ assert.equal(offerUsable({trusted:false,validUntil:200},{availableUntil:200,remaining:1},100),false);
+});
