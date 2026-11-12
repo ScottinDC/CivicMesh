@@ -152,3 +152,5 @@ Acceptance evidence should show no over-allocation under concurrent requests; no
 - Which pilot organization and operational tool should determine the first live connector?
 
 Each organization’s node remains its own MCP entry point. The AI host connects to that node, which exchanges signed requests with configured trusted peers. No central MCP gateway is required. Broader peer discovery, live connectors, and blockchain remain deferred. The dashboard uses the existing reservation protocol.
+
+Implementation requirements for the deferred connector phase are defined in the [live-connector security contract](live-connector-security.md). This does not change the accepted independent-node architecture or enable live providers.

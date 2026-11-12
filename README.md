@@ -15,7 +15,7 @@ For persistent nodes and manual approvals, follow the [federation setup and oper
 
 Accepted: [architecture decision — existing tools, node storage, and blockchain](docs/architecture-decision-001.md). Each node is its organization’s MCP entry point. Live connectors, blockchain, and broader peer discovery are deferred.
 
-The [November 12, 2026 Codex Security rescan](docs/verification.md#latest-codex-security-rescan) of commit `cff20d8` verified the dashboard crash and SQLite startup fixes. All 48 regression tests and 30 additional contention checks passed; no remaining reportable vulnerabilities were identified within the documented local synthetic boundaries. This is not production deployment clearance.
+The [November 12, 2026 dashboard security rescan](docs/verification.md#latest-codex-security-rescan) reviewed commit `b84c4e5`: 46 tracked files, 50 passing regression tests, and 15 passing scan-only HTTP checks. No reportable vulnerabilities were identified within the local synthetic boundaries. This is not production clearance. The [live-connector security contract](docs/live-connector-security.md) defines credential, permission, data, revocation, inventory and staff-access requirements before real records are connected.
 
 ## Earlier shared-database demonstration
 

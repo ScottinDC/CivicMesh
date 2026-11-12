@@ -2,7 +2,7 @@
 
 This record covers the local synthetic alpha: automated regression tests, a code-level trust-boundary review and a reproducible walkthrough. No independent penetration test, formal proof, production assessment or human usability study has been performed.
 
-Verified locally on November 12, 2026 with Node.js 24.14.0: **48 tests passed, 0 failed, 0 skipped** via `npm run verify`. The guided `npm run federation:demo` walkthrough also completed successfully and removed its temporary process/data. GitHub-hosted results are recorded in the repository's Actions runs.
+Latest dashboard verification on November 12, 2026: **50 tests passed, 0 failed, 0 skipped** via `npm run verify`, plus **15 scan-only HTTP checks**. See the latest rescan below. Earlier 48-test results remain recorded as historical evidence. The guided `npm run federation:demo` walkthrough also completed successfully and removed its temporary process/data. GitHub-hosted results are recorded in the repository's Actions runs.
 
 ```sh
 npm run verify
@@ -20,7 +20,7 @@ The follow-up fixes move URL parsing into the handler's error boundary and share
 
 New regressions send malformed raw HTTP targets and then verify that the console still serves an authenticated state request. Two separate storage tests hold an exclusive database lock while another client starts, release it, and verify successful WAL initialization and preserved data. The existing competing-reservation test still verifies capacity safety. All 48 tests passed after the fixes; the subsequent full rescan is recorded below. These tests do not prove every possible crash/recovery interleaving.
 
-## Latest Codex Security rescan
+## Earlier fixes rescan
 
 Completed November 12, 2026 against [commit `cff20d8`](https://github.com/ScottinDC/CivicMesh/commit/cff20d86e5a302b119b4f25feef0bff58c43fa13), using the Standard Codex Security workflow. Scan ID: `259eaef3-39c0-4470-8631-ada8998b9518`.
 
@@ -40,6 +40,26 @@ The timeout observations reflect SQLite's approximate native timing, not an exac
 The fix commit also passed [GitHub Actions run 43310944283](https://github.com/ScottinDC/CivicMesh/actions/runs/43310944283), including the regression suite and both documented walkthroughs. That CI run is separate from the subsequent Codex Security rescan and its additional probes.
 
 The rescan was read-only and sequential, without an independent second auditor. It supports continued prototype development, not production deployment clearance. Real provider integrations, multi-host TLS deployment, production human authentication, key rotation, retention, backup rollback recovery and human usability remain outside this verification. No source changes were made during the rescan, and its temporary test processes exited. Later code changes require their own verification; this result is bound to the commit above.
+
+## Latest Codex Security rescan
+
+Completed November 12, 2026 against [dashboard commit `b84c4e5`](https://github.com/ScottinDC/CivicMesh/commit/b84c4e5890c1d831232521b99816ff172d6fcaef), using the Standard Codex Security workflow. Scan ID: `343629b6-6030-4131-bf25-7f3317939772`.
+
+**Result: zero reportable vulnerabilities identified within the documented local synthetic prototype boundaries.** All 46 tracked files were reviewed, including the independent-node dashboard, authorization, signed peer protocol, reservation state, persistence, both MCP interfaces, legacy demo, tests, CI and documentation. This supports further development; it is not production clearance or approval to connect real records.
+
+| Verification | Observed result |
+| --- | --- |
+| Regression suite in disposable source copy | Syntax checks and 50/50 tests passed; zero failures or skips |
+| Additional scan-only HTTP probes | 15/15 passed: missing token/origin, foreign-port origin, malformed/null/oversized JSON, injected approval identity, browser peer access, hostile CORS preflight, four protected-file/path requests, foreign Host, and authenticated recovery |
+| Rendering and token handling | Source review found text-only dynamic rendering, memory-only browser token handling, and no HTML injection, browser-storage or eval sinks in dashboard code; no browser-engine automation was run during this scan |
+| Approval and recovery | Existing tests verify two-party approval, cross-requester denial, signed-message checks, stale-response rejection, capacity safety, offline restart and lost-reply recovery |
+| Source integrity | Scan made no source changes; temporary test processes exited and disposable source copy was removed |
+
+The 15 probes are additional scan-only checks, not new permanent regression tests. The generated `report.md`, canonical `scan-manifest.json`, `findings.json`, `coverage.json`, and `artifacts/validation/{verify.log,dashboard-probes.log,dashboard-probes.mjs}` are retained in the local Codex Security workbench under the scan ID above. They are not published in Git; this summary avoids machine-specific paths and credentials. Measured scan token usage was unavailable.
+
+The reviewed dashboard commit separately passed [GitHub Actions run 43318248791](https://github.com/ScottinDC/CivicMesh/actions/runs/43318248791), including both walkthroughs. Hosted CI and the subsequent security scan are distinct evidence.
+
+Limitations: sequential review without an independent second auditor; dependency lock metadata only, without installed third-party implementation review or online advisory lookup; loopback synthetic deployment only. Real providers, personal data, staff identity, multi-host transport, backup rollback recovery and production operations were not validated. Later changes require their own verification. The [live-connector security contract](live-connector-security.md) defines the next phase's requirements and release gates; these are not implemented controls.
 
 ## Security and failure coverage
 
@@ -73,7 +93,7 @@ Implemented: a one-command guided walkthrough, CLI help, a documented end-to-end
 
 The walkthrough uses the same initialization, signatures, storage, peer HTTP and recovery functions as manual setup. HTTP tests exercise operator actions and MCP tests exercise the SDK transport. This establishes developer reproducibility, not ease of use for nontechnical coordinators.
 
-Before a field pilot, ask at least two coordinators to independently access their workspace, discover an offer, identify its source/freshness, approve their own action, distinguish proposed/held/committed/uncertain states, recover without creating a duplicate, and locate the outcome. Record completion rate, time, errors and assistance required. The CLI currently requires copying a reservation ID; a federated human approval UI is the next usability deliverable.
+Before a field pilot, ask at least two coordinators to independently access their workspace, discover an offer, identify its source/freshness, approve their own action, distinguish proposed/held/committed/uncertain states, recover without creating a duplicate, and locate the outcome. Record completion rate, time, errors and assistance required. The independent-node dashboard now removes the need to copy reservation IDs for routine approvals and handoffs; an observed coordinator usability study remains outstanding.
 
 ## Adaptability
 
@@ -97,4 +117,4 @@ The dashboard release adds two tests, bringing `npm run verify` to **50 passing 
 
 Manual in-app browser verification used temporary synthetic data: unlock, signed peer refresh, quantity draft, explicit approval dialog, submission to proposed state, narrow-screen rendering at 390 pixels, and lock clearing the displayed organization records. The full two-party lifecycle is covered by HTTP integration tests; this is not a claim of exhaustive browser automation or accessibility certification. Temporary preview data, server and tab were removed.
 
-The earlier security scan remains bound to `cff20d8`; no new Codex Security scan was run for this release. Live providers, blockchain, automatic peer discovery, production staff identity and multi-host deployment remain outside this verification scope.
+The earlier fixes scan remains bound to `cff20d8`; the subsequent dashboard scan of `b84c4e5` is recorded in the latest rescan section above. Live providers, blockchain, automatic peer discovery, production staff identity and multi-host deployment remain outside this verification scope.
