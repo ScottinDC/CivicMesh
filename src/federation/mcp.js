@@ -1,3 +1,4 @@
+import { loadOAuth } from '../connectors/airtable-oauth.js';
 import { previewAirtable } from '../connectors/airtable-client.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
@@ -24,12 +25,13 @@ tool('reconcile_reservation', 'Query signed owner status after a lost reply or r
 tool('cancel_reservation', 'Cancel an uncommitted proposal/hold at its owner. Cannot release committed stock.', { id }, a => node.act(a.id, 'cancel'));
 tool('fulfill_reservation', 'Confirm receipt at the authoritative owner. Retries use the same ID and are idempotent.', { id }, a => node.act(a.id, 'fulfill'));
 tool('flush_mock_outcomes', 'Deliver this node’s queued mock Slack/Airtable outcomes without real provider calls.', {}, () => node.flush());
-if (process.env.CIVICMESH_AIRTABLE_CONFIG) {
+const oauth = loadOAuth(config);
+if (oauth || process.env.CIVICMESH_AIRTABLE_CONFIG) {
   let previewRunning = false;
   tool('preview_airtable_inventory', 'Read configured Airtable inventory as an unshared preview. Does not change offers or reservations.', {}, async () => {
     if (previewRunning) throw new Error('Airtable preview already running');
     previewRunning = true;
-    try { return await previewAirtable(process.env.CIVICMESH_AIRTABLE_CONFIG, config.id); }
+    try { return oauth ? await oauth.preview() : await previewAirtable(process.env.CIVICMESH_AIRTABLE_CONFIG, config.id); }
     finally { previewRunning = false; }
   }, true);
 }

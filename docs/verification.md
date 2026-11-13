@@ -154,3 +154,26 @@ The dashboard release adds two tests, bringing `npm run verify` to **50 passing 
 Manual in-app browser verification used temporary synthetic data: unlock, signed peer refresh, quantity draft, explicit approval dialog, submission to proposed state, narrow-screen rendering at 390 pixels, and lock clearing the displayed organization records. The full two-party lifecycle is covered by HTTP integration tests; this is not a claim of exhaustive browser automation or accessibility certification. Temporary preview data, server and tab were removed.
 
 The earlier fixes scan remains bound to `cff20d8`; the subsequent dashboard scan of `b84c4e5` is recorded in the latest rescan section above. Live providers, blockchain, automatic peer discovery, production staff identity and multi-host deployment remain outside this verification scope.
+
+## Live Airtable and OAuth verification
+
+November 12, 2026 (America/Los_Angeles). A dedicated synthetic base in the user's existing Airtable account contains three inventory rows and a private-note sentinel. This was not a newly created separate provider account. No operational bases were read or modified.
+
+| Live PAT check | Observed result |
+| --- | --- |
+| Noninteractive Keychain access | Three separate reads succeeded without password prompts; subsequent live checks also completed without prompts |
+| Provider read | HTTP 200 |
+| Valid no-op PATCH of one synthetic quantity | HTTP 403; no record change |
+| Schema endpoint with records-only PAT | HTTP 403 |
+| Provider resource access removed, local adapter enabled | HTTP 403 and MCP preview rejected |
+| Access restored only to synthetic base | Three-row MCP preview passed, quantities 12/20/30; private-note sentinel excluded |
+| Restricted grant recheck | Read 200, write 403, schema 403 |
+| Local connection disabled | Preview rejected; then re-enabled with a new generation |
+
+The stored credential matched a second test token whose original grant covered all current/future bases. This mismatch was discovered before revocation testing. With the user's explicit approval, that broad grant was removed, denial was verified, and only the dedicated synthetic base was granted. The original first test token and unrelated tokens were not changed. No token or password was printed or committed. Provider **resource-access revocation**, not permanent token deletion, was tested. The legacy synthetic configuration is left enabled for explicit previews, with no polling or background server.
+
+OAuth implementation verification: `npm run verify` passed **89/89 tests**, no skips/failures, including 11 new OAuth regressions and four noninteractive Keychain wrapper tests. The native helper source passed a clang syntax check; the already-authorized installed binary was deliberately not replaced. OAuth tests use synthetic provider responses and temporary node-local vaults, not live OAuth grants. They cover state/PKCE/cookie binding, replay/expiry/denial, exact scopes, organization separation, encrypted storage, shared-vault refresh exclusion, disconnect races, provider failures, field projection and dashboard authentication/Origin gates. Temporary test listeners are closed by the suite.
+
+This is implementation/live-PAT evidence, **not a fresh Codex Security scan**. Earlier scans are bound to their earlier commits. Real OAuth registration, actual browser consent, provider rotation/revocation interoperability, remote deployment, production secrets management and individual staff identities are not verified by these tests. See [OAuth setup and limits](airtable-oauth.md).
+
+A manual Chrome dashboard check with one synthetic provider fixture passed: unlock, base/table selection, six preselected inventory fields, save, projected preview, and disconnect clearing the preview. A screenshot was retained locally. The fixture server and temporary data were removed; the pre-existing Airtable tab was restored. No real OAuth authorization was represented by this UI fixture.

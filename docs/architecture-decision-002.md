@@ -25,3 +25,7 @@ Its recommended [self-host deployment](https://www.activepieces.com/docs/install
 Individual servers reduce mandatory infrastructure but introduce per-project maintenance risk. Keep versions pinned, review changes, run provider contract tests, and replace abandoned servers behind the same narrow adapter interface. A future Activepieces adapter must meet those same tests, with per-organization credential/data isolation and controlled execution-log retention.
 
 Both choices leave SaaS providers centralized. Neither requires a central CivicMesh authority. Blockchain, live writeback, other live providers and broader peer discovery remain deferred.
+
+## OAuth follow-up
+
+[ADR 003](architecture-decision-003.md) adds per-node OAuth and dashboard field selection. Its shared adapter runs in the node process, while the legacy PAT path retains this ADR’s stdio child. OAuth requests read-only schema access for the picker. No central MCP entry point or credential broker is introduced.

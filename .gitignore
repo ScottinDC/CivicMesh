@@ -11,3 +11,8 @@ docs/mcp-prototype-plan.md
 private.pem
 node.sqlite*
 node.json
+
+# Per-node OAuth registration and credential vaults, even outside data/.
+airtable-oauth-client.json
+oauth.key
+oauth-vault.json*

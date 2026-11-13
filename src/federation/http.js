@@ -1,3 +1,4 @@
+import { loadOAuth, callbackPath } from '../connectors/airtable-oauth.js';
 import { createServer } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
 import { FederationNode } from './node.js';
@@ -24,7 +25,7 @@ function tokenMatches(provided, expected) {
   const a = Buffer.from(provided), b = Buffer.from(`Bearer ${expected}`);
   return a.length === b.length && timingSafeEqual(a, b);
 }
-export function createNodeServer(config, { node = new FederationNode(config, { transport: httpTransport(config.peers) }) } = {}) {
+export function createNodeServer(config, { node = new FederationNode(config, { transport: httpTransport(config.peers) }), oauth = loadOAuth(config) } = {}) {
   const server = createServer(async (req, res) => {
     const send = (status, value) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(value)); };
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -34,6 +35,21 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
     const port = server.address()?.port || config.port;
     if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host)) return send(403, { error: 'Local host required' });
     const origin = `http://${req.headers.host}`;
+    let requestUrl;
+    try { requestUrl = new URL(req.url, origin); } catch { return send(400,{error:'Invalid request target'}); }
+    if (req.method === 'GET' && requestUrl.pathname === callbackPath) {
+      // The OAuth redirect is authenticated by one-use state AND a browser-bound cookie,
+      // not by provider Origin or by the operator bearer token.
+      try {
+        if (!oauth || origin !== new URL(oauth.client.redirectUri).origin) throw new Error();
+        const cookies = (req.headers.cookie || '').split(';').map(s=>s.trim()).filter(s=>s.startsWith(oauth.cookieName+'='));
+        if (cookies.length !== 1) throw new Error();
+        await oauth.callback(requestUrl.searchParams,cookies[0].slice(oauth.cookieName.length+1));
+        res.setHeader('Set-Cookie',`${oauth.cookieName}=; HttpOnly; SameSite=Lax; Path=${callbackPath}; Max-Age=0`);
+        res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
+        return res.end('<!doctype html><title>Airtable connected</title><h1>Airtable connected</h1><p>Return to your organization desk, unlock it, and select the inventory fields to preview.</p><a href="/">Return to organization desk</a>');
+      } catch { return send(400,{error:'Airtable authorization failed or expired. Return to the desk and connect again.'}); }
+    }
     const browserApi = req.method === 'POST' && req.url === '/dashboard/api';
     if (browserApi) {
       // Same-origin is mandatory, even for callers with an operator token. No CORS.
@@ -55,6 +71,12 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
       const payload = await readBounded(req);
       if (browserApi) {
         const command = dashboardCommand.parse(payload);
+        if(command.action.startsWith('airtable-')) {
+          if(command.action==='airtable-status') return send(200,{result:oauth?oauth.state():{configured:false,connected:false,status:'setup-required'}});
+          if(!oauth)throw new Error('Node administrator must register Airtable OAuth first');
+          if(command.action==='airtable-connect'){const started=oauth.start(origin);res.setHeader('Set-Cookie',started.cookie);return send(200,{result:{url:started.url}});}
+          const result=await airtableAction(oauth,command);return send(200,{result});
+        }
         return send(200, { result: command.action === 'state' ? dashboardState(node) : await localAction(node, command) });
       }
       if (req.url === '/peer') return send(200, node.receive(payload));
@@ -79,4 +101,15 @@ export async function localAction(node, a) {
     case 'publish': return node.publishOffer(a.offer);
     default: throw new Error('Unknown local action');
   }
+}
+
+async function airtableAction(oauth,command){
+  try{switch(command.action){
+    case 'airtable-disconnect':return oauth.disconnect();
+    case 'airtable-bases':return await oauth.bases();
+    case 'airtable-tables':return await oauth.tables(command.baseId);
+    case 'airtable-configure':return await oauth.configure(command.mapping);
+    case 'airtable-preview':return await oauth.preview();
+    default:throw new Error();
+  }}catch{throw new Error('Airtable action unavailable. Check connection and selected fields, or reconnect.');}
 }

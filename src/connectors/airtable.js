@@ -1,6 +1,6 @@
+import { keychainCredential } from './keychain.js';
+export { keychainCredential } from './keychain.js';
 import { readFileSync } from 'node:fs';
-import { execFile } from 'node:child_process';
-import { promisify } from 'node:util';
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { nodeId, resourceUnits } from '../federation/protocol.js';
@@ -19,15 +19,6 @@ export function loadConnection(path, organization) {
     if (c.organization !== organization || !c.enabled) throw new Error();
     return c;
   } catch { throw new Error('Airtable connection disabled or invalid'); }
-}
-export async function keychainCredential(organization) {
-  nodeId.parse(organization);
-  if (process.platform !== 'darwin') throw new Error('Airtable requires macOS Keychain in this release');
-  try {
-    const { stdout } = await promisify(execFile)('/usr/bin/security', ['find-generic-password', '-s', 'org.civicmesh.airtable.read', '-a', organization, '-w'], { timeout: 5000, maxBuffer: 4096, env: {} });
-    const token = stdout.trim(); if (!/^pat[A-Za-z0-9._-]{10,1000}$/.test(token)) throw new Error();
-    return token;
-  } catch { throw new Error('Airtable credential unavailable'); }
 }
 const previewRow = z.object({
   category: z.enum(Object.keys(resourceUnits)), unit: z.enum([...new Set(Object.values(resourceUnits))]),

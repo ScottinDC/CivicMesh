@@ -1,13 +1,14 @@
 # Read-only Airtable MCP preview
 
-This opt-in integration reads a dedicated test base. It does not import offers, share records with peers, approve reservations, or change any database. It is available through a local CLI and the independent node's MCP entry point; there is no new dashboard connection editor. No account connection is required for tests. Do not use personal/client records or treat previews as reservable stock.
+This opt-in integration reads a dedicated test base. It does not import offers, share records with peers, approve reservations, or change any database. This page describes the legacy PAT path through a local CLI and node MCP entry point. For ordinary onboarding, use the new [dashboard OAuth flow](airtable-oauth.md), which requires no Keychain helper or manual PAT. No account connection is required for tests. Do not use personal/client records or treat previews as reservable stock.
 
 ## Requirements and credential setup
 
-Use Node.js 24, `npm ci --ignore-scripts`, and macOS Keychain. Linux/Windows can run all automated tests but live reads fail closed until a supported secret-store implementation is added. No plaintext token or environment-token fallback exists.
+Use Node.js 24, `npm ci --ignore-scripts`, macOS Keychain, and Apple Command Line Tools to build the small native helper (`npm run keychain:build`). The helper is compiled from `native/keychain-reader.c` into the ignored, owner-only `data/bin` directory and locally ad-hoc signed; it is not a downloaded binary. Legacy PAT live reads are macOS-only. The separate OAuth path supports macOS/Linux; Windows credential-store support is deferred. No plaintext token or environment-token fallback exists.
 
 1. Create a dedicated Airtable test base containing only synthetic inventory. Create a Personal Access Token with **only `data.records:read`** and access to **only that base**. No schema scope is required because field/table IDs are configured explicitly. Prefer a dedicated provider identity with read-only base access. See [Airtable token administration](https://support.airtable.com/docs/creating-personal-access-tokens) and [GET records requirements](https://airtable.com/developers/web/api/list-records).
-2. In macOS **Keychain Access**, create a password item with service/item name `org.civicmesh.airtable.read`, account equal to the node ID (for example `harbor`), and the PAT as its password. Use the login keychain of the dedicated OS account running the connector. Do not paste the PAT into shell commands, terminal output, source files, MCP configuration, or this project's database. Approve access only for the intended service identity; avoid “allow all applications.” Locked/unavailable Keychain access fails the preview.
+2. In macOS **Keychain Access**, create a password item with service/item name `org.civicmesh.airtable.read`, account equal to the node ID (for example `harbor`), and the PAT as its password. Use the login keychain of the dedicated OS account running the connector. Do not paste the PAT into shell commands, terminal output, source files, MCP configuration, or this project's database. Approve access only for the intended service identity; avoid “allow all applications.” The earlier experimental `authorize` command did not reliably save macOS signing-partition permissions and has been removed from source; do not retry it. Existing validated installations may continue using `read`/`check`. New users should use OAuth rather than this manual setup. A retained PAT installation needs an administrator to authorize the exact helper application and signing hash for only this item using macOS's supported controls, preserving existing ACL entries. Confirm with `data/bin/civicmesh-keychain check harbor`. Never grant all applications access. Locked/unavailable Keychain access fails without displaying a password prompt.
+
 3. Create the six source fields below, then copy `examples/airtable.connection.json` into `data/federation/harbor/airtable.json`. Use actual `app…`, `tbl…`, and six distinct `fld…` IDs. Keep `organization` equal to the node ID; set `enabled` to true after reviewing the mapping. Protect the file/directory against other users (0600/0700). There are no secrets in this file. Do not put these settings into `node.json`.
 
 | Mapped field | Accepted values |
@@ -29,7 +30,7 @@ Provider PAT restrictions are base-level; table/field restrictions here are enfo
 npm run airtable:preview -- /absolute/path/to/CivicMesh/data/federation/harbor/airtable.json harbor
 ```
 
-This starts one MCP child, requests one preview, prints the approved projection and closes the child. The credential is fetched only when reading. The output is not stored by CivicMesh; terminal/MCP host retention is controlled by your host. Avoid logging or exporting previews unnecessarily.
+This starts one MCP child, requests one preview, prints the approved projection and closes the child. The credential is fetched only when reading. Runtime reads use the fixed native helper in noninteractive mode; they never invoke interactive authorization or fall back to `/usr/bin/security`. The output is not stored by CivicMesh; terminal/MCP host retention is controlled by your host. Avoid logging or exporting previews unnecessarily.
 
 To expose the same preview through the existing independent node's MCP server, add the following non-secret environment setting to that node's existing MCP host configuration and restart its MCP session:
 
@@ -59,3 +60,13 @@ Tests inject synthetic provider responses (no real PAT, Keychain reads or Airtab
 No new runtime dependencies are added. Maintain the server with CivicMesh, review MCP SDK/API changes and advisories, and run this suite before updates. Activepieces remains optional under [ADR 002](architecture-decision-002.md).
 
 The scoped scan reran all 24 connector tests and passed four additional checks for streamed-response revocation, the actual API timeout, disabled-connection behavior and malformed provider fields. See the [verification summary and test-account checklist](verification.md#airtable-codex-security-scan) before connecting a dedicated test account.
+
+## Prompt-free Keychain operation
+
+The native helper disables Keychain interaction before runtime reads, restores the prior interaction setting afterward, and fails closed if the keychain is locked, the item is missing, or the helper lacks access. The helper source now exposes only noninteractive `read` and `check` modes; it has no permission-changing setup mode. A missing/unapproved helper is a configuration error, not a reason to start an interactive retry.
+
+Keep the helper path stable. Rebuilding or replacing its executable can require explicit reauthorization; runtime must still fail without a prompt. If the login keychain locks after logout/restart, unlock it through macOS when appropriate. CivicMesh does not store your login password, automatically unlock the keychain, change global lock settings, or give all applications access. An unattended server needs a separately reviewed service identity/secret-store deployment.
+
+The helper uses Apple's legacy file-keychain APIs for compatibility with the existing login-keychain item. These APIs are deprecated; migration to a signed application using modern Keychain APIs remains maintenance work. The local ad-hoc signature is not a production signing/distribution identity. Processes running as the same OS user remain inside the documented trust boundary.
+
+The live checks on November 12 used the already-authorized local helper binary. Its runtime read path was not rebuilt or replaced during verification, avoiding another signing-authorization prompt. The simplified source removes the unsuccessful setup modes; it was syntax-checked separately. Rebuilding changes the executable identity and may require a new administrator grant. OAuth uses neither this binary nor Keychain.

@@ -10,11 +10,15 @@ export const dashboardCommand = z.discriminatedUnion('action', [
   z.object({ action: z.literal('prepare'), peer: z.string().min(1).max(40), offerId: z.string().min(1).max(120),
     quantity: z.number().int().positive().max(100000), key: z.string().min(1).max(120) }).strict(),
   ...['approve-intent', 'approve-reservation', 'coordinate', 'status', 'cancel', 'fulfill'].map(action),
-  z.object({ action: z.literal('flush') }).strict()
+  z.object({ action: z.literal('flush') }).strict(),
+  ...['airtable-status','airtable-connect','airtable-disconnect','airtable-bases','airtable-preview'].map(name=>z.object({action:z.literal(name)}).strict()),
+  z.object({action:z.literal('airtable-tables'),baseId:z.string().regex(/^app[A-Za-z0-9]{14}$/)}).strict(),
+  z.object({action:z.literal('airtable-configure'),mapping:z.object({baseId:z.string(),tableId:z.string(),fields:z.record(z.string(),z.string())}).strict()}).strict()
 ]);
 
 const assets = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/airtable.js', ['airtable.js', 'text/javascript; charset=utf-8']],
   ['/dashboard.js', ['dashboard.js', 'text/javascript; charset=utf-8']],
   ['/dashboard-view.js', ['dashboard-view.js', 'text/javascript; charset=utf-8']],
   ['/dashboard.css', ['dashboard.css', 'text/css; charset=utf-8']]
