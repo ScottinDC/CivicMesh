@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" role="img" aria-labelledby="title desc">
+<title id="title">An illustrated Alameda neighborhood</title><desc id="desc">Original schematic island illustration in ink and watercolor colors. Fictional hub locations are supplied by accessible HTML controls. Not a geographic or navigational map.</desc>
+<defs>
+ <pattern id="paper" width="13" height="17" patternUnits="userSpaceOnUse"><path d="M2 3h1m7 9h1M4 15h1" stroke="#766e51" stroke-opacity=".09" stroke-width=".8"/></pattern>
+ <pattern id="water" width="73" height="43" patternUnits="userSpaceOnUse"><path d="M8 22q9-5 19 0m7 0q8-4 16 0" fill="none" stroke="#638c8c" stroke-opacity=".23" stroke-width="1"/></pattern>
+ <g id="tree" stroke="#657151" stroke-width="1.2"><path d="M0 2v15m0-9-5-5m5 7 5-5" fill="none"/><path d="M-8 0q-9-12 1-17 3-10 12-5 10 3 7 12 6 10-5 14z" fill="#b6c394"/><path d="M-6-8q2-6 6-5m1 12q6-3 5-8" fill="none" opacity=".5"/></g>
+ <g id="house" stroke="#5e6657" stroke-width="1.2" stroke-linejoin="round"><path d="M0 0 23 12 23 34 0 22z" fill="#f5edda"/><path d="M23 12 47 0 47 22 23 34z" fill="#d9d6bf"/><path d="M-3 0 20-15 49-2 23 14z" fill="#b4b9a8"/><path d="M20-15 23 14M2 0l18-11m8 19L44 0M6 8v8l7 4v-8zm25 8v7l8-4v-7z" fill="none"/><path d="m16 22 0 8" stroke-width="3"/></g>
+ <g id="shop" stroke="#686652" stroke-width="1.2" stroke-linejoin="round"><path d="M0 0 35 17 62 3 27-14z" fill="#b77960"/><path d="M0 0v27l35 17V17z" fill="#e6ba98"/><path d="M35 17v27l27-14V3z" fill="#d5aa89"/><path d="M3 10 33 25m7-3 19-10M7 15v9m8-5v9m8-5v9m20-3v8m8-12v8" fill="none"/><path d="M-2 0 27-16 64 3" fill="none"/></g>
+ <clipPath id="landclip"><path d="M98 246 134 208 250 190 351 212 464 190 556 200 625 234 724 245 791 282 878 335 903 382 857 429 752 459 623 457 525 439 419 426 317 411 235 394 182 367 119 335 88 296Z"/></clipPath>
+</defs>
+<rect width="1000" height="640" rx="16" fill="#eef0e6"/><rect width="1000" height="640" rx="16" fill="url(#water)"/>
+<path d="M97 253 135 218 250 202 350 224 463 202 555 212 626 246 724 257 794 295 881 348 903 394 858 442 750 471 622 470 521 451 418 439 315 423 233 407 181 379 118 347 87 308Z" fill="#a3b8ae" opacity=".4"/>
+<path d="M98 246 134 208 250 190 351 212 464 190 556 200 625 234 724 245 791 282 878 335 903 382 857 429 752 459 623 457 525 439 419 426 317 411 235 394 182 367 119 335 88 296Z" fill="#e9e6cb" stroke="#697761" stroke-width="2" stroke-linejoin="round"/>
+<path d="M183 360q75 43 152 44t193 28 176 20 150-31" fill="none" stroke="#d7c7a0" stroke-width="12"/>
+<g clip-path="url(#landclip)">
+<path d="M100 270 283 201 360 235 185 334Z" fill="#d6d7bb"/><path d="M350 290 426 255 505 296 422 338Z M669 367 734 336 807 378 741 416Z" fill="#c6d0a3"/>
+<g fill="none" stroke-linecap="round"><path d="M91 267 854 411M118 313 799 447M249 193 144 355M340 212 243 394M440 192 328 414M535 198 410 429M630 230 521 451M727 249 616 464M819 300 718 466" stroke="#faf6e6" stroke-width="16"/>
+<path d="M91 267 854 411M118 313 799 447M249 193 144 355M340 212 243 394M440 192 328 414M535 198 410 429M630 230 521 451M727 249 616 464M819 300 718 466" stroke="#9c9c82" stroke-width=".85"/>
+<path d="M93 269 855 413M120 315 800 449" stroke="#9c9c82" stroke-width=".6" opacity=".5"/>
+</g>
+<use href="#shop" transform="translate(170 235) scale(.82)"/>
+<use href="#house" transform="translate(218 227) scale(.82)"/>
+<use href="#house" transform="translate(270 243) scale(.82)"/>
+<use href="#house" transform="translate(301 257) scale(.82)"/>
+<use href="#house" transform="translate(200 302) scale(.82)"/>
+<use href="#shop" transform="translate(250 318) scale(.82)"/>
+<use href="#house" transform="translate(290 340) scale(.82)"/>
+<use href="#shop" transform="translate(325 284) scale(.82)"/>
+<use href="#house" transform="translate(370 252) scale(.82)"/>
+<use href="#house" transform="translate(414 227) scale(.82)"/>
+<use href="#house" transform="translate(459 239) scale(.82)"/>
+<use href="#shop" transform="translate(493 256) scale(.82)"/>
+<use href="#house" transform="translate(526 232) scale(.82)"/>
+<use href="#house" transform="translate(562 271) scale(.82)"/>
+<use href="#house" transform="translate(594 283) scale(.82)"/>
+<use href="#shop" transform="translate(626 300) scale(.82)"/>
+<use href="#house" transform="translate(667 281) scale(.82)"/>
+<use href="#house" transform="translate(704 304) scale(.82)"/>
+<use href="#house" transform="translate(742 318) scale(.82)"/>
+<use href="#shop" transform="translate(782 341) scale(.82)"/>
+<use href="#house" transform="translate(822 365) scale(.82)"/>
+<use href="#house" transform="translate(762 402) scale(.82)"/>
+<use href="#house" transform="translate(697 416) scale(.82)"/>
+<use href="#house" transform="translate(637 399) scale(.82)"/>
+<use href="#shop" transform="translate(595 376) scale(.82)"/>
+<use href="#house" transform="translate(552 392) scale(.82)"/>
+<use href="#house" transform="translate(501 372) scale(.82)"/>
+<use href="#house" transform="translate(458 350) scale(.82)"/>
+<use href="#shop" transform="translate(402 366) scale(.82)"/>
+<use href="#house" transform="translate(361 350) scale(.82)"/>
+<use href="#house" transform="translate(315 371) scale(.82)"/>
+<use href="#house" transform="translate(218 347) scale(.82)"/>
+<use href="#tree" transform="translate(138 293) scale(.85)"/>
+<use href="#tree" transform="translate(166 318) scale(.85)"/>
+<use href="#tree" transform="translate(211 271) scale(.85)"/>
+<use href="#tree" transform="translate(303 232) scale(.85)"/>
+<use href="#tree" transform="translate(350 320) scale(.85)"/>
+<use href="#tree" transform="translate(370 305) scale(.85)"/>
+<use href="#tree" transform="translate(391 298) scale(.85)"/>
+<use href="#tree" transform="translate(411 308) scale(.85)"/>
+<use href="#tree" transform="translate(432 318) scale(.85)"/>
+<use href="#tree" transform="translate(455 284) scale(.85)"/>
+<use href="#tree" transform="translate(492 321) scale(.85)"/>
+<use href="#tree" transform="translate(529 294) scale(.85)"/>
+<use href="#tree" transform="translate(578 341) scale(.85)"/>
+<use href="#tree" transform="translate(609 321) scale(.85)"/>
+<use href="#tree" transform="translate(664 352) scale(.85)"/>
+<use href="#tree" transform="translate(692 369) scale(.85)"/>
+<use href="#tree" transform="translate(716 379) scale(.85)"/>
+<use href="#tree" transform="translate(735 366) scale(.85)"/>
+<use href="#tree" transform="translate(755 380) scale(.85)"/>
+<use href="#tree" transform="translate(800 405) scale(.85)"/>
+<use href="#tree" transform="translate(570 419) scale(.85)"/>
+<use href="#tree" transform="translate(466 405) scale(.85)"/>
+<use href="#tree" transform="translate(377 389) scale(.85)"/>
+<use href="#tree" transform="translate(269 366) scale(.85)"/>
+<use href="#tree" transform="translate(155 256) scale(.85)"/>
+</g>
+<path d="M137 228 106 206m12 35-29-21" stroke="#797d68" stroke-width="5"/>
+<path d="m615 230 18-42" stroke="#faf7e8" stroke-width="10"/><path d="m611 231 18-43m8 3-18 43" fill="none" stroke="#7d8373" stroke-width="1.2"/>
+<g fill="#5c7069" font-family="Georgia,serif"><text x="355" y="148" font-size="22" letter-spacing="6" transform="rotate(9 355 148)">OAKLAND ESTUARY</text><text x="382" y="534" font-size="26" letter-spacing="8" transform="rotate(7 382 534)">SAN FRANCISCO BAY</text><text x="126" y="445" font-size="13" font-style="italic">Alameda Point</text><text x="716" y="485" font-size="13" font-style="italic">East End</text></g>
+<g transform="translate(770 40)"><rect width="190" height="133" rx="9" fill="#f7f2df" stroke="#8b9178" stroke-dasharray="4 4"/><text x="18" y="25" font-family="Georgia,serif" font-size="17" fill="#586953">Oakland partner</text><path d="M20 95 140 48m-97 61 120-47" stroke="#d6d6bb" stroke-width="12"/><use href="#shop" transform="translate(27 60) scale(.7)"/><use href="#tree" transform="translate(150 105)"/></g>
+<g transform="translate(55 505)" fill="none" stroke="#66745f"><circle cx="24" cy="24" r="22" stroke-width=".7"/><path d="m24 1-7 29 7-5 7 5Z" fill="#66745f"/><path d="M24 25v22M1 24h46" stroke-width=".7"/><text x="19" y="-10" fill="#66745f" stroke="none" font-family="Georgia,serif" font-size="14">N*</text></g><text x="33" y="581" fill="#747b65" font-family="Georgia,serif" font-size="11">*schematic orientation</text>
+<rect width="1000" height="640" rx="16" fill="url(#paper)" pointer-events="none"/>
+</svg>

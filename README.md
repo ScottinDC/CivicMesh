@@ -13,6 +13,8 @@ The guided walkthrough creates six isolated node stores, runs a supplier in a se
 
 For persistent nodes and manual approvals, follow the [federation setup and operator guide](docs/federation.md). For security and adaptability evidence, see [verification coverage and remaining limits](docs/verification.md). `npm run verify` checks both versions, including actual MCP and HTTP integration.
 
+The independent-node dashboard now includes an [illustrated Alameda neighborhood map](docs/alameda-map.md): six synthetic hubs, selectable offer cards, and an accessible list view. Cached availability still comes from each node’s verified peer exchanges.
+
 Accepted: [architecture decision — existing tools, node storage, and blockchain](docs/architecture-decision-001.md). Each node is its organization’s MCP entry point. Individual MCP integrations are accepted in [ADR 002](docs/architecture-decision-002.md), with Activepieces optional. A [dashboard OAuth connection](docs/airtable-oauth.md) and optional [legacy PAT preview](docs/airtable-readonly.md) are available for dedicated synthetic test bases; operational inventory imports, live writeback, blockchain, and broader peer discovery remain deferred.
 
 The [November 12, 2026 dashboard security rescan](docs/verification.md#latest-codex-security-rescan) reviewed commit `b84c4e5`: 46 tracked files, 50 passing regression tests, and 15 passing scan-only HTTP checks. No reportable vulnerabilities were identified within the local synthetic boundaries. This is not production clearance. The [live-connector security contract](docs/live-connector-security.md) defines credential, permission, data, revocation, inventory and staff-access requirements before real records are connected.

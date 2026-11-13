@@ -1,0 +1,46 @@
+import { hubs, hubAvailability } from './neighborhood-model.js';
+const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+
+export function createNeighborhood(root,{now}) {
+  let state, selected='garden', mode='map';
+  const intro=el('div',undefined,'atlas-heading');
+  const title=el('div');title.append(el('p','A SMALL ISLAND. MANY HELPING HANDS.','eyebrow'),el('h2','Around the neighborhood'),el('p','Six fictional hubs, connected by community. Choose a place to see what it has shared.','muted'));
+  const views=el('div',undefined,'atlas-switch');views.setAttribute('role','group');views.setAttribute('aria-label','Discovery view');
+  const mapButton=el('button','Illustrated map'),listButton=el('button','Accessible list');mapButton.type=listButton.type='button';views.append(mapButton,listButton);intro.append(title,views);
+  const note=el('p','Illustrative Alameda map · fictional hub locations · not for navigation. East Bay Mutual Aid appears in an Oakland inset.','atlas-note');
+  note.id='atlas-note';
+  const map=el('div',undefined,'atlas-map');map.setAttribute('role','group');map.setAttribute('aria-label','Six synthetic community hubs');map.setAttribute('aria-describedby','atlas-note');
+  const art=el('img');art.src='/alameda-island.svg';art.alt='';art.width=1000;art.height=640;map.append(art);
+  const markers=new Map();
+  for(const [index,hub] of hubs.entries()){
+    const b=el('button',undefined,`atlas-pin pin-${hub.id}`);b.type='button';b.setAttribute('aria-controls','atlas-cards');
+    b.append(el('span',String(index+1),'atlas-number'),el('span',hub.short,'atlas-pin-name'));
+    b.onclick=()=>select(hub.id,true);map.append(b);markers.set(hub.id,b);
+  }
+  const cards=el('div',undefined,'atlas-cards');cards.id='atlas-cards';
+  const guidance=el('p','Shared availability is a signed snapshot, not a live connection or guaranteed reservation. Refresh a peer before requesting; each owner approves its own commitments.','atlas-note');
+  root.replaceChildren(intro,note,map,guidance,cards);
+  function select(id,focus=false){
+    selected=id;for(const [hub,b] of markers)b.setAttribute('aria-pressed',String(hub===id));
+    for(const card of cards.children)card.hidden=mode==='map'&&card.dataset.hub!==selected;
+    if(focus){const heading=cards.querySelector(`[data-hub="${id}"] h3`);heading?.focus();}
+  }
+  function view(next){mode=next;map.hidden=mode!=='map';mapButton.setAttribute('aria-pressed',String(mode==='map'));listButton.setAttribute('aria-pressed',String(mode==='list'));select(selected);}
+  mapButton.onclick=()=>view('map');listButton.onclick=()=>view('list');
+  function tick(){if(!state)return;for(const hub of hubs){const status=hubAvailability(state,hub.id,now());const pin=markers.get(hub.id);pin.dataset.status=status.kind;pin.setAttribute('aria-label',`${hub.name}: ${status.label}. Show offer card.`);const badge=cards.querySelector(`[data-hub="${hub.id}"] .atlas-status`);if(badge){badge.textContent=status.label;badge.dataset.status=status.kind;}}}
+  return {
+    update(next,makePeerCard){
+      state=next;cards.replaceChildren();
+      for(const [index,hub] of hubs.entries()){
+        let card;
+        if(hub.id!==state.node&&state.peers.includes(hub.id))card=makePeerCard(hub.id);
+        else {card=el('article',undefined,'card');card.append(el('h3',hub.name));card.append(el('p',hub.id===state.node?'This is your organization. Review your local capacity under Incoming approvals.':'This hub is not in your node’s trusted peer list. Its offers cannot be requested.'));}
+        card.dataset.hub=hub.id;card.classList.add('atlas-hub-card');const heading=card.querySelector('h3');heading.tabIndex=-1;
+        const caption=el('p',`${String(index+1).padStart(2,'0')} / ${hub.service} · ${hub.place}`,'eyebrow');card.prepend(caption);
+        const badge=el('p',undefined,'atlas-status');heading.after(badge);cards.append(card);
+      }
+      view(mode);tick();
+    },tick,
+    clear(){state=null;cards.replaceChildren();for(const b of markers.values()){b.removeAttribute('data-status');b.setAttribute('aria-label','Synthetic hub');}}
+  };
+}
