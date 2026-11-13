@@ -1,6 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {contains,makeProjection,hubLocations} from './map-geometry.js';
+import {neighborhoodIllustration} from './map-illustration.js';
 const base=new URL('../public/federation/',import.meta.url);
 export function buildMap(data){
   const ring=data.features.find(f=>f.properties.kind==='shoreline').geometry.coordinates[0];
@@ -16,17 +17,19 @@ export function buildMap(data){
 <pattern id="paper" width="13" height="17" patternUnits="userSpaceOnUse"><path d="M2 3h1m7 9h1M4 15h1" stroke="#766e51" stroke-opacity=".12" stroke-width=".8"/></pattern>
 <pattern id="water" width="73" height="43" patternUnits="userSpaceOnUse"><path d="M8 22q9-5 19 0m7 0q8-4 16 0" fill="none" stroke="#638c8c" stroke-opacity=".22" stroke-width="1"/></pattern>
 <g id="tree" stroke="#657151" stroke-width="1"><path d="M0 2v14"/><path d="M-8 0q-9-12 1-17 3-10 12-5 10 3 7 12 6 10-5 14z" fill="#b6c394"/><path d="M-6-8q2-6 6-5m1 12q6-3 5-8" fill="none" opacity=".5"/></g>
-<g id="hub-building" stroke="#646653" stroke-width="1" stroke-linejoin="round"><path d="M0 0 25 12 45 2 20-11Z" fill="#b77e65"/><path d="M0 0v22l25 12V12Z" fill="#ecd6b3"/><path d="M25 12v22l20-10V2Z" fill="#c8c6ad"/><path d="m5 10 0 7m7-3v7m7-3v7m12-7v7m7-11v7" fill="none"/><path d="m-1 0 21-12 27 14" fill="none"/></g>
+<g id="hub-building" stroke="#646653" stroke-width="1" stroke-linejoin="round"><path d="M0 0 25 12 45 2 20-11Z" fill="#b77e65"/><path d="M0 0v22l25 12V12Z" fill="#ecd6b3"/><path d="M25 12v22l20-10V2Z" fill="#c8c6ad"/><path d="m5 10 0 7m7-3v7m7-3v7m12-7v7m7-11v7" fill="none"/><path d="m-2 0 10-14 25 12-8 14Z" fill="#c8c5b8"/><path d="m8-14 13-1 25 17-13-4Z" fill="#b5b2a6"/><path d="m2-1 8-11m-3 13 8-11m-3 13 8-11m-3 13 8-11m-3 13 8-11" stroke-width=".6" fill="none"/><path d="m8 22 9 4v-9l-9-4z" fill="#a9b2a0"/><path d="m5 24 14 6 4-3-14-6z" fill="#e9dfc8"/></g>
 <clipPath id="island-clip"><path d="${land}"/></clipPath>
 </defs>
-<rect width="1000" height="640" rx="16" fill="#e9eee5"/><rect width="1000" height="640" rx="16" fill="url(#water)"/>
+<rect width="1000" height="640" rx="16" fill="#e0e8de"/><rect width="1000" height="640" rx="16" fill="url(#water)"/>
 <path d="${land}" transform="translate(0 7)" fill="#afbdab" stroke="#91a28e" stroke-width="1"/>
-<path id="actual-shoreline" d="${land}" fill="#ebe6ce" stroke="#67765f" stroke-width="1.6" stroke-linejoin="round"/>
+<path id="actual-shoreline" d="${land}" fill="#f2ead7" stroke="#67765f" stroke-width="1.6" stroke-linejoin="round"/>
 <g clip-path="url(#island-clip)">`];
   for(const f of data.features.filter(f=>['park','water'].includes(f.properties.kind))){svg.push(`<path data-osm-way="${f.properties.osmWayId}" d="${path(f.geometry.coordinates[0])}Z" fill="${f.properties.kind==='park'?'#c7d0ac':'#c9dcd5'}" stroke="${f.properties.kind==='park'?'#99ab83':'#9eb7ac'}" stroke-width=".5"/>`);}
   const streets=data.features.filter(f=>f.properties.kind==='street');
   for(const f of streets){const major=['primary','secondary','tertiary'].includes(f.properties.class);svg.push(`<path id="street-${f.properties.osmWayId}" data-osm-way="${f.properties.osmWayId}" d="${path(f.geometry.coordinates)}" fill="none" stroke="#aaa68c" stroke-width="${major?4:2.25}" stroke-linecap="round" stroke-linejoin="round"/>`);}
   for(const f of streets){const major=['primary','secondary','tertiary'].includes(f.properties.class);svg.push(`<path d="${path(f.geometry.coordinates)}" fill="none" stroke="${major?'#fff8df':'#f8f4e3'}" stroke-width="${major?2.65:1.35}" stroke-linecap="round" stroke-linejoin="round"/>`);}
+  const illustration=neighborhoodIllustration(data,project,ring);
+  svg.push(illustration.svg);
   // Trees decorate real park areas; they are not a surveyed tree inventory.
   for(const f of data.features.filter(f=>f.properties.kind==='park')){
     const coords=f.geometry.coordinates[0];const center=coords.reduce((a,p)=>[a[0]+p[0]/coords.length,a[1]+p[1]/coords.length],[0,0]);
@@ -50,7 +53,7 @@ export function buildMap(data){
 <text x="25" y="619" font-family="sans-serif" font-size="10" fill="#465b4a">Map data © OpenStreetMap contributors · openstreetmap.org/copyright · ODbL 1.0 · ${escape(data.retrievedOn)}</text>
 </svg>`);
   const css='/* Generated from the same projection as alameda-island.svg. */\n'+Object.entries(positions).map(([id,p])=>`.pin-${id}{left:${p.x}%;top:${p.y}%}`).join('\n')+'\n';
-  return {svg:svg.join('\n')+'\n',css,positions};
+  return {illustration,svg:svg.join('\n')+'\n',css,positions};
 }
 if(process.argv[1]===fileURLToPath(import.meta.url)){
  const data=JSON.parse(readFileSync(new URL('alameda-geography.geojson',base)));const result=buildMap(data);

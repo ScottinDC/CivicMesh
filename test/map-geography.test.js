@@ -42,3 +42,21 @@ test('synthetic anchor placement keeps 44px mobile hit targets separate on a 250
  for(const p of points){assert.ok(p.x>=22&&p.x<=228,p.id);assert.ok(p.y>=22&&p.y<=138,p.id);}
  for(let i=0;i<points.length;i++)for(let j=i+1;j<points.length;j++)assert.ok(Math.abs(points[i].x-points[j].x)>=44||Math.abs(points[i].y-points[j].y)>=44,`${points[i].id} overlaps ${points[j].id}`);
 });
+
+test('illustrative buildings are deterministic and clear of roads and shoreline',()=>{
+ const {illustration}=buildMap(data);
+ assert.ok(illustration.buildings.length>100);
+ for(const {x,y,radius} of illustration.buildings){
+  assert.ok(contains(illustration.boundary,[x,y]));
+  for(const [a,b] of illustration.segments){
+   const dx=b[0]-a[0],dy=b[1]-a[1],den=dx*dx+dy*dy;
+   const t=den?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/den)):0;
+   assert.ok(Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)>=radius+1.5);
+  }
+  for(let i=0;i<16;i++){
+   const p=[x+radius*Math.cos(i*Math.PI/8),y+radius*Math.sin(i*Math.PI/8)];
+   assert.ok(contains(illustration.boundary,p));
+   assert.ok(illustration.excluded.every(poly=>!contains(poly,p)));
+  }
+ }
+});

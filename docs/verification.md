@@ -191,3 +191,9 @@ November 13, 2026: replaced the schematic island/street artwork with an attribut
 `npm run verify` passes **98/98 tests**, including five geography regressions for closed island boundaries and named streets, a shared affine projection, exact offline asset reproduction, provenance/attribution and separate 44px mobile targets. Existing tests continue to cover signed peer snapshots, outages, approvals and independent databases. HTTP coverage includes the source-data download and generated position stylesheet.
 
 Browser checks passed for the geographic map, both view switches, keyboard focus on the selected card, six list cards, visible source/license/data links and a 320px viewport with no horizontal overflow or overlapping hit targets. No console errors were observed. Synthetic anchors were spaced within the actual island geometry to keep their targets separate; they remain fictional. The Oakland hub remains an inset. Temporary browser tabs, fixture listener and databases were removed. This is not a navigation product, formal accessibility audit or fresh security scan. See [map data provenance and license](map-data-notice.md).
+
+## Reference-inspired map styling — 2026-11-13
+
+Added a deterministic architectural illustration layer with 325 fictional buildings, hatched pitched roofs, cream paper colors, sage washes, and porch details. Inspected the generated SVG using a local Quick Look rendering. Geography, marker positions, list-view code, and node coordination are unchanged. Added regression coverage for building clearance from roads, source shoreline, parks, and water. The initial sandboxed test run could not bind loopback listeners (EPERM); verification was rerun with loopback access. This change does not constitute a new security scan or accessibility audit.
+
+Final result: `npm run verify` passed all **99 tests**, with zero failures or skips.

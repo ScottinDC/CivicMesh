@@ -31,3 +31,11 @@ The generated `public/federation/alameda-island.svg` uses OpenStreetMap shorelin
 Manual in-app-browser checks used a disposable fixture with six separate node databases and signed in-process transport, not operational data: keyboard hub selection and heading focus, a draft from the selected Kitchen offer, all six list cards, lock/unlock recovery, expiry disabling draft actions, and a 390-pixel mobile viewport with no horizontal overflow and 44×44 hub targets. No browser console errors were observed. Temporary browser tab, listener and fixture databases were removed afterward. This is not a formal screen-reader/WCAG audit or a new Codex Security scan.
 
 The geography rebuild was also checked in the in-app browser at desktop and 320px widths: six 44×44 targets without overlap, no page overflow, keyboard focus, both view switches, all six list cards, visible attribution/data link, and no console errors. Runtime nodes still fetch no third-party map assets.
+
+### Reference-inspired architectural layer (2026-11-13)
+
+The November 13 reference images guide the illustration treatment: warm cream land, pale sage water and planting, charcoal outlines, pitched roofs, fine roof hatching, muted brick accents, and small porch details. The reference photographs themselves (including their desk, tools, and branding) are not distributed or embedded.
+
+`npm run map:build` now adds 325 deterministic decorative neighborhood buildings using `scripts/map-illustration.js`. Buildings are scaled to available clearance near streets; their visible silhouettes avoid source streets, parks, water polygons, and the shoreline. They are illustrative, not surveyed buildings or an accurate density inventory. At whole-island scale the details are intentionally small to preserve road legibility; this is a vector interpretation of the references, not a photorealistic reproduction.
+
+The source GeoJSON, affine projection, six hub coordinates, accessible list and keyboard controls, attribution, and independent-node behavior are unchanged. No image-generation service, external map service, or runtime dependency was added. Regression coverage checks deterministic output and decorative-building clearance as well as existing geographic and mobile target checks.
