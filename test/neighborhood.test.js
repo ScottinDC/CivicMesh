@@ -13,7 +13,6 @@ const state={node:'harbor',peers:['garden'],availability:[]};
 test('six illustrative hubs match independent node identities; Oakland stays an inset',()=>{
  assert.deepEqual(hubs.map(h=>h.id).sort(),organizations.map(o=>o.id).sort());
  assert.equal(new Set(hubs.map(h=>h.id)).size,6);assert.match(hubs.find(h=>h.id==='east').place,/Oakland.*inset/);
- assert.ok(hubs.every(h=>h.x>0&&h.x<100&&h.y>0&&h.y<100));
  assert.ok(hubs.every(h=>!('url' in h)&&!('quantity' in h)&&!('address' in h)));
 });
 test('map never invents live stock, trust or online status from its illustration',()=>{
@@ -37,6 +36,6 @@ test('map projection preserves signed peer ownership and expires safely when the
  assert.equal(JSON.stringify(nodes.harbor.state().ownOffers),offersBefore);assert.equal(nodes.harbor.state().reservations.length,0);
  }finally{for(const n of Object.values(nodes))n.close();rmSync(root,{recursive:true,force:true});}
 });
-test('illustration is self-contained and has no scripts, external assets or real location claims',()=>{
- const svg=readFileSync(new URL('../public/federation/alameda-island.svg',import.meta.url),'utf8');assert.match(svg,/Not a geographic or navigational map/);assert.match(svg,/Oakland partner/);assert.doesNotMatch(svg,/<script|<foreignObject|\bon\w+=|(?:href|src)="https?:/i);
+test('illustration is self-contained and labels fictional locations with source attribution',()=>{
+ const svg=readFileSync(new URL('../public/federation/alameda-island.svg',import.meta.url),'utf8');assert.match(svg,/Not for navigation/);assert.match(svg,/Map data © OpenStreetMap contributors/);assert.match(svg,/ODbL 1.0/);assert.match(svg,/Oakland partner/);assert.doesNotMatch(svg,/<script|<foreignObject|\bon\w+=|(?:href|src)="https?:/i);
 });

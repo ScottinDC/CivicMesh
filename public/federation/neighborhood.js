@@ -7,7 +7,7 @@ export function createNeighborhood(root,{now}) {
   const title=el('div');title.append(el('p','A SMALL ISLAND. MANY HELPING HANDS.','eyebrow'),el('h2','Around the neighborhood'),el('p','Six fictional hubs, connected by community. Choose a place to see what it has shared.','muted'));
   const views=el('div',undefined,'atlas-switch');views.setAttribute('role','group');views.setAttribute('aria-label','Discovery view');
   const mapButton=el('button','Illustrated map'),listButton=el('button','Accessible list');mapButton.type=listButton.type='button';views.append(mapButton,listButton);intro.append(title,views);
-  const note=el('p','Illustrative Alameda map · fictional hub locations · not for navigation. East Bay Mutual Aid appears in an Oakland inset.','atlas-note');
+  const note=el('p','Alameda shoreline and streets from OpenStreetMap · fictional hub locations and building icons · not for navigation. Oakland partner shown in an inset.','atlas-note');
   note.id='atlas-note';
   const map=el('div',undefined,'atlas-map');map.setAttribute('role','group');map.setAttribute('aria-label','Six synthetic community hubs');map.setAttribute('aria-describedby','atlas-note');
   const art=el('img');art.src='/alameda-island.svg';art.alt='';art.width=1000;art.height=640;map.append(art);
@@ -17,9 +17,13 @@ export function createNeighborhood(root,{now}) {
     b.append(el('span',String(index+1),'atlas-number'),el('span',hub.short,'atlas-pin-name'));
     b.onclick=()=>select(hub.id,true);map.append(b);markers.set(hub.id,b);
   }
+  const attribution=el('p',undefined,'atlas-attribution');
+  const credit=el('a','© OpenStreetMap contributors · ODbL 1.0');credit.href='https://www.openstreetmap.org/copyright';
+  const source=el('a','Download map data');source.href='/alameda-geography.geojson';source.download='alameda-geography.geojson';
+  attribution.append(credit,document.createTextNode(' · '),source,document.createTextNode(' · source snapshot 2026-11-13'));
   const cards=el('div',undefined,'atlas-cards');cards.id='atlas-cards';
   const guidance=el('p','Shared availability is a signed snapshot, not a live connection or guaranteed reservation. Refresh a peer before requesting; each owner approves its own commitments.','atlas-note');
-  root.replaceChildren(intro,note,map,guidance,cards);
+  root.replaceChildren(intro,note,map,attribution,guidance,cards);
   function select(id,focus=false){
     selected=id;for(const [hub,b] of markers)b.setAttribute('aria-pressed',String(hub===id));
     for(const card of cards.children)card.hidden=mode==='map'&&card.dataset.hub!==selected;

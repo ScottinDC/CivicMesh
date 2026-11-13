@@ -1,13 +1,13 @@
 import { offerUsable } from './dashboard-view.js';
 
-// Illustration positions only: not coordinates, addresses, or a peer registry.
+// Synthetic catalog only. Geographic anchors and generated CSS are built offline; not a peer registry.
 export const hubs = Object.freeze([
-  {id:'harbor',name:'Harbor Pantry',short:'Harbor',service:'Pantry boxes',place:'West End · illustrative',x:23,y:61},
-  {id:'garden',name:'Island Garden Collective',short:'Garden',service:'Produce & pantry',place:'Central island · illustrative',x:45,y:57},
-  {id:'kitchen',name:'Community Table Kitchen',short:'Kitchen',service:'Prepared meals',place:'East End · illustrative',x:70,y:56},
-  {id:'wheels',name:'Neighbor Wheels',short:'Wheels',service:'Transport support',place:'Alameda Point · illustrative',x:16,y:38},
-  {id:'bridge',name:'Bridge Food Hub',short:'Bridge',service:'Storage & pantry',place:'Estuary side · illustrative',x:56,y:35},
-  {id:'east',name:'East Bay Mutual Aid',short:'East Bay',service:'Pantry boxes',place:'Oakland partner · inset',x:85,y:18}
+  {id:'harbor',name:'Harbor Pantry',short:'Harbor',service:'Pantry boxes',place:'West End · illustrative'},
+  {id:'garden',name:'Island Garden Collective',short:'Garden',service:'Produce & pantry',place:'Central island · illustrative'},
+  {id:'kitchen',name:'Community Table Kitchen',short:'Kitchen',service:'Prepared meals',place:'East End · illustrative'},
+  {id:'wheels',name:'Neighbor Wheels',short:'Wheels',service:'Transport support',place:'Alameda Point · illustrative'},
+  {id:'bridge',name:'Bridge Food Hub',short:'Bridge',service:'Storage & pantry',place:'Estuary side · illustrative'},
+  {id:'east',name:'East Bay Mutual Aid',short:'East Bay',service:'Pantry boxes',place:'Oakland partner · inset'}
 ].map(Object.freeze));
 
 export function hubAvailability(state,id,now) {
