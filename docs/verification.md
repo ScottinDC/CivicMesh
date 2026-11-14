@@ -203,3 +203,9 @@ Final result: `npm run verify` passed all **99 tests**, with zero failures or sk
 Added 1×–8× native-scroll map zoom and hub centering, keeping six independent-node hubs and accessible list behavior. Added yards, fences, paths, trees, windows and dormers inside the existing decorative clearance envelopes. Inspected the generated SVG locally. Added a DOM-adapter regression for zoom limits, center calculations, all six markers, selected-hub behavior, list switching and overview reset. No real-browser interaction or screen-reader audit was performed in this update.
 
 Final verification: `npm run verify` passed all **100 tests**, with zero failures or skips.
+
+## Matching and dispatch pilot — 2026-11-14
+
+Added fresh-snapshot offer matching, local delivery-run proposals, operator review, signed owner reconciliation before pickup, idempotent handoff confirmation, and cancellation that preserves inventory commitments. Dashboard, operator CLI and proposal-only MCP tools use the same node-local service. No commercial marketplace source was imported.
+
+`npm run verify` passed **105 tests**, zero failures or skips. Five new integration tests use separate SQLite stores and real signed peer exchanges to cover matching exclusions, proposal retries, competing run assignments, owner approval requirements, offline pickup/handoff, missed deadlines, and post-pickup cancellation. Existing federation tests continue to cover stock competition and authentication. Browser interaction, screen-reader behavior and a fresh Codex Security scan remain unverified in this change. See [scope and limitations](matching-and-dispatch.md).

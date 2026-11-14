@@ -1,3 +1,4 @@
+import {matchOffers,proposeRun} from './logistics.js';
 import { loadOAuth } from '../connectors/airtable-oauth.js';
 import { previewAirtable } from '../connectors/airtable-client.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
@@ -17,6 +18,8 @@ function tool(name, description, shape, fn, readOnly = false) {
     catch (error) { return { isError: true, content: [{ type: 'text', text: error.message }] }; }
   });
 }
+tool('match_offers', 'Rank eligible fresh signed offers by category, quantity, zone and deadline. Not a reservation or route optimizer.', {query:z.unknown()}, a=>matchOffers(node,a.query),true);
+tool('propose_delivery_run', 'Draft a local run from existing food and transport reservations. Human approval and capacity review required.', {run:z.unknown()}, a=>proposeRun(node,a.run));
 tool('node_state', 'Read this organization’s local offers, cached peer availability, reservation states and mock connector outcomes. Cached records do not guarantee capacity.', {}, () => node.state(), true);
 tool('sync_peer_availability', 'Fetch signed availability from an explicitly trusted peer; verify signature, audience, expiry and sequence.', { peer }, a => node.sync(a.peer));
 tool('prepare_reservation', 'Draft an immutable reservation from cached availability. A human must approve locally before sending it.', { peer, offerId: z.string().min(1).max(120), quantity: z.number().int().positive(), requestKey: z.string().min(1).max(120) }, a => node.prepare(a.peer, a.offerId, a.quantity, a.requestKey));

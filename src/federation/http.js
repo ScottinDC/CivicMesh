@@ -1,3 +1,4 @@
+import {matchOffers,proposeRun,approveRun,pickupRun,deliverRun,cancelRun} from './logistics.js';
 import { loadOAuth, callbackPath } from '../connectors/airtable-oauth.js';
 import { createServer } from 'node:http';
 import { timingSafeEqual } from 'node:crypto';
@@ -88,6 +89,12 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
 }
 export async function localAction(node, a) {
   switch (a.action) {
+    case 'match-offers': return matchOffers(node,a.query);
+    case 'propose-run': return proposeRun(node,a.run);
+    case 'approve-run': return approveRun(node,a.id);
+    case 'pickup-run': return pickupRun(node,a.id);
+    case 'deliver-run': return deliverRun(node,a.id);
+    case 'cancel-run': return cancelRun(node,a.id);
     case 'state': return node.state();
     case 'sync': return node.sync(a.peer);
     case 'prepare': return node.prepare(a.peer, a.offerId, a.quantity, a.key);

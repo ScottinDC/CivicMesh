@@ -152,3 +152,5 @@ See [federation protocol and limits](docs/federation.md), [security boundaries](
 - `test/`: domain, concurrent reservation, HTTP and MCP integration tests.
 
 This first release intentionally excludes payments, benefits processing, recipient identification, real-provider OAuth, remote hosting, automatic scheduling, P2P discovery, learned reliability scores and embedded MCP Apps UI.
+
+The independent-node dashboard also includes a staff-reviewed matching and delivery-run pilot. See [matching and dispatch](docs/matching-and-dispatch.md) for reservation prerequisites, offline behavior, CLI/MCP interfaces, and current routing limitations.

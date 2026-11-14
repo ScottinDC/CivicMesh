@@ -20,13 +20,22 @@ Fulfill:    npm run federation -- harbor fulfill RESERVATION_ID
 Notify:     npm run federation -- harbor flush
 Publish:    npm run federation -- garden publish /absolute/path/to/offer.json
 
+Match:      npm run federation -- harbor match-offers /absolute/path/to/query.json
+Plan:       npm run federation -- harbor propose-run /absolute/path/to/run.json
+Dispatch:   npm run federation -- harbor approve-run RUN_ID
+Pickup:     npm run federation -- harbor pickup-run RUN_ID
+Handoff:    npm run federation -- harbor deliver-run RUN_ID
+Cancel run: npm run federation -- harbor cancel-run RUN_ID
+
 After a timeout, retry the SAME reservation ID. Do not create a replacement.
 For an automated walkthrough with cleanup: npm run federation:demo`);
   else if (org === 'init') console.log(JSON.stringify(initialize(undefined, Number(process.env.CIVICMESH_BASE_PORT || 8800)), null, 2));
   else {
     const config = loadConfig(configPath(org));
     let command = { action };
-    if (action === 'sync') command.peer = args[0];
+    if (['match-offers','propose-run'].includes(action)) command={action,[action==='match-offers'?'query':'run']:JSON.parse(readFileSync(args[0],'utf8'))};
+    else if (['approve-run','pickup-run','deliver-run','cancel-run'].includes(action)) command.id=args[0];
+    else if (action === 'sync') command.peer = args[0];
     else if (action === 'prepare') command = { action, peer: args[0], offerId: args[1], quantity: Number(args[2]), key: args[3] || randomUUID() };
     else if (['approve-intent', 'approve-reservation', 'coordinate', 'status', 'cancel', 'fulfill'].includes(action)) command.id = args[0];
     else if (action === 'connection') command = { action, provider: args[0], state: args[1] };

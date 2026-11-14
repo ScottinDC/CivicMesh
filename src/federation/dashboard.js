@@ -1,3 +1,4 @@
+import {matchSchema,runSchema} from './logistics.js';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { organizations } from '../fixtures.js';
@@ -5,6 +6,9 @@ import { organizations } from '../fixtures.js';
 const id = z.string().uuid();
 const action = name => z.object({ action: z.literal(name), id }).strict();
 export const dashboardCommand = z.discriminatedUnion('action', [
+  z.object({action:z.literal('match-offers'),query:matchSchema}).strict(),
+  z.object({action:z.literal('propose-run'),run:runSchema}).strict(),
+  ...['approve-run','pickup-run','deliver-run','cancel-run'].map(action),
   z.object({ action: z.literal('state') }).strict(),
   z.object({ action: z.literal('sync'), peer: z.string().min(1).max(40) }).strict(),
   z.object({ action: z.literal('prepare'), peer: z.string().min(1).max(40), offerId: z.string().min(1).max(120),

@@ -259,7 +259,7 @@ export class FederationNode {
       node: this.id, mode: 'Independent synthetic federation node',
       ownOffers: this.store.all('offers').map(o => ({ ...o, remaining: o.quantity - this.used(o.id) })),
       peers: Object.keys(this.peers), availability: this.store.all('cache').map(c => ({ owner: c.id, ...c.snapshot, stale: c.snapshot.validUntil <= this.clock(), trusted: Boolean(this.peers[c.id]) })),
-      intents: this.store.all('intents'), reservations: this.store.all('reservations'), connections: this.store.all('connections'),
+      deliveryRuns: this.store.all('delivery_runs'), intents: this.store.all('intents'), reservations: this.store.all('reservations'), connections: this.store.all('connections'),
       outbox: this.store.all('outbox'), messages: this.store.all('mock_slack_outcomes'), writebacks: this.store.all('mock_airtable_outcomes'), audit: this.store.all('audit')
     }; });
   }
