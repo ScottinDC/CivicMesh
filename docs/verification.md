@@ -197,3 +197,9 @@ Browser checks passed for the geographic map, both view switches, keyboard focus
 Added a deterministic architectural illustration layer with 325 fictional buildings, hatched pitched roofs, cream paper colors, sage washes, and porch details. Inspected the generated SVG using a local Quick Look rendering. Geography, marker positions, list-view code, and node coordination are unchanged. Added regression coverage for building clearance from roads, source shoreline, parks, and water. The initial sandboxed test run could not bind loopback listeners (EPERM); verification was rerun with loopback access. This change does not constitute a new security scan or accessibility audit.
 
 Final result: `npm run verify` passed all **99 tests**, with zero failures or skips.
+
+## Neighborhood zoom and garden details — 2026-11-13
+
+Added 1×–8× native-scroll map zoom and hub centering, keeping six independent-node hubs and accessible list behavior. Added yards, fences, paths, trees, windows and dormers inside the existing decorative clearance envelopes. Inspected the generated SVG locally. Added a DOM-adapter regression for zoom limits, center calculations, all six markers, selected-hub behavior, list switching and overview reset. No real-browser interaction or screen-reader audit was performed in this update.
+
+Final verification: `npm run verify` passed all **100 tests**, with zero failures or skips.

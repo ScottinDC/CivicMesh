@@ -39,3 +39,11 @@ The November 13 reference images guide the illustration treatment: warm cream la
 `npm run map:build` now adds 325 deterministic decorative neighborhood buildings using `scripts/map-illustration.js`. Buildings are scaled to available clearance near streets; their visible silhouettes avoid source streets, parks, water polygons, and the shoreline. They are illustrative, not surveyed buildings or an accurate density inventory. At whole-island scale the details are intentionally small to preserve road legibility; this is a vector interpretation of the references, not a photorealistic reproduction.
 
 The source GeoJSON, affine projection, six hub coordinates, accessible list and keyboard controls, attribution, and independent-node behavior are unchanged. No image-generation service, external map service, or runtime dependency was added. Regression coverage checks deterministic output and decorative-building clearance as well as existing geographic and mobile target checks.
+
+### Zoomable neighborhoods
+
+Use **Zoom in** / **Zoom out** for 1×, 2×, 4×, and 8× views. The neighborhood selector centers any of the six hubs at 8×, including the Oakland inset. **Whole island** restores the overview. Scroll or swipe within the map to pan; keyboard users can focus the map region and use arrow keys. Standard browser page zoom is not intercepted. The accessible list remains available independently of map zoom.
+
+Art and hub anchors share a single enlarged canvas, while hub buttons retain their readable size and minimum 44px targets. Zoom uses local CSS classes and native scrolling, without inline styles, network calls, or new dependencies. Fenced yards, paths, small trees, windows and dormers enrich the decorative building layer. These details remain fictional and do not alter source geography or imply real addresses.
+
+The zoom interaction regression uses a small DOM adapter to exercise zoom limits, neighborhood selection, overview reset and map/list switching. It does not substitute for real-browser touch, layout, or assistive-technology testing.
