@@ -1,0 +1,329 @@
+{
+  "source": "User-supplied Isometric Designs folder",
+  "files": [
+    {
+      "file": "Community-Infrastructure/care/accessible-support-center.svg",
+      "name": "accessible-support-center",
+      "sha256": "7a5213e7189d3ed6f3f4eb8ecc262766bf8e27d79b45fb4013f832cd4bd89fb8",
+      "viewBox": "-113.7 -38.8 213.1 139.9"
+    },
+    {
+      "file": "Community-Infrastructure/care/childcare-center.svg",
+      "name": "childcare-center",
+      "sha256": "9e703872d348616aa12ee78ff29246da73c646b88ba3d66eb6fa94fbba7c0c33",
+      "viewBox": "-104.8 -36.7 204.1 159.5"
+    },
+    {
+      "file": "Community-Infrastructure/care/mental-health-services.svg",
+      "name": "mental-health-services",
+      "sha256": "42eeeebce27a85ea309ded955f2daba5d13b807bf63066b1ce05e88bb70b22a9",
+      "viewBox": "-91.3 -41 190.6 161.8"
+    },
+    {
+      "file": "Community-Infrastructure/care/senior-center.svg",
+      "name": "senior-center",
+      "sha256": "6ad1cce90796deefe809d880bff38b280f87bf615bd538e020949c840107acaa",
+      "viewBox": "-127.1 -40.3 226.4 149.1"
+    },
+    {
+      "file": "Community-Infrastructure/community/community-center.svg",
+      "name": "community-center",
+      "sha256": "e1b5c32d82e99ae0dfc33915de06e4d92e675aee35a3a8e4b2b28b694d2487db",
+      "viewBox": "-132.1 -55.7 231.4 159.9"
+    },
+    {
+      "file": "Community-Infrastructure/community/cultural-center.svg",
+      "name": "cultural-center",
+      "sha256": "e016661ba53c719bc93396a02865d161ad2a3ba33c65be618fb92956b4345431",
+      "viewBox": "-117.4 -54.9 216.7 150"
+    },
+    {
+      "file": "Community-Infrastructure/community/meeting-space.svg",
+      "name": "meeting-space",
+      "sha256": "9b33beb6c0c6a84e25af929944e48ea17acda460480366ce71f41e6e37252ae1",
+      "viewBox": "-85.8 -24.2 185.1 143.8"
+    },
+    {
+      "file": "Community-Infrastructure/community/recreation-center.svg",
+      "name": "recreation-center",
+      "sha256": "29fa8c1a38d3fa0c273e4457b7fb76541256b90c56a69cacc9ebb8093675613c",
+      "viewBox": "-104 -66.2 190.7 170.8"
+    },
+    {
+      "file": "Community-Infrastructure/food/cold-storage.svg",
+      "name": "cold-storage",
+      "sha256": "73aaf338e2aae90b2c1601b805be7581988f593c2e37e3f33ea7dfaf536320a6",
+      "viewBox": "-114.9 -49.3 214.3 156.7"
+    },
+    {
+      "file": "Community-Infrastructure/food/community-garden.svg",
+      "name": "community-garden",
+      "sha256": "270b2516d3fc84154595c2c42f138b08ca17fde12f22734f9cb1ea9e7d8a2189",
+      "viewBox": "-119.5 -23.4 218.9 145.2"
+    },
+    {
+      "file": "Community-Infrastructure/food/community-kitchen.svg",
+      "name": "community-kitchen",
+      "sha256": "114e476d347282053db61c1e2fe568108ddd7cf7e754abe0d60614beb2beb32e",
+      "viewBox": "-113.7 -39.6 213.1 133.7"
+    },
+    {
+      "file": "Community-Infrastructure/food/food-distribution.svg",
+      "name": "food-distribution",
+      "sha256": "c32a66f29cea0944aabcfdffedc127f3b990817896eddfea271193b5ef27026d",
+      "viewBox": "-135.6 -52.2 234.9 158.2"
+    },
+    {
+      "file": "Community-Infrastructure/food/food-pantry.svg",
+      "name": "food-pantry",
+      "sha256": "b01a1dc1cc23fd315cddaf913fe0c124929def0d9122a3840e5ad24fb7559524",
+      "viewBox": "-108.9 -40.2 208.2 129.6"
+    },
+    {
+      "file": "Community-Infrastructure/goods/clothing-closet.svg",
+      "name": "clothing-closet",
+      "sha256": "7256e87ae6c190749477a364c525f25ee9e33b0d840080e2184ed4b9e532c436",
+      "viewBox": "-105.2 -36.7 204.6 127.3"
+    },
+    {
+      "file": "Community-Infrastructure/goods/delivery-depot.svg",
+      "name": "delivery-depot",
+      "sha256": "30b3ac3142b3634cc8e64f8128134ea7834e117582fc0397f5ee8998cc12f1ab",
+      "viewBox": "-128.3 -45.8 227.6 142"
+    },
+    {
+      "file": "Community-Infrastructure/goods/reuse-center.svg",
+      "name": "reuse-center",
+      "sha256": "6ca54393d24d87927f410dcb5b33086456183af9354843c37277e67de758a202",
+      "viewBox": "-118.6 -47.3 217.9 150.5"
+    },
+    {
+      "file": "Community-Infrastructure/goods/tool-library.svg",
+      "name": "tool-library",
+      "sha256": "4221d6dffd3642952c5de92f535c4d90d712aadb1d48fc1e19098e49889cd1a2",
+      "viewBox": "-107.7 -34 207 126.4"
+    },
+    {
+      "file": "Community-Infrastructure/goods/warehouse.svg",
+      "name": "warehouse",
+      "sha256": "b787165da8c9990a5199b6e458eadce9f201baad90af394a97128275923d2b27",
+      "viewBox": "-131.9 -48.7 231.3 160.3"
+    },
+    {
+      "file": "Community-Infrastructure/housing/apartments.svg",
+      "name": "apartments",
+      "sha256": "1b2e56ca74ee1d272b0c0eb39cefe33c39059537ed33c599e9f92b4cef0f94a2",
+      "viewBox": "-123.4 -87.8 222.8 187.8"
+    },
+    {
+      "file": "Community-Infrastructure/housing/duplex.svg",
+      "name": "duplex",
+      "sha256": "a0d123c4be642191ce427eed30d5a7223eea0d86c89ab587c0550cbc2d285f99",
+      "viewBox": "-111.3 -42.4 210.7 154.1"
+    },
+    {
+      "file": "Community-Infrastructure/housing/shelter.svg",
+      "name": "shelter",
+      "sha256": "8f25803964f8b1ad7f7540b0cee8a0a0806062541805905dcb7d578a0bef536e",
+      "viewBox": "-121 -47.2 220.3 144.4"
+    },
+    {
+      "file": "Community-Infrastructure/housing/transitional-housing.svg",
+      "name": "transitional-housing",
+      "sha256": "38cc87aec7f1a325006557ed7b3f0f397567b4f963b26fc6f5b4b01644e9dc1f",
+      "viewBox": "-117.6 -31.7 216.9 151.9"
+    },
+    {
+      "file": "Community-Infrastructure/mobility/accessible-transport-depot.svg",
+      "name": "accessible-transport-depot",
+      "sha256": "879e9b76682647d28f1bf1fb28061579be68a89faa9bdf1ce206a41ab9c6c488",
+      "viewBox": "-94.3 -45.8 193.7 167.9"
+    },
+    {
+      "file": "Community-Infrastructure/mobility/bicycle-hub.svg",
+      "name": "bicycle-hub",
+      "sha256": "c0bcbe25d8cba9601287a1cdef7b42defa56997a588a3ad8023337c6997e0922",
+      "viewBox": "-53.9 -31.1 135 105.4"
+    },
+    {
+      "file": "Community-Infrastructure/mobility/ferry-terminal.svg",
+      "name": "ferry-terminal",
+      "sha256": "93fe46e6d26da90e4a709d32e503334f7e836150261bf42766f77f91a7764f69",
+      "viewBox": "-97.8 -36.1 184.7 159.7"
+    },
+    {
+      "file": "Community-Infrastructure/mobility/transit-stop.svg",
+      "name": "transit-stop",
+      "sha256": "8599ee7ab78a52c2af28040033a194162b3f5bdb3dd84372b469c6bc814460f1",
+      "viewBox": "-71.2 -36 138.2 112.4"
+    },
+    {
+      "file": "Community-Infrastructure/resilience/charging-energy-hub.svg",
+      "name": "charging-energy-hub",
+      "sha256": "d80c7fe96bb426c13ef39e09376e6c1620d2c74a52fca1be8c3057cbb9aae4a6",
+      "viewBox": "-85.6 -33.8 184.9 121.3"
+    },
+    {
+      "file": "Community-Infrastructure/resilience/cooling-warming-center.svg",
+      "name": "cooling-warming-center",
+      "sha256": "556731d181a47f915b34508b374942d2c736f09c29f9bc657dd95745b9dc41c2",
+      "viewBox": "-118.9 -54.3 218.2 154.7"
+    },
+    {
+      "file": "Community-Infrastructure/resilience/emergency-shelter.svg",
+      "name": "emergency-shelter",
+      "sha256": "bec15e19f02b40b826fb343efa3570915fb75fcfa68ff2743d9ff205b5387c4e",
+      "viewBox": "-106.5 -59.2 205.8 170.8"
+    },
+    {
+      "file": "Community-Infrastructure/work/coworking-space.svg",
+      "name": "coworking-space",
+      "sha256": "5301c9c0c3fbeb2b5bf5e0a707db5406dc5300a59107a6452a116ebf94a79c79",
+      "viewBox": "-111.3 -48.6 210.7 140.2"
+    },
+    {
+      "file": "Community-Infrastructure/work/makerspace.svg",
+      "name": "makerspace",
+      "sha256": "61ba4a8c8b0e71837822aa388cd640c81d4b33652daae451666a72169f004a72",
+      "viewBox": "-123.4 -43.7 222.8 145.6"
+    },
+    {
+      "file": "Community-Infrastructure/work/repair-workshop.svg",
+      "name": "repair-workshop",
+      "sha256": "bc9943185e6be136968aaabe8f0d97ea96b9fa467c1b9ffbffd6a60290f726c9",
+      "viewBox": "-106.5 -37.5 205.8 130.5"
+    },
+    {
+      "file": "Community-Infrastructure/work/vocational-training.svg",
+      "name": "vocational-training",
+      "sha256": "313489b0b6036503030b52e7ad2a334b60b9d408dd4c99b9ce39ff8ee4c86e9c",
+      "viewBox": "-130.7 -52.2 230 155.1"
+    },
+    {
+      "file": "block-vacant.svg",
+      "name": "block-vacant",
+      "sha256": "a5284508df4363e4b10a23a9fcc53257ac0b5ee73c0ed819ad590ab4e73a5a86",
+      "viewBox": "-145.4 -3.1 338.4 202.6"
+    },
+    {
+      "file": "cafe.svg",
+      "name": "cafe",
+      "sha256": "16867012a1bfa1af2db0927d03aa282e752701caa12c2b5f9aac2e2a32421046",
+      "viewBox": "-60.4 -43.1 116.6 109.5"
+    },
+    {
+      "file": "church.svg",
+      "name": "church",
+      "sha256": "7def74871da7aa44239edf6b8b11147ad4a55e84f945dc162aa9e47fe71720f3",
+      "viewBox": "-119.8 -68.2 176.8 161.4"
+    },
+    {
+      "file": "clinic.svg",
+      "name": "clinic",
+      "sha256": "4a293c9a0bc5e6a240b3efb73b7db57c6c56a2299ca3966e1cb8d8ad9fd70b11",
+      "viewBox": "-85.8 -52.8 144.8 136.8"
+    },
+    {
+      "file": "cottage.svg",
+      "name": "cottage",
+      "sha256": "8a5ad20fb502890d18541fc514969edf0b09d284e7e5fed60cb3628eea4e7e0a",
+      "viewBox": "-65.2 -44.5 117.4 102.5"
+    },
+    {
+      "file": "courthouse.svg",
+      "name": "courthouse",
+      "sha256": "9a070555897796113a0e578d2b6fe43c037def73e64366fa9ad67d626add37d8",
+      "viewBox": "-104 -61.2 190.8 173.4"
+    },
+    {
+      "file": "fire-station.svg",
+      "name": "fire-station",
+      "sha256": "bf71c0d3dbced7c222bde32439dc214b15dd68467071388a1da0695a6f57fc39",
+      "viewBox": "-111.3 -50 179.9 147.3"
+    },
+    {
+      "file": "house-gable.svg",
+      "name": "house-gable",
+      "sha256": "821aa50ccf1f6852897ca56e8c05449278a79a107080a03009c2516422afc021",
+      "viewBox": "-60.4 -56.4 134.3 124.3"
+    },
+    {
+      "file": "house-l-plan.svg",
+      "name": "house-l-plan",
+      "sha256": "ca95049a6f01fba9e3bbb69f94af33fcfc2238ee6b1773e36f3e1a7185588717",
+      "viewBox": "-83.4 -55.7 155 135.4"
+    },
+    {
+      "file": "isometric-town-map.svg",
+      "name": "isometric-town-map",
+      "sha256": "bfcca8e86de5fbcc02ca2290f17adc788cad564ecfda9f4fa7c2de65f8fbcbf7",
+      "viewBox": "-1082.6 -19.1 2432.1 1424.1"
+    },
+    {
+      "file": "library.svg",
+      "name": "library",
+      "sha256": "aaef7c12f00fdd48bc2dd4aa3fc1e49f2a899b6071da7ea247eaa8f77dd792b9",
+      "viewBox": "-91.9 -58.5 158.6 146.1"
+    },
+    {
+      "file": "lot-lawn-fence.svg",
+      "name": "lot-lawn-fence",
+      "sha256": "e1e177afe97eaa8379f22b3000efbb60f68e9c0b574c447a83eea001fe6b4535",
+      "viewBox": "-75.9 -19.9 161.5 110"
+    },
+    {
+      "file": "market.svg",
+      "name": "market",
+      "sha256": "e0631ec2b7eec1370d9a1f22086f248172fc6f8a72cd433ccfd84638610a8240",
+      "viewBox": "-79.8 -43 150.8 129.8"
+    },
+    {
+      "file": "park.svg",
+      "name": "park",
+      "sha256": "f3208677c92d01f65961a2295a4f7e3d9b012382f859065edec5b9a4e1fd627b",
+      "viewBox": "-111.9 -5 258.2 157.3"
+    },
+    {
+      "file": "police-station.svg",
+      "name": "police-station",
+      "sha256": "83d0173e3b25a46d4bdc863bce74e3689455cb3746ca47d8b4c08d823587adbe",
+      "viewBox": "-128.3 -62.6 189.6 165.3"
+    },
+    {
+      "file": "restaurant.svg",
+      "name": "restaurant",
+      "sha256": "62d65ff35925675de0060227c8d89702eeff63266f0e167c43e7250048730d52",
+      "viewBox": "-72.5 -55.6 158.8 139.2"
+    },
+    {
+      "file": "rowhouse-brick.svg",
+      "name": "rowhouse-brick",
+      "sha256": "24ba22db34e269712a4758920d27d5cdddf0c6e52dfb657c29b64cae05ff8313",
+      "viewBox": "-140.4 -78.1 207.1 192.2"
+    },
+    {
+      "file": "school.svg",
+      "name": "school",
+      "sha256": "baafb0846104db8c4b824b00fede14b7c638ec5df2cdb85eb5056791f491899c",
+      "viewBox": "-128.3 -62.6 207.3 171.1"
+    },
+    {
+      "file": "store.svg",
+      "name": "store",
+      "sha256": "3d4fce7e658dfadc4e1e8b167ec7b95ba33c2b203e470651baca6de3ec2b77fc",
+      "viewBox": "-67.7 -48.6 126 115"
+    },
+    {
+      "file": "town-hall.svg",
+      "name": "town-hall",
+      "sha256": "eb467a17eb2d51ad314c87baa6a17bdf519741da776a8dc430f2dffc695d6ae8",
+      "viewBox": "-104 -73.1 168.3 166.2"
+    },
+    {
+      "file": "trees.svg",
+      "name": "trees",
+      "sha256": "17e3df0d68c09d88f87e0ed5a7babfca5173a778373624feec2f260a4316eb86",
+      "viewBox": "-31.5 -52.5 112.9 89.9"
+    }
+  ]
+}

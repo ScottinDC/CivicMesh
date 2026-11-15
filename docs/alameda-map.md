@@ -47,3 +47,7 @@ Use **Zoom in** / **Zoom out** for 1×, 2×, 4×, and 8× views. The neighborhoo
 Art and hub anchors share a single enlarged canvas, while hub buttons retain their readable size and minimum 44px targets. Zoom uses local CSS classes and native scrolling, without inline styles, network calls, or new dependencies. Fenced yards, paths, small trees, windows and dormers enrich the decorative building layer. These details remain fictional and do not alter source geography or imply real addresses.
 
 The zoom interaction regression uses a small DOM adapter to exercise zoom limits, neighborhood selection, overview reset and map/list switching. It does not substitute for real-browser touch, layout, or assistive-technology testing.
+
+### Updated community-wide SVG artwork (2026-11-15)
+
+The supplied Isometric Designs library now replaces procedural building icons. See [integration and service separation](2026.11.15-map-symbol-integration.md). Buildings represent visual forms, not offered services. Housing, care, mobility, learning, goods, resilience, community facilities and food artwork share the same geographic map and six independent hubs.

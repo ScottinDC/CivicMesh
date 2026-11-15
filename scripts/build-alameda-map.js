@@ -1,3 +1,4 @@
+import {symbolDefinitions,useSymbol,hubArtwork} from './map-symbols.js';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {contains,makeProjection,hubLocations} from './map-geometry.js';
@@ -14,10 +15,9 @@ export function buildMap(data){
 <desc id="desc">Real mapped shoreline and selected streets in a tilted illustrated projection. Synthetic hub locations and decorative buildings are fictional. Not for navigation. Oakland partner shown in an inset.</desc>
 <metadata>Map data © OpenStreetMap contributors. ODbL 1.0: https://opendatacommons.org/licenses/odbl/1-0/ . Source snapshot ${escape(data.retrievedOn)}. Derived data: alameda-geography.geojson .</metadata>
 <defs>
+${symbolDefinitions()}
 <pattern id="paper" width="13" height="17" patternUnits="userSpaceOnUse"><path d="M2 3h1m7 9h1M4 15h1" stroke="#766e51" stroke-opacity=".12" stroke-width=".8"/></pattern>
 <pattern id="water" width="73" height="43" patternUnits="userSpaceOnUse"><path d="M8 22q9-5 19 0m7 0q8-4 16 0" fill="none" stroke="#638c8c" stroke-opacity=".22" stroke-width="1"/></pattern>
-<g id="tree" stroke="#657151" stroke-width="1"><path d="M0 2v14"/><path d="M-8 0q-9-12 1-17 3-10 12-5 10 3 7 12 6 10-5 14z" fill="#b6c394"/><path d="M-6-8q2-6 6-5m1 12q6-3 5-8" fill="none" opacity=".5"/></g>
-<g id="hub-building" stroke="#646653" stroke-width="1" stroke-linejoin="round"><path d="M0 0 25 12 45 2 20-11Z" fill="#b77e65"/><path d="M0 0v22l25 12V12Z" fill="#ecd6b3"/><path d="M25 12v22l20-10V2Z" fill="#c8c6ad"/><path d="m5 10 0 7m7-3v7m7-3v7m12-7v7m7-11v7" fill="none"/><path d="m-2 0 10-14 25 12-8 14Z" fill="#c8c5b8"/><path d="m8-14 13-1 25 17-13-4Z" fill="#b5b2a6"/><path d="m2-1 8-11m-3 13 8-11m-3 13 8-11m-3 13 8-11m-3 13 8-11" stroke-width=".6" fill="none"/><path d="m8 22 9 4v-9l-9-4z" fill="#a9b2a0"/><path d="m5 24 14 6 4-3-14-6z" fill="#e9dfc8"/></g>
 <clipPath id="island-clip"><path d="${land}"/></clipPath>
 </defs>
 <rect width="1000" height="640" rx="16" fill="#e0e8de"/><rect width="1000" height="640" rx="16" fill="url(#water)"/>
@@ -33,7 +33,7 @@ export function buildMap(data){
   // Trees decorate real park areas; they are not a surveyed tree inventory.
   for(const f of data.features.filter(f=>f.properties.kind==='park')){
     const coords=f.geometry.coordinates[0];const center=coords.reduce((a,p)=>[a[0]+p[0]/coords.length,a[1]+p[1]/coords.length],[0,0]);
-    if(contains(coords,center)&&contains(ring,center)){const [x,y]=project(center);svg.push(`<use href="#tree" transform="translate(${fmt(x)} ${fmt(y)}) scale(.5)"/>`);}
+    if(contains(coords,center)&&contains(ring,center)){const [x,y]=project(center);svg.push(useSymbol('trees',x,y,9));}
   }
   svg.push('</g>');
   // A few key roads are labeled from their longest source segment. Geometry is never straightened.
@@ -44,10 +44,10 @@ export function buildMap(data){
   for(const [id,coordinate] of Object.entries(hubLocations)){
     if(!contains(ring,coordinate))throw new Error(`Synthetic hub ${id} is outside the source island`);
     const [x,y]=project(coordinate);positions[id]={x:Number((x/10).toFixed(4)),y:Number((y/6.4).toFixed(4))};
-    svg.push(`<use href="#hub-building" transform="translate(${fmt(x-15)} ${fmt(y-32)}) scale(.7)"/>`);
+    svg.push(useSymbol(hubArtwork[id],x,y-12,18));
   }
   svg.push(`<g fill="#5c7069" font-family="Georgia,serif"><text x="375" y="112" font-size="17" letter-spacing="4">OAKLAND ESTUARY</text><text x="343" y="584" font-size="21" letter-spacing="5">SAN FRANCISCO BAY</text><text x="90" y="560" font-size="12" font-style="italic">Alameda Point</text><text x="810" y="549" font-size="12" font-style="italic">East End</text></g>
-<g transform="translate(770 35)"><rect width="190" height="120" rx="9" fill="#f7f2df" stroke="#8b9178" stroke-dasharray="4 4"/><text x="18" y="25" font-family="Georgia,serif" font-size="17" fill="#586953">Oakland partner</text><text x="18" y="43" font-family="Georgia,serif" font-size="10" fill="#586953">Inset · fictional placement</text><use href="#hub-building" transform="translate(30 71) scale(.65)"/><use href="#tree" transform="translate(155 101) scale(.7)"/></g>
+<g transform="translate(770 35)"><rect width="190" height="120" rx="9" fill="#f7f2df" stroke="#8b9178" stroke-dasharray="4 4"/><text x="18" y="25" font-family="Georgia,serif" font-size="17" fill="#586953">Oakland partner</text><text x="18" y="43" font-family="Georgia,serif" font-size="10" fill="#586953">Inset · fictional placement</text>${useSymbol(hubArtwork.east,45,85,24)}${useSymbol('trees',155,96,21)}</g>
 <g transform="translate(45 95)" stroke="#66745f"><path d="M18 40 12 9 2 25 12 21 24 24 12 9" fill="none"/><text x="6" y="0" fill="#66745f" stroke="none" font-family="Georgia,serif" font-size="14">N</text></g>
 <rect width="1000" height="640" rx="16" fill="url(#paper)" pointer-events="none"/>
 <text x="25" y="619" font-family="sans-serif" font-size="10" fill="#465b4a">Map data © OpenStreetMap contributors · openstreetmap.org/copyright · ODbL 1.0 · ${escape(data.retrievedOn)}</text>

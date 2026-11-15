@@ -7,7 +7,7 @@ export function createNeighborhood(root,{now}) {
   const title=el('div');title.append(el('p','A SMALL ISLAND. MANY HELPING HANDS.','eyebrow'),el('h2','Around the neighborhood'),el('p','Six fictional hubs, connected by community. Choose a place to see what it has shared.','muted'));
   const views=el('div',undefined,'atlas-switch');views.setAttribute('role','group');views.setAttribute('aria-label','Discovery view');
   const mapButton=el('button','Illustrated map'),listButton=el('button','Accessible list');mapButton.type=listButton.type='button';views.append(mapButton,listButton);intro.append(title,views);
-  const note=el('p','Alameda shoreline and streets from OpenStreetMap · fictional hub locations and building icons · not for navigation. Oakland partner shown in an inset.','atlas-note');
+  const note=el('p','Alameda shoreline and streets from OpenStreetMap · fictional hub locations and building icons · building appearance does not indicate services · not for navigation. Oakland partner shown in an inset.','atlas-note');
   note.id='atlas-note';
   const map=el('div',undefined,'atlas-map');map.setAttribute('role','group');map.setAttribute('aria-label','Six synthetic community hubs');map.setAttribute('aria-describedby','atlas-note');
   const toolbar=el('div',undefined,'atlas-zoom-controls');toolbar.setAttribute('role','group');toolbar.setAttribute('aria-label','Map zoom');
