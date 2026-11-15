@@ -1,5 +1,24 @@
 # Verification and release criteria
 
+## Staff credential race security rescan — November 15, 2026
+
+Codex Security completed a diff scan of [the credential race fix and regression tests](https://github.com/ScottinDC/CivicMesh/compare/25f8c714b8087939f6d64d81dbc67eaa14c55ab6...b9ffb483b018bcfd363ec0644dedf04d6ff2d511). Scan ID: `e729a902-ccc3-40b4-a60c-331e16555f1f`.
+
+**Result: the previously reported credential race is verified resolved in `b9ffb48`; no additional reportable security issues were found in this change set.** This verifies finding `csf_c3272448e5e6c0adef033866` from the earlier staff-account scan; the earlier sealed report remains historical evidence.
+
+The review covered all five changed files: the staff renderer, its regression tests and three documentation files. Supporting dashboard session-generation handling and HTTP staff authorization were inspected. Verification ran sequentially in a disposable Git archive using synthetic data and existing installed dependencies.
+
+| Check | Result |
+| --- | --- |
+| `npm run verify` | Syntax checks and all 131 tests passed; zero failures or skips (36.859 seconds) |
+| Vulnerable-version comparison | Lock, viewer-switch and administrator-switch regressions failed against the old renderer and passed against the fix; the three controls passed against the old renderer |
+| Additional scan-only checks | Three passed: delayed rejected list responses after staff creation, role update and credential rotation restored neither credentials nor stale error notices |
+| Source review | Both asynchronous response boundaries check the session before credential rendering; no further await separates the final check from rendering |
+
+The three supplemental checks are separate from the 131 repository tests. The scan retains `artifacts/baseline.log`, `artifacts/verify.log`, `artifacts/error-probes.mjs`, `artifacts/error-probes.log` and `artifacts/verification-notes.md`, alongside the sealed canonical manifest, findings, coverage, Markdown report and SARIF export. These scan artifacts remain in the local Codex Security workbench; this public summary does not embed machine-specific paths.
+
+Limits: tests invoke the actual renderer through a minimal DOM adapter, not a full browser. There was no independent second reviewer, live provider account, production deployment review or unrelated repository audit. No application files were changed during the scan, and temporary test processes and the disposable repository were cleaned up. Locking remains local browser cleanup, not revocation of an already issued server credential. Production identity/MFA, remote hosting and backup reconciliation remain separate work.
+
 ## Staff credential lock race fix — November 15, 2026
 
 The staff/RBAC Codex Security scan of `c6d0229 → 25f8c71` (scan ID `a06c0b42-dac4-4591-a18c-76eb39a6dd35`) identified one low-severity issue: a delayed staff-list response could restore an issued credential into hidden DOM after locking or switching accounts. The 126 existing tests passed during that review; its additional reproduction exposed the missing interleaving. No server-side role bypass or cross-node credential access was found in scope.
@@ -13,7 +32,7 @@ Regression verification:
 - Tests assert that stale completion does not modify the current session DOM, expose a credential or post a stale success notice.
 - `npm run verify`: syntax checks passed and all 131 tests passed, with zero failures or skips (27.257 seconds). `git diff --check` passed.
 
-Tests use the actual renderer with a minimal DOM adapter and controlled promises; no full browser audit or live provider access was performed. The earlier sealed security report remains unchanged. This fix has not received a separate Codex Security rescan.
+Tests use the actual renderer with a minimal DOM adapter and controlled promises; no full browser audit or live provider access was performed. The earlier sealed security report remains unchanged. The subsequent [security rescan](#staff-credential-race-security-rescan--november-15-2026) verified this fix.
 
 ## Individual staff accounts — November 15, 2026
 
