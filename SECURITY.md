@@ -34,9 +34,9 @@ If publishing this repository, configure a private security-reporting channel be
 
 ## Independent-node browser access
 
-The node dashboard requires an individual staff credential and an authorized role and an exact same-origin request for its strict command API. Tokens remain in browser memory and are cleared on lock/reload. No cookies or local storage hold credentials. Static dashboard assets contain no secrets. CLI `/admin` and signed `/peer` endpoints still reject browser Origin requests. The dashboard does not expose identity switching, connector mutation, or arbitrary publication commands.
+The node dashboard requires an individual staff credential and an authorized role and an exact same-origin request for its strict command API. Tokens remain in browser memory and are cleared on lock/reload. No cookies or local storage hold credentials. Static dashboard assets contain no secrets. CLI `/admin` and signed `/peer` endpoints still reject browser Origin requests. Staff administration and connector management require the administrator role; inventory publication remains available through the administrator CLI.
 
-Operator tokens represent local organization authority, not authenticated individual staff. A trusted local machine user can read node configuration. Production identities, remote deployment, and connector credentials require a separate review. The latest dashboard scan covers commit `b84c4e5`; see [verification evidence](docs/verification.md#latest-codex-security-rescan) for its scope and limitations. Future live integrations must satisfy the [live-connector security contract](docs/live-connector-security.md); those controls are requirements, not implemented features.
+Individual credentials now identify node-local staff accounts; legacy configuration tokens grant no HTTP staff access. A trusted local machine user can still read or modify node files. Production identity integration and remote deployment require a separate review. The historical dashboard scan covers commit `b84c4e5`; see [verification evidence](docs/verification.md#latest-codex-security-rescan) for its scope and limitations. Future live integrations must satisfy the [live-connector security contract](docs/live-connector-security.md); those controls are requirements, not implemented features.
 
 ## Airtable preview boundary
 
@@ -67,3 +67,9 @@ This does not establish stale-backup detection or protection against failures af
 ## Individual staff accounts (2026.11.15)
 
 Node-local viewer, coordinator, approver and administrator roles now gate both HTTP administration routes. Credential rotation, role changes, expiry and disabling invalidate old credentials; OAuth callbacks recheck the initiating administrator. Staff audit events carry identity and role. Human approval remains absent from MCP. Earlier scan summaries describe their historical scope and do not cover this change. Production SSO/MFA, trusted OS isolation and recovery hardening remain outstanding. See [staff access](docs/staff-access.md) for limitations and recovery.
+
+## Staff credential response race
+
+Codex Security scan `a06c0b42-dac4-4591-a18c-76eb39a6dd35` reviewed staff/RBAC commit `25f8c71` and reported one low-severity credential-retention race. Locking during the account-list refresh after credential issuance could allow a stale response to append the issued credential to hidden page content. Exploitation required access to that same browser tab; no server-side role bypass was identified in scope.
+
+The renderer now rechecks the session after the list refresh and discards stale responses before appending credentials or success notices. Regression tests cover locking and switching to viewer/administrator accounts, plus normal issuance and self-rotation. This is an implementation fix with regression verification, not a new security rescan. See [verification](docs/verification.md#staff-credential-lock-race-fix--november-15-2026).

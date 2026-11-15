@@ -1,5 +1,20 @@
 # Verification and release criteria
 
+## Staff credential lock race fix — November 15, 2026
+
+The staff/RBAC Codex Security scan of `c6d0229 → 25f8c71` (scan ID `a06c0b42-dac4-4591-a18c-76eb39a6dd35`) identified one low-severity issue: a delayed staff-list response could restore an issued credential into hidden DOM after locking or switching accounts. The 126 existing tests passed during that review; its additional reproduction exposed the missing interleaving. No server-side role bypass or cross-node credential access was found in scope.
+
+The fix checks the session again after awaiting the account-list refresh, before appending a credential or displaying a success notice. Locking still does not undo server-side account creation or rotation; an administrator can replace a credential whose issuance response was discarded.
+
+Regression verification:
+
+- The new lock, viewer-switch and administrator-switch cases failed against the original renderer and pass with the fix.
+- Six staff UI tests cover those cases, locking before issuance returns, ordinary issuance for another account and self-rotation.
+- Tests assert that stale completion does not modify the current session DOM, expose a credential or post a stale success notice.
+- `npm run verify`: syntax checks passed and all 131 tests passed, with zero failures or skips (27.257 seconds). `git diff --check` passed.
+
+Tests use the actual renderer with a minimal DOM adapter and controlled promises; no full browser audit or live provider access was performed. The earlier sealed security report remains unchanged. This fix has not received a separate Codex Security rescan.
+
 ## Individual staff accounts — November 15, 2026
 
 Implemented node-local viewer, coordinator, approver and administrator accounts with expiring hashed credentials. Both dashboard and CLI HTTP routes enforce roles. Shared node tokens are rejected. Approval remains an explicit human action and is absent from MCP. See [setup, permissions and recovery](staff-access.md).

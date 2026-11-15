@@ -14,7 +14,7 @@ This prints a single individual access credential and account ID. Save them in y
 
 Existing nodes must perform this one-time step. The old `node.json` `adminToken` is no longer accepted by either HTTP administration route. Existing reservations, approvals, signing keys, and peer configuration are preserved.
 
-Administrators can create accounts, assign roles, disable accounts, and replace credentials in the dashboard's **Staff accounts** section. New credentials appear only in the issuance response. Deliver them privately to the named staff member; never put them in chat, source control, shared documents, or logs. Lock/reload clears browser credentials. Administrators should create a second named administrator before disabling or demoting themselves.
+Administrators can create accounts, assign roles, disable accounts, and replace credentials in the dashboard's **Staff accounts** section. New credentials appear only in the issuance response. Deliver them privately to the named staff member; never put them in chat, source control, shared documents, or logs. Lock/reload clears browser credentials. Pending staff-management responses are discarded if the desk locks or the account changes, including while the follow-up account list is loading. Locking does not revoke a credential already issued on the server; if you lock before saving it, an administrator must replace it to obtain a new value. Administrators should create a second named administrator before disabling or demoting themselves.
 
 ## Permissions
 

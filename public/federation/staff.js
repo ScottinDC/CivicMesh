@@ -8,7 +8,24 @@ export async function renderStaff({api,notice,isCurrent,allowed,onCredential}){
  const secret=el('div');secret.setAttribute('role','status');
  const showCredential=result=>{secret.replaceChildren();if(result.credential){secret.append(el('p','Save this individual credential securely now. It is shown only in this response and expires in 30 days.'));const value=el('input');value.readOnly=true;value.type='password';value.value=result.credential;value.autocomplete='off';value.setAttribute('aria-label','New staff credential');const reveal=el('button','Show credential');reveal.type='button';reveal.onclick=()=>{value.type=value.type==='password'?'text':'password';};secret.append(value,reveal);}};
  let working=false;
- async function act(command){if(working)return;working=true;try{const result=await api(command);if(!isCurrent())return;const own=onCredential(result);if(!own)await renderStaff({api,notice,isCurrent,allowed,onCredential});const current=document.getElementById('staff-controls');showCredential(result);current.append(secret);notice('Staff account updated. Role changes and rotation replace the credential.');}catch(e){if(isCurrent())notice(e.message,true);}finally{working=false;}}
+ async function act(command){
+  if(working)return;
+  working=true;
+  try{
+   const result=await api(command);
+   if(!isCurrent())return;
+   const own=onCredential(result);
+   if(!own)await renderStaff({api,notice,isCurrent,allowed,onCredential});
+   // Lock or account switching may occur while the staff list is refreshing.
+   // The nested renderer's stale return must also stop this credential response.
+   if(!isCurrent())return;
+   const current=document.getElementById('staff-controls');
+   showCredential(result);current.append(secret);
+   notice('Staff account updated. Role changes and rotation replace the credential.');
+  }catch(e){if(isCurrent())notice(e.message,true);}
+  finally{working=false;}
+ }
+
  const form=el('form'),name=el('input'),role=roleSelect();name.required=true;name.minLength=2;name.maxLength=80;const label=el('label','Staff name');label.append(name);form.append(label,role,el('button','Create staff account'));form.onsubmit=e=>{e.preventDefault();act({action:'staff-create',name:name.value,role:role.value});};root.append(form);
  for(const account of accounts){const row=el('article');row.append(el('h3',account.name),el('p',`${account.role} · ${account.active?'enabled':'disabled'} · credential expires ${new Date(account.expiresAt).toLocaleString()}`));const role=roleSelect(account.role);const update=el('button','Save role & issue credential');update.type='button';update.onclick=()=>act({action:'staff-update',id:account.id,role:role.value,active:true});const disable=el('button','Disable account');disable.type='button';disable.disabled=!account.active;disable.onclick=()=>{if(window.confirm(`Disable ${account.name}? Their credential will stop working.`))act({action:'staff-update',id:account.id,role:account.role,active:false});};const rotate=el('button','Replace credential');rotate.type='button';rotate.disabled=!account.active;rotate.onclick=()=>act({action:'staff-rotate',id:account.id});row.append(role,update,disable,rotate);root.append(row);}
 }
