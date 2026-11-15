@@ -57,3 +57,9 @@ Filesystem locks and generation-checked writes protect concurrent rotation and d
 The November 15, 2026 Codex Security diff scan reviewed `db69276 → 7cc4fca`, including explicit reservation windows and federation default startup. No reportable vulnerabilities were found in scope; 113 regression tests and 24 additional security checks passed. See [scope, evidence and remaining limits](docs/verification.md#reservation-timing-and-startup-security-scan--november-15-2026). This review does not extend the earlier scan coverage to the OAuth vault or native helper.
 
 Missing configuration or private-key files fail startup without generating replacement keys. That scan predated the subsequent missing-database fix: normal startup now opens only an existing database and rejects missing schema or node identity; only explicit first-time initialization creates and seeds stores. See [node recovery](docs/node-recovery.md). Stop and reconcile lost or restored state before resuming commitments; startup success is not proof of recovery. Per-person staff authorization and backup/restore hardening remain required before operational use.
+
+## Missing-database startup review
+
+The November 15, 2026 Codex Security diff scan reviewed `a17a593 → de44b5b`: no reportable vulnerabilities in scope, 121 passing regression tests and 16 passing additional security checks. It reviewed existing-only opening, URI-safe paths, exclusive initialization, node identity enforcement and the affected startup callers. See [verification scope and evidence](docs/verification.md#missing-database-security-scan--november-15-2026).
+
+This does not establish stale-backup detection or protection against failures after startup. SQLite can perform normal recovery writes on existing files; preserve evidence before attempting recovery. Individual staff access controls, tested backup/reconciliation procedures and the separate OAuth/native-helper review remain required before operational use.

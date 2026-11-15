@@ -1,12 +1,35 @@
 # Verification and release criteria
 
+## Missing-database security scan — November 15, 2026
+
+Codex Security completed a **diff scan** of [the missing-database startup and recovery changes](https://github.com/ScottinDC/CivicMesh/compare/a17a593457b776347e885c33ffca0851bd4bfdcd...de44b5b98547f89514cf68c8fe6050dc91027703). Scan ID: `2e57def8-af66-458e-a347-db82f006e2a9`.
+
+**Result: no reportable vulnerabilities found within this change set.** All four changed source files and seven changed documentation/test files were reviewed, with supporting HTTP/MCP/CLI startup paths and legacy database-helper callers. Review was sequential, by one reviewer; there was no independent second auditor. Untracked historical material and map previews were excluded.
+
+Verification used a disposable archive of commit `de44b5b`, synthetic node data, and no provider credentials:
+
+| Check | Result |
+| --- | --- |
+| `npm run verify` | Syntax checks succeeded; 121 tests passed, zero failures or skips |
+| Additional scan-only security checks | 16 passed |
+| Existing-file opening | Six pathname variants, in-memory mode, and deletion before open could not create a missing database |
+| Explicit initialization | Existing stores refused overwrite; stored bytes remained unchanged; new store permissions checked |
+| Initialization authorization | Dashboard/admin initialization actions and injected configuration fields rejected |
+| Missing identity/schema | No identity repair or coordination-schema reseeding occurred |
+
+The test runner completed in 27.287 seconds on the review machine. The 16 scan-only checks supplement the 121 repository tests; source and execution logs remain in the sealed scan, not in the repository test suite. Canonical artifacts are `scan-manifest.json`, `findings.json`, and `coverage.json`, with generated `report.md` and SARIF output. Both walkthroughs passed during implementation verification below; they were not rerun separately during this scan.
+
+**Remaining limits:** no whole-repository or production clearance is implied. Valid stale backups, partial logical data loss, and failures after startup are not automatically detected. Existing databases may undergo normal SQLite WAL recovery; refusing reseeding is not a guarantee that opening a damaged store is forensically read-only. Preserve failed state before recovery attempts and follow [node recovery](node-recovery.md). Individual staff authorization, tested backup/reconciliation procedures, a separate OAuth vault/native-helper review, real provider verification, browser testing, and dependency-advisory checks remain outstanding or outside this scan.
+
+No application files, operational data, or credentials were changed by the review. Temporary node processes and the disposable checkout were cleaned up; no browser tabs or persistent servers remained.
+
 ## Missing-database startup protection — November 15, 2026
 
 Normal federation startup now opens SQLite in existing-file mode and requires the coordination schema and stored node identity. Database creation and synthetic seeding are restricted to explicit initialization, which refuses existing files/directories. Missing or uninitialized state stops HTTP and MCP startup before service. Existing initialized nodes require no migration.
 
 `npm run verify` passed **121 tests, 0 failures, 0 skipped**, with syntax checks. Eight added recovery tests cover both entry points, surviving WAL/key preservation, empty/corrupt/schema-only/missing-identity/wrong-owner stores, restore retaining commitments, exclusive initialization, and URI-safe paths. The database-lock regression still passes. Both `npm run federation:demo` and `npm run demo:scenario` passed sequentially with temporary synthetic state and cleanup.
 
-See [recovery instructions](node-recovery.md). Valid but stale backups, partial logical data loss, and failures after startup are not automatically detected or repaired. This implementation verification follows the security scan below; that scan does **not** cover these later code changes. No real provider credentials were used, and no fresh Codex Security assessment is claimed here.
+See [recovery instructions](node-recovery.md). Valid but stale backups, partial logical data loss, and failures after startup are not automatically detected or repaired. These implementation checks preceded the separate missing-database Codex Security scan recorded above. No real provider credentials were used.
 
 ## Reservation timing and startup security scan — November 15, 2026
 
@@ -26,7 +49,7 @@ Verification ran against a disposable copy of commit `7cc4fca`, using synthetic 
 
 The full test runner completed in 23.264 seconds on the review machine. The 24 scan-only checks are additional to the 113 repository tests; their source and execution logs are retained with the sealed Codex Security scan, not installed as repository tests. Canonical scan artifacts are `scan-manifest.json`, `findings.json`, and `coverage.json`, with generated `report.md` and SARIF output. The preceding implementation verification also passed both isolated walkthroughs, as recorded below; the scan did not rerun those walkthrough commands separately.
 
-**Remaining limits:** this is not a whole-repository scan or production clearance. Individual staff permissions, real OAuth lifecycle verification, a separate OAuth vault/native-helper security review, browser/screen-reader testing, and dependency-advisory checks remain outstanding or outside this scan. Database loss or rollback still requires reconciliation: missing configuration/key files fail startup, but an absent database can be recreated with synthetic seed records by the existing storage implementation. Do not treat database loss as an ordinary restart or reuse seeded availability as evidence of prior commitments.
+**Remaining limits:** this is not a whole-repository scan or production clearance. Individual staff permissions, real OAuth lifecycle verification, a separate OAuth vault/native-helper security review, browser/screen-reader testing, and dependency-advisory checks remain outstanding or outside this scan. At that reviewed revision, database loss or rollback required reconciliation: missing configuration/key files failed startup, but an absent database could be recreated with synthetic seed records. The later missing-database fix and its separate scan are recorded above. Do not treat database loss as an ordinary restart or reuse seeded availability as evidence of prior commitments.
 
 No application code, operational data, or credentials were changed by the scan. Temporary node processes and the disposable checkout were cleaned up; no browser tabs or persistent servers were left open.
 

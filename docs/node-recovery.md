@@ -18,7 +18,7 @@ If no complete and trustworthy recovery state exists, keep the original identity
 
 ## What these controls do and do not guarantee
 
-Existing databases retain their schema and records; no migration is required. A database missing its identity row is rejected instead of repaired or reseeded. Node identity/key mismatches remain rejected. Runtime failures leave surviving files in place for recovery.
+Existing databases retain their schema and records; no migration is required. A database missing its identity row is rejected instead of repaired or reseeded. Node identity/key mismatches remain rejected. Startup refusal does not deliberately remove surviving files. Opening an existing database may still perform normal SQLite WAL recovery or journal changes; preserve a separate copy of failed state before attempting recovery.
 
 This change protects startup after missing or uninitialized state. It does not detect every valid-but-incomplete database, stale backup, manual record deletion, or storage failure after startup. It does not provide automatic backups, rollback detection, cross-peer restoration, or key rotation. The node's OS account remains trusted.
 
@@ -27,3 +27,5 @@ This change protects startup after missing or uninitialized state. It does not d
 `test/node-recovery.test.js` covers missing databases through HTTP and MCP entry points, preservation of keys and surviving WAL evidence, empty/corrupt/schema-only/missing-identity/wrong-owner rejection, explicit initialization refusing overwrite, paths containing URI punctuation, and restore of a complete stopped-node snapshot retaining one commitment and the correct remaining capacity. The existing database-lock regression still verifies startup waits for competing locks without losing state.
 
 Implementation references: [Node 24 SQLite API](https://nodejs.org/download/release/v24.14.0/docs/api/sqlite.html), [Node 24.14 SQLite open flags](https://github.com/nodejs/node/blob/v24.14.0/src/node_sqlite.cc), and [SQLite URI open modes](https://www.sqlite.org/uri.html). A file URL is encoded from the filesystem path before adding `mode=rw`; path punctuation cannot inject additional URI options.
+
+The [missing-database Codex Security review](verification.md#missing-database-security-scan--november-15-2026) found no reportable vulnerabilities in the scoped fix, with 121 regression tests and 16 additional checks passing. This does not validate an individual backup or remove the reconciliation requirements above.
