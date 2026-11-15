@@ -20,7 +20,7 @@ npm start              # Harbor at http://127.0.0.1:8800
 # In another terminal when needed: npm start -- garden
 ```
 
-`npm start` runs one independent organization node, not the legacy shared database. Use the node's operator token as described in the setup guide to unlock its dashboard. Startup never creates or replaces node identities. Reuse existing node files after a restart; `CIVICMESH_NODE_CONFIG` selects an explicit configuration, or `CIVICMESH_FEDERATION_DIR` selects the node directory root. The legacy demo remains available explicitly with `npm run demo`.
+`npm start` runs one independent organization node, not the legacy shared database. Use the node's operator token as described in the setup guide to unlock its dashboard. Normal startup requires the existing node database and stored identity; it never reseeds missing state. See [node recovery](docs/node-recovery.md) before restoring a lost or damaged database. Reuse existing node files after a restart; `CIVICMESH_NODE_CONFIG` selects an explicit configuration, or `CIVICMESH_FEDERATION_DIR` selects the node directory root. The legacy demo remains available explicitly with `npm run demo`.
 
 For persistent nodes and manual approvals, follow the [federation setup and operator guide](docs/federation.md). For security and adaptability evidence, see [verification coverage and remaining limits](docs/verification.md). `npm run verify` checks both versions, including actual MCP and HTTP integration.
 

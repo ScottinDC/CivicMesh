@@ -12,6 +12,7 @@ for (const mode of ['legacy', 'federation']) {
     const path = join(dir, 'state.sqlite'); const holder = new DatabaseSync(path);
     let worker, release, locked = false;
     try {
+      if (mode === 'federation') holder.exec('CREATE TABLE node_objects (bucket TEXT, id TEXT, body TEXT NOT NULL, PRIMARY KEY(bucket,id))');
       holder.exec("CREATE TABLE startup_marker(value TEXT); INSERT INTO startup_marker VALUES('retained'); BEGIN EXCLUSIVE;");
       locked = true;
       const result = await new Promise((resolve, reject) => {

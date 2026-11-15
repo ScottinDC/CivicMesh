@@ -1,5 +1,13 @@
 # Verification and release criteria
 
+## Missing-database startup protection — November 15, 2026
+
+Normal federation startup now opens SQLite in existing-file mode and requires the coordination schema and stored node identity. Database creation and synthetic seeding are restricted to explicit initialization, which refuses existing files/directories. Missing or uninitialized state stops HTTP and MCP startup before service. Existing initialized nodes require no migration.
+
+`npm run verify` passed **121 tests, 0 failures, 0 skipped**, with syntax checks. Eight added recovery tests cover both entry points, surviving WAL/key preservation, empty/corrupt/schema-only/missing-identity/wrong-owner stores, restore retaining commitments, exclusive initialization, and URI-safe paths. The database-lock regression still passes. Both `npm run federation:demo` and `npm run demo:scenario` passed sequentially with temporary synthetic state and cleanup.
+
+See [recovery instructions](node-recovery.md). Valid but stale backups, partial logical data loss, and failures after startup are not automatically detected or repaired. This implementation verification follows the security scan below; that scan does **not** cover these later code changes. No real provider credentials were used, and no fresh Codex Security assessment is claimed here.
+
 ## Reservation timing and startup security scan — November 15, 2026
 
 Codex Security completed a **diff scan** of [the reservation timing and federation startup changes](https://github.com/ScottinDC/CivicMesh/compare/db69276a2cece4e81c8c760d4cdbadabe4cafee8...7cc4fcac40709a031e8c371ef7f8dd6e49124e9e). Scan ID: `3ff4d1f0-d9c2-49b7-ab3d-cb04f939fadf`.

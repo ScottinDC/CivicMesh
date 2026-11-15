@@ -9,7 +9,7 @@ const empty = z.object({}).strict();
 const responseSchema = z.object({ inReplyTo: z.string().uuid(), ok: z.boolean(), result: z.unknown() }).strict();
 
 export class FederationNode {
-  constructor({ id, privateKey, publicKey, peers, database }, { clock = Date.now, transport } = {}) {
+  constructor({ id, privateKey, publicKey, peers, database }, { clock = Date.now, transport, initialize = false } = {}) {
     this.id = id; this.clock = clock; this.peers = peers; this.identity = { id, privateKey };
     if (!organizations.some(o => o.id === id)) throw new Error('Unknown synthetic organization');
     const derived = createPublicKey(privateKey).export({ type: 'spki', format: 'pem' }).toString();
@@ -17,10 +17,11 @@ export class FederationNode {
     this.keys = Object.fromEntries(Object.entries(peers).map(([peer, p]) => [peer, p.publicKey]));
     for (const key of [publicKey, ...Object.values(this.keys)]) if (createPublicKey(key).asymmetricKeyType !== 'ed25519') throw new Error('Federation requires Ed25519 keys');
     this.transport = transport;
-    this.store = new NodeStore(database);
+    this.store = new NodeStore(database, { initialize });
     try { this.store.transaction(() => {
       const existing = this.store.get('meta', 'identity');
       if (existing && (existing.owner !== id || existing.key !== fingerprint(publicKey))) throw new Error('Database belongs to another identity');
+      if (!existing && !initialize) throw new Error('Node database identity is missing. Stop this node and follow docs/node-recovery.md; do not reinitialize or reseed it.');
       if (!existing) {
         this.store.put('meta', { id: 'identity', owner: id, key: fingerprint(publicKey), schema: 1 });
         for (const record of seedRecords(clock()).filter(r => r.owner === id)) {

@@ -24,7 +24,7 @@ export function initialize(root = federationRoot(), basePort = 8800) {
     const config = { id: identity.id, port: identity.port, publicKey: identity.publicKey, adminToken: randomBytes(32).toString('hex'),
       peers: Object.fromEntries(identities.filter(i => i.id !== identity.id).map(i => [i.id, { publicKey: i.publicKey, url: i.url }])) };
     writeFileSync(join(dir, 'node.json'), `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
-    const node = new FederationNode(loadConfig(join(dir, 'node.json'))); node.close();
+    const node = new FederationNode(loadConfig(join(dir, 'node.json')), { initialize: true }); node.close();
   }
   return identities.map(({ id, port }) => ({ id, port, config: join(root, id, 'node.json') }));
 }

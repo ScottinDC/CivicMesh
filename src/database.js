@@ -1,11 +1,19 @@
 import { DatabaseSync } from 'node:sqlite';
 import { chmodSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { performance } from 'node:perf_hooks';
 
 // WAL discovery/transition can return SQLITE_BUSY_RECOVERY immediately even
 // with a busy handler. Retry only initialization, never business transactions.
-export function openDatabase(path, { fileMode } = {}) {
-  const db = new DatabaseSync(path);
+export function openDatabase(path, { fileMode, mustExist = false } = {}) {
+  // SQLite enforces existence at open time, avoiding an exists-check/create race.
+  // Encode the filesystem path so '?' and '#' cannot inject URI options.
+  let location = path;
+  if (mustExist) {
+    if (path === ':memory:') throw new Error('An existing file-backed database is required');
+    const uri = pathToFileURL(path); uri.searchParams.set('mode', 'rw'); location = uri.href;
+  }
+  const db = new DatabaseSync(location);
   const deadline = performance.now() + 5000;
   const pause = new Int32Array(new SharedArrayBuffer(4));
   try {
