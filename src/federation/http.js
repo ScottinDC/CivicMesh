@@ -97,7 +97,7 @@ export async function localAction(node, a) {
     case 'cancel-run': return cancelRun(node,a.id);
     case 'state': return node.state();
     case 'sync': return node.sync(a.peer);
-    case 'prepare': return node.prepare(a.peer, a.offerId, a.quantity, a.key);
+    case 'prepare': return node.prepare(a.peer, a.offerId, a.quantity, a.key, a.window);
     case 'approve-intent': return node.approveIntent(a.id);
     case 'approve-reservation': return node.approveReservation(a.id);
     case 'coordinate': return node.act(a.id);

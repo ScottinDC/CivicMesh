@@ -72,6 +72,7 @@ test('federation HTTP: isolated supplier process crashes, requester stays usable
       assert.deepEqual(approvals.map(a => a.result.status).sort(), ['held', 'rejected']);
       assert.equal((await admin({ action: 'state' })).result.ownOffers.find(o => o.id === 'offer-garden').remaining, 5);
     } finally { bridge.close(); }
+    await local.sync('garden');
     // Close the supplier before spawning the MCP process: only one temporary child at a time.
     await stopPeerProcess(child); child = undefined;
     await new Promise(resolve => localServer.close(resolve)); localServer = undefined; local.close(); local = undefined;
@@ -83,6 +84,16 @@ test('federation HTTP: isolated supplier process crashes, requester stays usable
       assert.ok(!tools.tools.some(t => /approve|admin|key/.test(t.name)));
       const result = await client.callTool({ name: 'node_state', arguments: {} }); assert.equal(result.structuredContent.result.node, 'harbor');
       assert.doesNotMatch(JSON.stringify(result), /PRIVATE KEY|adminToken|Private synthetic/);
+      const cached=result.structuredContent.result.availability.find(s=>s.owner==='garden').offers.find(o=>o.id==='offer-garden');
+      const window={from:cached.availableFrom+60000,until:cached.availableUntil-60000};
+      const args={peer:'garden',offerId:cached.id,quantity:1,requestKey:'mcp-timing',window};
+      const prepared=await client.callTool({name:'prepare_reservation',arguments:args});
+      assert.ok(!prepared.isError,JSON.stringify(prepared));
+      assert.equal(prepared.structuredContent.result.terms.availableFrom,window.from);
+      assert.equal(prepared.structuredContent.result.terms.availableUntil,window.until);
+      const changed=await client.callTool({name:'prepare_reservation',arguments:{...args,window:{...window,until:window.until-1}}});
+      assert.ok(changed.isError);
+
       const bad = await client.callTool({ name: 'coordinate_reservation', arguments: { id: i.id, approved: true, actor: 'garden' } }); assert.ok(bad.isError);
     } finally { await client.close(); }
   } finally {

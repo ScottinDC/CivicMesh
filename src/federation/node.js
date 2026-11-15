@@ -2,7 +2,7 @@ import { randomUUID, createPublicKey } from 'node:crypto';
 import { z } from 'zod';
 import { NodeStore } from './store.js';
 import { seedRecords, organizations } from '../fixtures.js';
-import { signed, verified, fingerprint, termsSchema, reservationSchema, availabilitySchema, offerInputSchema, recordId, HOLD_MS, REQUEST_MS, TTL } from './protocol.js';
+import { signed, verified, fingerprint, termsSchema, reservationSchema, availabilitySchema, offerInputSchema, recordId, reservationWindowSchema, HOLD_MS, REQUEST_MS, TTL } from './protocol.js';
 
 const idPayload = z.object({ id: z.string().uuid() }).strict();
 const empty = z.object({}).strict();
@@ -150,19 +150,22 @@ export class FederationNode {
       this.store.put('cache', { id: peer, snapshot, proof }); return snapshot;
     });
   }
-  prepare(peer, offerId, quantity, requestKey) {
+  prepare(peer, offerId, quantity, requestKey, window) {
+    if (window !== undefined) window = reservationWindowSchema.parse(window);
     recordId.parse(requestKey); z.number().int().positive().max(100000).parse(quantity);
     if (!Object.hasOwn(this.peers, peer)) throw new Error('Untrusted peer');
     return this.store.transaction(() => {
-      const payload = { peer, offerId, quantity }, prev = this.store.get('prepare_keys', requestKey);
+      // Preserve fingerprints for existing callers/records that omit a window.
+      const payload = { peer, offerId, quantity, ...(window === undefined ? {} : { window }) }, prev = this.store.get('prepare_keys', requestKey);
       if (prev) { if (prev.fingerprint !== fingerprint(payload)) throw new Error('Request key reused with different terms'); return this.store.get('intents', prev.intentId); }
       const cache = this.store.get('cache', peer);
       if (!cache || cache.snapshot.validUntil <= this.clock()) throw new Error('Refresh signed availability first');
       const offer = cache.snapshot.offers.find(o => o.id === offerId);
       if (!offer || offer.remaining < quantity || offer.availableUntil <= this.clock()) throw new Error('No suitable advertised capacity');
+      if (window && (window.from < offer.availableFrom || window.until > offer.availableUntil || window.until <= this.clock())) throw new Error('Reservation window outside usable advertised availability');
       const terms = termsSchema.parse({ id: randomUUID(), requester: this.id, supplier: peer, offerId, quantity,
-        category: offer.category, unit: offer.unit, zone: offer.zone, availableFrom: Math.max(this.clock(), offer.availableFrom),
-        availableUntil: offer.availableUntil, offerRevision: offer.revision, requestUntil: this.clock() + REQUEST_MS });
+        category: offer.category, unit: offer.unit, zone: offer.zone, availableFrom: window?.from ?? Math.max(this.clock(), offer.availableFrom),
+        availableUntil: window?.until ?? offer.availableUntil, offerRevision: offer.revision, requestUntil: this.clock() + REQUEST_MS });
       const intent = { id: terms.id, terms, approved: false, status: 'draft', remote: null, proof: null, pendingAction: null, lastError: null };
       this.store.put('intents', intent); this.store.put('prepare_keys', { id: requestKey, fingerprint: fingerprint(payload), intentId: terms.id }); this.audit('intent_prepared', terms.id); return intent;
     });

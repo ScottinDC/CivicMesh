@@ -8,7 +8,7 @@
     "node": ">=24.0.0 <25"
   },
   "scripts": {
-    "start": "node src/server.js",
+    "start": "node src/federation/server.js",
     "demo": "node src/server.js",
     "mcp": "node src/mcp.js",
     "demo:scenario": "node src/scenario.js",

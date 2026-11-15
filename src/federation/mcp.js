@@ -1,3 +1,4 @@
+import { reservationWindowSchema } from './protocol.js';
 import {matchOffers,proposeRun} from './logistics.js';
 import { loadOAuth } from '../connectors/airtable-oauth.js';
 import { previewAirtable } from '../connectors/airtable-client.js';
@@ -22,7 +23,7 @@ tool('match_offers', 'Rank eligible fresh signed offers by category, quantity, z
 tool('propose_delivery_run', 'Draft a local run from existing food and transport reservations. Human approval and capacity review required.', {run:z.unknown()}, a=>proposeRun(node,a.run));
 tool('node_state', 'Read this organization’s local offers, cached peer availability, reservation states and mock connector outcomes. Cached records do not guarantee capacity.', {}, () => node.state(), true);
 tool('sync_peer_availability', 'Fetch signed availability from an explicitly trusted peer; verify signature, audience, expiry and sequence.', { peer }, a => node.sync(a.peer));
-tool('prepare_reservation', 'Draft an immutable reservation from cached availability. A human must approve locally before sending it.', { peer, offerId: z.string().min(1).max(120), quantity: z.number().int().positive(), requestKey: z.string().min(1).max(120) }, a => node.prepare(a.peer, a.offerId, a.quantity, a.requestKey));
+tool('prepare_reservation', 'Draft an immutable reservation from cached availability. Pass window {from,until} from match_offers to preserve matched timing; omission uses the remaining offer window. A human must approve locally before sending it.', { peer, offerId: z.string().min(1).max(120), quantity: z.number().int().positive(), requestKey: z.string().min(1).max(120), window: reservationWindowSchema.optional() }, a => node.prepare(a.peer, a.offerId, a.quantity, a.requestKey, a.window));
 tool('coordinate_reservation', 'Send/retry the SAME approved reservation ID. Owner approval creates a lease; commitment requires an online owner. An uncertain result is not a confirmed commitment.', { id }, a => node.act(a.id));
 tool('reconcile_reservation', 'Query signed owner status after a lost reply or restart. Retains an uncertain state if the owner cannot be contacted.', { id }, a => node.act(a.id, 'status'));
 tool('cancel_reservation', 'Cancel an uncommitted proposal/hold at its owner. Cannot release committed stock.', { id }, a => node.act(a.id, 'cancel'));

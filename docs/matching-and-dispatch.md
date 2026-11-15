@@ -9,7 +9,7 @@ Each requester node owns its delivery-run records in its existing private databa
 Use the organization dashboard's **Delivery runs** section:
 
 1. Refresh trusted peers under discovery. Find suitable offers by resource, quantity, service area and time window. Results use fresh signed snapshots, exact category/unit/zone filters, and overlapping windows; earliest deadline ranks first. A result is not guaranteed capacity.
-2. Prepare and approve reservations through the existing handoff workflow. Each supplier, including the transport provider, separately approves its own reservation. Coordinate again to commit it.
+2. The dashboard preserves the displayed matched time interval in the reservation draft. CLI/MCP callers should pass that interval explicitly (see the federation guide); omitted timing uses the remaining offer window. Prepare and approve reservations through the existing handoff workflow. Each supplier, including the transport provider, separately approves its own reservation. Coordinate again to commit it.
 3. Select committed food reservations and one transport trip, then enter pickup and delivery times. The entire run window must fit every reservation. All stops must be in the same service zone.
 4. Review the exact reservations and approve the run. This is a human attestation that vehicle capacity, handling requirements, itinerary and participant agreement have been checked. Reservation approvals do not themselves prove approval of a multi-stop itinerary.
 5. Confirm physical pickup during the run window. Every owner must return a fresh signed committed status. Offline, revoked, conflicting or unavailable owners prevent pickup confirmation. Reconcile and retry the same run.

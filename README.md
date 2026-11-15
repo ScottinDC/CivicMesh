@@ -11,6 +11,17 @@ npm run federation:demo
 
 The guided walkthrough creates six isolated node stores, runs a supplier in a separate process, verifies signed availability, deliberately crashes the supplier, retries the same reservation after restart, and confirms fulfillment. Human approvals are simulated in this automated walkthrough. It removes its temporary process and data when finished.
 
+For the default persistent dashboard:
+
+```sh
+npm ci
+npm run federation:init # once, for a new installation only
+npm start              # Harbor at http://127.0.0.1:8800
+# In another terminal when needed: npm start -- garden
+```
+
+`npm start` runs one independent organization node, not the legacy shared database. Use the node's operator token as described in the setup guide to unlock its dashboard. Startup never creates or replaces node identities. Reuse existing node files after a restart; `CIVICMESH_NODE_CONFIG` selects an explicit configuration, or `CIVICMESH_FEDERATION_DIR` selects the node directory root. The legacy demo remains available explicitly with `npm run demo`.
+
 For persistent nodes and manual approvals, follow the [federation setup and operator guide](docs/federation.md). For security and adaptability evidence, see [verification coverage and remaining limits](docs/verification.md). `npm run verify` checks both versions, including actual MCP and HTTP integration.
 
 The independent-node dashboard now includes an [illustrated Alameda neighborhood map](docs/alameda-map.md): OpenStreetMap-based shoreline and streets, six synthetic hubs, selectable offer cards, and an accessible list view. Cached availability still comes from each node’s verified peer exchanges.
@@ -27,7 +38,7 @@ A local coordination desk for six fictional community organizations. An AI clien
 
 **Status of this earlier mode:** runnable synthetic alpha on one coordination store. For the independent-node mode, use the federation commands above. Neither mode is a production service or a deployed GitHub application.
 
-## Run locally
+## Run the legacy shared-database demo locally
 
 Requires **Node.js 24.x** and npm. The app uses Node's built-in SQLite module; Node 24 may print an experimental SQLite warning on stderr. No database server or build step is needed.
 

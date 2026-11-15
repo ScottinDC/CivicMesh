@@ -1,3 +1,4 @@
+import { reservationWindowSchema } from './protocol.js';
 import {matchSchema,runSchema} from './logistics.js';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
@@ -12,7 +13,7 @@ export const dashboardCommand = z.discriminatedUnion('action', [
   z.object({ action: z.literal('state') }).strict(),
   z.object({ action: z.literal('sync'), peer: z.string().min(1).max(40) }).strict(),
   z.object({ action: z.literal('prepare'), peer: z.string().min(1).max(40), offerId: z.string().min(1).max(120),
-    quantity: z.number().int().positive().max(100000), key: z.string().min(1).max(120) }).strict(),
+    quantity: z.number().int().positive().max(100000), key: z.string().min(1).max(120), window: reservationWindowSchema.optional() }).strict(),
   ...['approve-intent', 'approve-reservation', 'coordinate', 'status', 'cancel', 'fulfill'].map(action),
   z.object({ action: z.literal('flush') }).strict(),
   ...['airtable-status','airtable-connect','airtable-disconnect','airtable-bases','airtable-preview'].map(name=>z.object({action:z.literal(name)}).strict()),

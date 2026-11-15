@@ -1,8 +1,20 @@
 # Verification and release criteria
 
+## Reservation timing and federation startup — November 15, 2026
+
+`npm run verify` passed: **113 tests, 0 failures, 0 skipped**, including syntax checks. Both `npm run federation:demo` and `npm run demo:scenario` completed successfully with isolated synthetic data.
+
+The matched interval now flows through dashboard preparation into immutable reservation terms. CLI and MCP support the same optional `window` input; omitted windows retain the previous behavior. Tests verify invalid/out-of-offer intervals, changed-key terms, exact supplier-side terms, approval/commit, persistence/retry after restart and cache expiry, HTTP matching-to-draft propagation, MCP preparation and CLI preparation. Existing stored intents and untimed idempotency fingerprints remain compatible; no database migration is required.
+
+`npm start` now selects the independent-node server (Harbor by default); `npm start -- garden` selects Garden. The startup regression executes that configured entry point, verifies missing-file guidance without implicit initialization, then checks Garden's HTTP health/dashboard and the CLI against a temporary node. `npm run demo` retains the legacy shared-store demonstration.
+
+Tests used temporary stores and loopback ports and cleaned up their processes. No real provider credentials or operational data were used. This is regression verification, not a new Codex Security scan or browser/screen-reader assessment. Existing committed reservations are not rewritten; review any earlier broad-window drafts before approving them.
+
+## Earlier verification record
+
 This record covers the local synthetic alpha: automated regression tests, a code-level trust-boundary review and a reproducible walkthrough. No independent penetration test, formal proof, production assessment or human usability study has been performed.
 
-Latest dashboard verification on November 12, 2026: **50 tests passed, 0 failed, 0 skipped** via `npm run verify`, plus **15 scan-only HTTP checks**. See the latest rescan below. Earlier 48-test results remain recorded as historical evidence. The guided `npm run federation:demo` walkthrough also completed successfully and removed its temporary process/data. GitHub-hosted results are recorded in the repository's Actions runs.
+Historical dashboard security verification on November 12, 2026: **50 tests passed, 0 failed, 0 skipped** via `npm run verify`, plus **15 scan-only HTTP checks**. See the latest rescan below. Earlier 48-test results remain recorded as historical evidence. The guided `npm run federation:demo` walkthrough also completed successfully and removed its temporary process/data. GitHub-hosted results are recorded in the repository's Actions runs.
 
 ```sh
 npm run verify

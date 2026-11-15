@@ -23,8 +23,15 @@ test('dashboard access, two-party approval, lost commit response and same-ID rec
  assert.equal((await fetch(urls.harbor+'/admin',{method:'POST',headers:{Origin:urls.harbor,Authorization:`Bearer ${configs.harbor.adminToken}`},body:'{}'})).status,403);
  const state=(await post('harbor',{action:'state'})).result;assert.equal(state.node,'harbor');assert.doesNotMatch(JSON.stringify(state),/PRIVATE KEY|adminToken/);
  await post('harbor',{action:'sync',peer:'garden'});
- const command={action:'prepare',peer:'garden',offerId:'offer-garden',quantity:40,key:'dashboard-request'};
+ const offer=nodes.garden.state().ownOffers.find(o=>o.id==='offer-garden');
+ const query={category:offer.category,quantity:40,zone:offer.zone,from:Math.max(Date.now(),offer.availableFrom)+60000,until:offer.availableUntil-60000};
+ const matched=(await post('harbor',{action:'match-offers',query})).result.find(o=>o.offerId==='offer-garden');
+ assert.equal(matched.from,query.from);assert.equal(matched.until,query.until);
+ const command={action:'prepare',peer:'garden',offerId:'offer-garden',quantity:40,key:'dashboard-request',window:{from:matched.from,until:matched.until}};
+ assert.equal((await post('harbor',{...command,window:{from:matched.from}})).status,400);
  const draft=(await post('harbor',command)).result;assert.equal((await post('harbor',command)).result.id,draft.id);
+ assert.equal(draft.terms.availableFrom,query.from);assert.equal(draft.terms.availableUntil,query.until);
+ assert.equal((await post('harbor',{...command,window:{...command.window,until:query.until-1}})).status,400);
  const act=(id,action)=>post(id,{action,id:draft.id});
  assert.equal((await act('harbor','coordinate')).status,400);
  await act('harbor','approve-intent');assert.equal((await act('harbor','coordinate')).result.status,'proposed');

@@ -30,16 +30,18 @@ This creates `data/federation/{organization}/node.sqlite`, `private.pem` and `no
 
 `CIVICMESH_FEDERATION_DIR` selects another root; use an absolute path when sharing it between tools. `CIVICMESH_BASE_PORT` changes the starting port during initialization. Start only the nodes needed for a workflow. No launcher silently starts all six services.
 
+`npm start` defaults to Harbor. `npm start -- NODE_ID` selects another organization; `npm run node -- NODE_ID` remains an alias. Missing node files produce setup guidance without creating or overwriting keys. `CIVICMESH_NODE_CONFIG` overrides the selection with an explicit configuration path. The shared-store demo is available only through the explicit `npm run demo` command.
+
 In one terminal:
 
 ```sh
-npm run node -- harbor
+npm start
 ```
 
 In a second terminal:
 
 ```sh
-npm run node -- garden
+npm start -- garden
 ```
 
 In a third terminal:
@@ -48,6 +50,14 @@ In a third terminal:
 npm run federation -- harbor sync garden
 npm run federation -- harbor prepare garden offer-garden 40 first-handoff
 ```
+
+To preserve a specific matched interval, append `FROM_MS UNTIL_MS` after the request key:
+
+```sh
+npm run federation -- harbor prepare garden offer-garden 40 timed-handoff FROM_MS UNTIL_MS
+```
+
+Replace those placeholders with UTC epoch milliseconds within the advertised offer. Dashboard matching passes its displayed overlap automatically. MCP `prepare_reservation` accepts optional `window: {from, until}` using the `match_offers` result. Explicit intervals are preserved exactly and must have an unexpired end and fit inside the advertised offer. Without a window, preparation uses the remaining offer interval as before. The retry key binds the supplied interval; changing it, or switching between explicit and omitted timing, requires a new key and new approval. Identical retries return the existing intent, including after restart or cache expiry. Existing stored intents are unchanged; no migration is needed.
 
 Copy the returned `id` as `RESERVATION_ID` below. `first-handoff` is an idempotency key: repeating the prepare command returns the same intent; changing its terms with the same key fails.
 

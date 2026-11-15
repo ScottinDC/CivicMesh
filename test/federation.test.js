@@ -225,3 +225,28 @@ test('federation security: boolean approval cannot authorize an outgoing reserva
   await assert.rejects(() => n.harbor.act(i.id), /human approval/);
   assert.equal(n.garden.store.all('reservations').length, 0);
 });
+
+test('explicit reservation windows survive approval, restart and immutable retries', async t => {
+  const n = network(t), now = n.now();
+  n.garden.publishOffer({id:'timed',category:'prepared_meals',unit:'meal',quantity:10,zone:'Alameda',availableFrom:now,availableUntil:now+3600000});
+  await n.harbor.sync('garden');
+  const window = {from:now+600000,until:now+1200000};
+  const i = n.harbor.prepare('garden','timed',1,'timed-key',window);
+  assert.equal(i.terms.availableFrom,window.from); assert.equal(i.terms.availableUntil,window.until);
+  for (const bad of [{from:window.until,until:window.from},{from:now-1,until:window.until},{from:window.from,until:now+3600001},{from:window.from},{from:NaN,until:window.until}]) {
+    assert.throws(()=>n.harbor.prepare('garden','timed',1,'bad',bad));
+  }
+  assert.throws(()=>n.harbor.prepare('garden','timed',1,'timed-key',{...window,until:window.until+1}),/different terms/);
+  assert.throws(()=>n.harbor.prepare('garden','timed',1,'timed-key'),/different terms/);
+  n.harbor.approveIntent(i.id); assert.equal((await n.harbor.act(i.id)).status,'proposed');
+  assert.deepEqual(n.garden.state().reservations.find(r=>r.id===i.id).terms,i.terms);
+  n.garden.approveReservation(i.id); assert.equal((await n.harbor.act(i.id)).status,'committed');
+  const reopened=n.restart('harbor'); n.advance(121000);
+  assert.equal(reopened.prepare('garden','timed',1,'timed-key',window).id,i.id);
+  assert.equal(reopened.state().intents.find(x=>x.id===i.id).terms.availableUntil,window.until);
+  // Untimed callers retain their old payload fingerprint and persisted retry behavior.
+  await reopened.sync('garden'); const legacy=reopened.prepare('garden','timed',1,'untimed');
+  n.advance(1000); assert.equal(reopened.prepare('garden','timed',1,'untimed').id,legacy.id);
+  n.advance(3600000); await reopened.sync('garden');
+  assert.throws(()=>reopened.prepare('garden','timed',1,'expired-window',window));
+});

@@ -10,6 +10,8 @@ const timestamp = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 export const resourceUnits = Object.freeze({ pantry_boxes: 'box', prepared_meals: 'meal', produce: 'kg', transport: 'trip', storage: 'slot', dining_seats: 'seat', meal_batch: 'meal' });
 const category = z.enum(Object.keys(resourceUnits));
 const unit = z.enum([...new Set(Object.values(resourceUnits))]);
+export const reservationWindowSchema = z.object({ from: timestamp, until: timestamp }).strict()
+  .refine(v => v.until > v.from, 'Invalid reservation window');
 export const offerInputSchema = z.object({
   id: recordId, category, unit, quantity: z.number().int().positive().max(100000), zone: z.enum(['Alameda', 'Oakland']),
   availableFrom: timestamp, availableUntil: timestamp, visibility: z.enum(['network', 'private']).default('network')
