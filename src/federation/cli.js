@@ -1,3 +1,5 @@
+import {FederationNode} from './node.js';
+import {bootstrapStaff,recoverStaff} from './staff.js';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { initialize, loadConfig, configPath } from './config.js';
@@ -8,6 +10,13 @@ try {
 
 Initialize: npm run federation:init
 Start:      npm start -- harbor     (another terminal: npm run node -- garden)
+Bootstrap:  npm run federation -- harbor staff-bootstrap "Administrator name"  (local first-time setup)
+Staff:      npm run federation -- harbor staff-list
+Create:     npm run federation -- harbor staff-create "Staff name" viewer
+Change:     npm run federation -- harbor staff-update STAFF_ID coordinator true
+Rotate:     npm run federation -- harbor staff-rotate STAFF_ID
+Recovery:   npm run federation -- harbor staff-recover ADMIN_ID --confirm  (local OS admin)
+Credentials: set CIVICMESH_STAFF_TOKEN for HTTP commands; never use shared node.json tokens.
 Inspect:    npm run federation -- harbor state
 Discover:   npm run federation -- harbor sync garden
 Prepare:    npm run federation -- harbor prepare garden offer-garden 40 my-request
@@ -33,8 +42,19 @@ For an automated walkthrough with cleanup: npm run federation:demo`);
   else if (org === 'init') console.log(JSON.stringify(initialize(undefined, Number(process.env.CIVICMESH_BASE_PORT || 8800)), null, 2));
   else {
     const config = loadConfig(configPath(org));
+    if(action==='staff-bootstrap'||action==='staff-recover') {
+      if(action==='staff-recover'&&args[1]!=='--confirm')throw new Error('Local recovery requires ADMIN_ID --confirm');
+      const node=new FederationNode(config);
+      try {console.log(JSON.stringify(action==='staff-bootstrap'?bootstrapStaff(node,args[0]):recoverStaff(node,args[0]),null,2));}finally{node.close();}
+      process.exit(0);
+    }
+    const credential=process.env.CIVICMESH_STAFF_TOKEN;
+    if(!credential)throw new Error('Set CIVICMESH_STAFF_TOKEN to your individual staff credential; node.json adminToken is no longer accepted');
     let command = { action };
-    if (['match-offers','propose-run'].includes(action)) command={action,[action==='match-offers'?'query':'run']:JSON.parse(readFileSync(args[0],'utf8'))};
+    if (action==='staff-create')command={action,name:args[0],role:args[1]};
+    else if(action==='staff-update') {if(!['true','false'].includes(args[2]))throw new Error('Active must be true or false');command={action,id:args[0],role:args[1],active:args[2]==='true'};}
+    else if(action==='staff-rotate')command={action,id:args[0]};
+    else if (['match-offers','propose-run'].includes(action)) command={action,[action==='match-offers'?'query':'run']:JSON.parse(readFileSync(args[0],'utf8'))};
     else if (['approve-run','pickup-run','deliver-run','cancel-run'].includes(action)) command.id=args[0];
     else if (action === 'sync') command.peer = args[0];
     else if (action === 'prepare') command = { action, peer: args[0], offerId: args[1], quantity: Number(args[2]), key: args[3] || randomUUID(), ...((args[4] !== undefined || args[5] !== undefined) ? { window: { from: Number(args[4]), until: Number(args[5]) } } : {}) };
@@ -42,8 +62,8 @@ For an automated walkthrough with cleanup: npm run federation:demo`);
     else if (action === 'connection') command = { action, provider: args[0], state: args[1] };
     else if (action === 'visibility') command = { action, offerId: args[0], visibility: args[1] };
     else if (action === 'publish') command = { action, offer: JSON.parse(readFileSync(args[0], 'utf8')) };
-    else if (!['state', 'flush'].includes(action)) throw new Error('Usage: node cli.js ORG state|sync PEER|prepare PEER OFFER QTY [KEY [FROM_MS UNTIL_MS]]|approve-intent ID|approve-reservation ID|coordinate ID|status ID|cancel ID|fulfill ID|flush|connection PROVIDER STATE|visibility OFFER network|private');
-    const response = await fetch(`http://127.0.0.1:${config.port}/admin`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${config.adminToken}` }, body: JSON.stringify(command), signal: AbortSignal.timeout(6000) });
+    else if (!['state', 'flush','staff-list'].includes(action)) throw new Error('Usage: node cli.js ORG state|sync PEER|prepare PEER OFFER QTY [KEY [FROM_MS UNTIL_MS]]|approve-intent ID|approve-reservation ID|coordinate ID|status ID|cancel ID|fulfill ID|flush|connection PROVIDER STATE|visibility OFFER network|private');
+    const response = await fetch(`http://127.0.0.1:${config.port}/admin`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` }, body: JSON.stringify(command), signal: AbortSignal.timeout(6000) });
     const body = await response.json(); if (!response.ok) throw new Error(body.error); console.log(JSON.stringify(body.result, null, 2));
   }
 } catch (error) { console.error(error.message); process.exitCode = 1; }

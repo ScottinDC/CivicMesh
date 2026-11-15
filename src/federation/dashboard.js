@@ -1,3 +1,4 @@
+import {staffCommands} from './staff.js';
 import { reservationWindowSchema } from './protocol.js';
 import {matchSchema,runSchema} from './logistics.js';
 import { readFileSync } from 'node:fs';
@@ -7,6 +8,7 @@ import { organizations } from '../fixtures.js';
 const id = z.string().uuid();
 const action = name => z.object({ action: z.literal(name), id }).strict();
 export const dashboardCommand = z.discriminatedUnion('action', [
+  ...staffCommands,
   z.object({action:z.literal('match-offers'),query:matchSchema}).strict(),
   z.object({action:z.literal('propose-run'),run:runSchema}).strict(),
   ...['approve-run','pickup-run','deliver-run','cancel-run'].map(action),
@@ -22,6 +24,7 @@ export const dashboardCommand = z.discriminatedUnion('action', [
 ]);
 
 const assets = new Map([
+  ['/staff.js',['staff.js','text/javascript; charset=utf-8']],
   ['/map-positions.css', ['map-positions.css', 'text/css; charset=utf-8']],
   ['/alameda-geography.geojson', ['alameda-geography.geojson', 'application/geo+json; charset=utf-8']],
   ['/neighborhood.js', ['neighborhood.js', 'text/javascript; charset=utf-8']],

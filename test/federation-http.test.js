@@ -1,3 +1,4 @@
+import {bootstrapStaff} from '../src/federation/staff.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer as createNetServer } from 'node:net';
@@ -26,6 +27,7 @@ test('federation HTTP: isolated supplier process crashes, requester stays usable
       writeFileSync(entry.config, JSON.stringify(c));
     }
     const path = join(root, 'garden', 'node.json'), harbor = loadConfig(join(root, 'harbor', 'node.json'));
+    const setup=new FederationNode(loadConfig(path));const credential=bootstrapStaff(setup,'Test administrator').credential;setup.close();
     child = await startPeerProcess(path);
     const transport = httpTransport(harbor.peers, { timeout: 300 });
     local = new FederationNode(harbor, { transport });
@@ -33,12 +35,12 @@ test('federation HTTP: isolated supplier process crashes, requester stays usable
     localServer.listen(0, '127.0.0.1'); await once(localServer, 'listening');
     const localUrl = `http://127.0.0.1:${localServer.address().port}`;
     const garden = loadConfig(path);
-    const admin = async (command, token = garden.adminToken) => {
+    const admin = async (command, token = credential) => {
       const response = await fetch(`http://127.0.0.1:${port}/admin`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(command) });
       const body = await response.json(); return { status: response.status, ...body };
     };
     assert.equal((await admin({ action: 'state' }, 'wrong')).status, 403);
-    assert.equal((await fetch(`http://127.0.0.1:${port}/admin`, { method: 'POST', headers: { Origin: 'https://untrusted.invalid', Authorization: `Bearer ${garden.adminToken}` }, body: '{}' })).status, 403);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/admin`, { method: 'POST', headers: { Origin: 'https://untrusted.invalid', Authorization: `Bearer ${credential}` }, body: '{}' })).status, 403);
     const malformed = await fetch(`http://127.0.0.1:${port}/peer`, { method: 'POST', body: '{broken' }); assert.equal(malformed.status, 400);
     const large = await fetch(`http://127.0.0.1:${port}/peer`, { method: 'POST', body: JSON.stringify({ large: 'x'.repeat(270000) }) }); assert.equal(large.status, 400);
     assert.equal((await fetch(`http://127.0.0.1:${port}/health`)).status, 200);
@@ -81,7 +83,7 @@ test('federation HTTP: isolated supplier process crashes, requester stays usable
     try {
       await client.connect(mcp); const tools = await client.listTools();
       assert.ok(tools.tools.some(t => t.name === 'coordinate_reservation'));
-      assert.ok(!tools.tools.some(t => /approve|admin|key/.test(t.name)));
+      assert.ok(!tools.tools.some(t => /approve|admin|key|staff/.test(t.name)));
       const result = await client.callTool({ name: 'node_state', arguments: {} }); assert.equal(result.structuredContent.result.node, 'harbor');
       assert.doesNotMatch(JSON.stringify(result), /PRIVATE KEY|adminToken|Private synthetic/);
       const cached=result.structuredContent.result.availability.find(s=>s.owner==='garden').offers.find(o=>o.id==='offer-garden');

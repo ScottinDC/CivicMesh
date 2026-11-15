@@ -11,6 +11,8 @@ npm run federation:demo
 
 The walkthrough uses a temporary directory and one temporary supplier child process. Harbor runs in the walkthrough process with its own database. It kills Garden, verifies that Harbor reports uncertainty, restarts Garden, retries the same ID, completes fulfillment and cleans up. Both human approvals are explicitly simulated. It does not touch the earlier dashboard database.
 
+CLI commands now require `CIVICMESH_STAFF_TOKEN` for an individual account on the selected node. See [staff setup](staff-access.md) before the manual workflow below.
+
 ## Persistent setup
 
 ```sh
@@ -181,7 +183,7 @@ Tests exercise seats and meal batches through this same lifecycle. They do not i
 
 ## Independent-node dashboard
 
-After initialization, start the needed nodes as above and open `http://127.0.0.1:8800` for Harbor or `http://127.0.0.1:8801` for Garden. Open that organization’s local `data/federation/<organization>/node.json` in an editor and copy its `adminToken` into the unlock form. Never share or commit this token. It grants local operator authority, not an individually attributable staff account. The browser keeps it in memory only; lock or reload to forget it.
+After initialization, bootstrap a named administrator for each node with `npm run federation -- harbor staff-bootstrap "Your name"`. Save its one-time credential securely. Start the needed nodes and open `http://127.0.0.1:8800` for Harbor or `http://127.0.0.1:8801` for Garden, then unlock with that node's individual staff credential. Shared `node.json` tokens no longer work. See [staff accounts, roles, rotation and recovery](staff-access.md).
 
 1. In Harbor, refresh Garden’s signed availability and prepare a quantity draft.
 2. Review and approve the exact request, then send it. Preparing alone reserves nothing.
@@ -191,6 +193,6 @@ After initialization, start the needed nodes as above and open `http://127.0.0.1
 
 Use separate organization URLs; each dashboard is fixed to its own node. When a request is uncertain, check owner status or retry that same request. Do not create a replacement after a timeout. Refresh expired peer availability before drafting. Peer refresh and queue delivery are explicit; there is no background network polling.
 
-The dashboard API requires the exact same Origin plus that node’s bearer token; peer and CLI administration endpoints continue to reject browser Origin requests. The static page contains no credentials. Tokens are not kept in cookies or browser storage. This remains a loopback synthetic pilot: local machine access is trusted, production staff authentication and protected remote deployment remain future work.
+The dashboard API requires the exact same Origin plus an individual staff credential with the required role; peer and CLI administration endpoints continue to reject browser Origin requests. The static page contains no credentials. Tokens are not kept in cookies or browser storage. This remains a loopback synthetic pilot: local machine access is trusted, production SSO/MFA and protected remote deployment remain future work.
 
 Existing tools remain the intended operational systems of record, with a node coordination journal as described in [accepted ADR 001](architecture-decision-001.md). Current Slack and Airtable outcomes are mocks. Live connectors, blockchain, and broader peer discovery are deferred.

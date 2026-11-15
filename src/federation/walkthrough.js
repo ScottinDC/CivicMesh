@@ -1,3 +1,4 @@
+import {bootstrapStaff} from './staff.js';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,6 +20,7 @@ try {
     writeFileSync(e.config, JSON.stringify(config));
   }
   const supplierPath = join(root, 'garden', 'node.json');
+  const setup=new FederationNode(loadConfig(supplierPath));const credential=bootstrapStaff(setup,'Walkthrough operator').credential;setup.close();
   child = await startPeerProcess(supplierPath);
   const config = loadConfig(join(root, 'harbor', 'node.json'));
   requester = new FederationNode(config, { transport: httpTransport(config.peers, { timeout: 500 }) });
@@ -28,10 +30,9 @@ try {
   console.log('2. Harbor verifies Garden’s signature and discovers 60 shared pantry boxes.');
   const intent = requester.prepare('garden', 'offer-garden', 40, 'walkthrough'); requester.approveIntent(intent.id);
   assert.equal((await requester.act(intent.id)).status, 'proposed');
-  const supplier = loadConfig(supplierPath);
-  const approved = await fetch(`http://127.0.0.1:${port}/admin`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${supplier.adminToken}` }, body: JSON.stringify({ action: 'approve-reservation', id: intent.id }) });
+  const approved = await fetch(`http://127.0.0.1:${port}/admin`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` }, body: JSON.stringify({ action: 'approve-reservation', id: intent.id }) });
   assert.equal((await approved.json()).result.status, 'held');
-  console.log('3. Simulated coordinators approve; Garden creates a temporary 40-box hold.');
+  console.log('3. Simulated human operators approve; Garden creates a temporary 40-box hold.');
   await stopPeerProcess(child, 'SIGKILL'); child = undefined;
   assert.equal((await requester.act(intent.id)).status, 'uncertain');
   console.log('4. Garden crashes. Harbor stays usable and reports UNCERTAIN, not a confirmed handoff.');

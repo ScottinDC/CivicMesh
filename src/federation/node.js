@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID, createPublicKey } from 'node:crypto';
 import { z } from 'zod';
 import { NodeStore } from './store.js';
@@ -10,6 +11,7 @@ const responseSchema = z.object({ inReplyTo: z.string().uuid(), ok: z.boolean(),
 
 export class FederationNode {
   constructor({ id, privateKey, publicKey, peers, database }, { clock = Date.now, transport, initialize = false } = {}) {
+    this.actorContext = new AsyncLocalStorage();
     this.id = id; this.clock = clock; this.peers = peers; this.identity = { id, privateKey };
     if (!organizations.some(o => o.id === id)) throw new Error('Unknown synthetic organization');
     const derived = createPublicKey(privateKey).export({ type: 'spki', format: 'pem' }).toString();
@@ -34,7 +36,7 @@ export class FederationNode {
     }); } catch (error) { this.store.close(); throw error; }
   }
   close() { this.store.close(); }
-  audit(action, entity) { this.store.put('audit', { id: randomUUID(), action, entity, at: this.clock() }); }
+  audit(action, entity) { this.store.put('audit', { id: randomUUID(), action, entity, at: this.clock(), actor: this.actorContext.getStore() ? {type:'staff',id:this.actorContext.getStore().id,name:this.actorContext.getStore().name,role:this.actorContext.getStore().role,node:this.id} : {type:'system',node:this.id} }); }
   expire() {
     for (const r of this.store.all('reservations')) {
       if ((r.status === 'held' && r.holdUntil <= this.clock()) || (r.status === 'proposed' && r.terms.requestUntil <= this.clock())) {

@@ -6,7 +6,7 @@ Each organization has a separate database, Ed25519 key and pinned peer public ke
 
 Requester and supplier approvals are local operator actions, unavailable as MCP tools or peer operations. Remote peers rely on the requesting organization's signature as its assertion of authorization; they cannot independently prove a human clicked approval. Supplier approval remains independently enforced at the resource owner.
 
-The operator CLI uses a random per-node bearer token stored in protected local configuration. HTTP binds to loopback, validates Host, rejects browser Origin headers on peer/CLI administration routes, caps bodies at 256 KiB and applies timeouts. Peer URLs require HTTPS outside loopback; redirects are rejected. Trusted peers are capped at 120 requests per minute and 100 active proposals/holds each. These controls are not a complete internet-facing denial-of-service defense.
+The dashboard and operator CLI use individual expiring staff credentials with server-enforced roles. Only node-bound hashes are stored; shared configuration tokens are rejected. See [staff access](docs/staff-access.md). HTTP binds to loopback, validates Host, rejects browser Origin headers on peer/CLI administration routes, caps bodies at 256 KiB and applies timeouts. Peer URLs require HTTPS outside loopback; redirects are rejected. Trusted peers are capped at 120 requests per minute and 100 active proposals/holds each. These controls are not a complete internet-facing denial-of-service defense.
 
 Private keys/configuration are created with mode 0600 and node directories with mode 0700 on supporting systems. The initializer refuses existing directories instead of replacing keys. An existing database is checked against its node identity/key. Model-visible tools never return keys, admin tokens or private provider notes.
 
@@ -34,7 +34,7 @@ If publishing this repository, configure a private security-reporting channel be
 
 ## Independent-node browser access
 
-The node dashboard requires an operator bearer token and an exact same-origin request for its strict command API. Tokens remain in browser memory and are cleared on lock/reload. No cookies or local storage hold credentials. Static dashboard assets contain no secrets. CLI `/admin` and signed `/peer` endpoints still reject browser Origin requests. The dashboard does not expose identity switching, connector mutation, or arbitrary publication commands.
+The node dashboard requires an individual staff credential and an authorized role and an exact same-origin request for its strict command API. Tokens remain in browser memory and are cleared on lock/reload. No cookies or local storage hold credentials. Static dashboard assets contain no secrets. CLI `/admin` and signed `/peer` endpoints still reject browser Origin requests. The dashboard does not expose identity switching, connector mutation, or arbitrary publication commands.
 
 Operator tokens represent local organization authority, not authenticated individual staff. A trusted local machine user can read node configuration. Production identities, remote deployment, and connector credentials require a separate review. The latest dashboard scan covers commit `b84c4e5`; see [verification evidence](docs/verification.md#latest-codex-security-rescan) for its scope and limitations. Future live integrations must satisfy the [live-connector security contract](docs/live-connector-security.md); those controls are requirements, not implemented features.
 
@@ -63,3 +63,7 @@ Missing configuration or private-key files fail startup without generating repla
 The November 15, 2026 Codex Security diff scan reviewed `a17a593 → de44b5b`: no reportable vulnerabilities in scope, 121 passing regression tests and 16 passing additional security checks. It reviewed existing-only opening, URI-safe paths, exclusive initialization, node identity enforcement and the affected startup callers. See [verification scope and evidence](docs/verification.md#missing-database-security-scan--november-15-2026).
 
 This does not establish stale-backup detection or protection against failures after startup. SQLite can perform normal recovery writes on existing files; preserve evidence before attempting recovery. Individual staff access controls, tested backup/reconciliation procedures and the separate OAuth/native-helper review remain required before operational use.
+
+## Individual staff accounts (2026.11.15)
+
+Node-local viewer, coordinator, approver and administrator roles now gate both HTTP administration routes. Credential rotation, role changes, expiry and disabling invalidate old credentials; OAuth callbacks recheck the initiating administrator. Staff audit events carry identity and role. Human approval remains absent from MCP. Earlier scan summaries describe their historical scope and do not cover this change. Production SSO/MFA, trusted OS isolation and recovery hardening remain outstanding. See [staff access](docs/staff-access.md) for limitations and recovery.

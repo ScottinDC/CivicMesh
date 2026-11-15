@@ -1,3 +1,4 @@
+import {bootstrapStaff} from '../src/federation/staff.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,readFileSync,rmSync,writeFileSync,existsSync} from 'node:fs';
@@ -25,6 +26,7 @@ test('default startup serves the selected independent node and CLI preserves tim
   const now=Date.now(),window={from:now+600000,until:now+1200000};
   const owner=new FederationNode(loadConfig(join(root,'harbor','node.json')));
   const requester=new FederationNode(loadConfig(path),{transport:async(_,message)=>owner.receive(message)});
+  env.CIVICMESH_STAFF_TOKEN=bootstrapStaff(requester,'Test administrator').credential;
   try{owner.publishOffer({id:'timed',category:'prepared_meals',unit:'meal',quantity:10,zone:'Alameda',availableFrom:now,availableUntil:now+3600000});await requester.sync('harbor');}finally{requester.close();owner.close();}
   child=fork(entry,['garden'],{env,stdio:['ignore','ignore','ignore','ipc']});
   const [ready]=await once(child,'message',{signal:AbortSignal.timeout(10000)});assert.equal(ready.node,'garden');

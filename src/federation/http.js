@@ -1,7 +1,7 @@
+import {authenticateStaff,authorizeStaff,staffAction,permissions} from './staff.js';
 import {matchOffers,proposeRun,approveRun,pickupRun,deliverRun,cancelRun} from './logistics.js';
 import { loadOAuth, callbackPath } from '../connectors/airtable-oauth.js';
 import { createServer } from 'node:http';
-import { timingSafeEqual } from 'node:crypto';
 import { FederationNode } from './node.js';
 import { dashboardAsset, dashboardCommand, dashboardState } from './dashboard.js';
 
@@ -21,12 +21,8 @@ export function httpTransport(peers, { timeout = 1500 } = {}) {
     return readBounded(response.body);
   };
 }
-function tokenMatches(provided, expected) {
-  if (typeof provided !== 'string') return false;
-  const a = Buffer.from(provided), b = Buffer.from(`Bearer ${expected}`);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
 export function createNodeServer(config, { node = new FederationNode(config, { transport: httpTransport(config.peers) }), oauth = loadOAuth(config) } = {}) {
+  const oauthStaff = new Map();
   const server = createServer(async (req, res) => {
     const send = (status, value) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(value)); };
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
@@ -45,17 +41,25 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
         if (!oauth || origin !== new URL(oauth.client.redirectUri).origin) throw new Error();
         const cookies = (req.headers.cookie || '').split(';').map(s=>s.trim()).filter(s=>s.startsWith(oauth.cookieName+'='));
         if (cookies.length !== 1) throw new Error();
+        const pendingState=requestUrl.searchParams.get('state'),pending=oauthStaff.get(pendingState);
+        oauthStaff.delete(pendingState);
+        if(!pending||pending.expiresAt<=node.clock())throw new Error();
+        authorizeStaff(node,pending.principal,'airtable-connect');
         await oauth.callback(requestUrl.searchParams,cookies[0].slice(oauth.cookieName.length+1));
+        try { authorizeStaff(node,pending.principal,'airtable-connect'); } catch { oauth.disconnect(); throw new Error(); }
+        node.actorContext.run(pending.principal,()=>node.audit('airtable_connected',node.id));
         res.setHeader('Set-Cookie',`${oauth.cookieName}=; HttpOnly; SameSite=Lax; Path=${callbackPath}; Max-Age=0`);
         res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});
         return res.end('<!doctype html><title>Airtable connected</title><h1>Airtable connected</h1><p>Return to your organization desk, unlock it, and select the inventory fields to preview.</p><a href="/">Return to organization desk</a>');
       } catch { return send(400,{error:'Airtable authorization failed or expired. Return to the desk and connect again.'}); }
     }
+    let principal;
     const browserApi = req.method === 'POST' && req.url === '/dashboard/api';
     if (browserApi) {
       // Same-origin is mandatory, even for callers with an operator token. No CORS.
       if (req.headers.origin !== origin || (req.headers['sec-fetch-site'] && req.headers['sec-fetch-site'] !== 'same-origin')) return send(403, { error: 'Same-origin dashboard request required' });
-      if (!tokenMatches(req.headers.authorization, config.adminToken)) return send(403, { error: 'This node’s operator token is required' });
+      principal=authenticateStaff(node,req.headers.authorization);
+      if (!principal) return send(403, { error: 'Valid staff credential required' });
     } else if (req.headers.origin && (req.headers.origin !== origin || ['/peer', '/admin'].includes(req.url))) {
       return send(403, { error: 'Origin denied' });
     }
@@ -67,21 +71,25 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
       } catch { return send(500, { error: 'Dashboard asset unavailable' }); }
     }
     if (!browserApi && (req.method !== 'POST' || !['/peer', '/admin'].includes(req.url))) return send(404, { error: 'Not found' });
-    if (req.url === '/admin' && !tokenMatches(req.headers.authorization, config.adminToken)) return send(403, { error: 'Local operator token required' });
+    if (req.url === '/admin') {principal=authenticateStaff(node,req.headers.authorization);if(!principal)return send(403,{error:'Valid staff credential required'});}
     try {
       const payload = await readBounded(req);
+      if (req.url === '/peer') return send(200, node.receive(payload));
+      try { principal=authorizeStaff(node,principal,payload.action); } catch { return send(403,{error:'Staff permission denied'}); }
+      return await node.actorContext.run(principal,async()=>{
+      if (payload.action.startsWith('staff-')) return send(200,{result:staffAction(node,payload)});
       if (browserApi) {
         const command = dashboardCommand.parse(payload);
         if(command.action.startsWith('airtable-')) {
           if(command.action==='airtable-status') return send(200,{result:oauth?oauth.state():{configured:false,connected:false,status:'setup-required'}});
           if(!oauth)throw new Error('Node administrator must register Airtable OAuth first');
-          if(command.action==='airtable-connect'){const started=oauth.start(origin);res.setHeader('Set-Cookie',started.cookie);return send(200,{result:{url:started.url}});}
-          const result=await airtableAction(oauth,command);return send(200,{result});
+          if(command.action==='airtable-connect'){for(const [key,value] of oauthStaff)if(value.expiresAt<=node.clock())oauthStaff.delete(key);if(oauthStaff.size>=100)throw new Error('Too many pending authorizations');const started=oauth.start(origin);oauthStaff.set(new URL(started.url).searchParams.get('state'),{principal,expiresAt:node.clock()+600000});node.audit('airtable_connect_started',node.id);res.setHeader('Set-Cookie',started.cookie);return send(200,{result:{url:started.url}});}
+          const result=await airtableAction(oauth,command);node.audit(command.action,node.id);return send(200,{result});
         }
-        return send(200, { result: command.action === 'state' ? dashboardState(node) : await localAction(node, command) });
+        return send(200, { result: command.action === 'state' ? {...dashboardState(node),staff:principal,permissions:permissions[principal.role]} : await localAction(node, command) });
       }
-      if (req.url === '/peer') return send(200, node.receive(payload));
       return send(200, { result: await localAction(node, payload) });
+      });
     } catch (error) { return send(400, { error: error.message.slice(0, 1000) }); }
   });
   server.requestTimeout = 5000; server.headersTimeout = 5000;

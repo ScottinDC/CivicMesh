@@ -29,3 +29,7 @@ This change protects startup after missing or uninitialized state. It does not d
 Implementation references: [Node 24 SQLite API](https://nodejs.org/download/release/v24.14.0/docs/api/sqlite.html), [Node 24.14 SQLite open flags](https://github.com/nodejs/node/blob/v24.14.0/src/node_sqlite.cc), and [SQLite URI open modes](https://www.sqlite.org/uri.html). A file URL is encoded from the filesystem path before adding `mode=rw`; path punctuation cannot inject additional URI options.
 
 The [missing-database Codex Security review](verification.md#missing-database-security-scan--november-15-2026) found no reportable vulnerabilities in the scoped fix, with 121 regression tests and 16 additional checks passing. This does not validate an individual backup or remove the reconciliation requirements above.
+
+## Staff credentials after recovery
+
+Staff accounts and credential hashes are stored in the node database. A stale restore can revive old staff access; isolate the node, review staff roles and rotate administrator and active staff credentials before reopening access. See [staff recovery](staff-access.md) for the explicit local administrator recovery command. Recovered startup alone does not establish account revocation history.

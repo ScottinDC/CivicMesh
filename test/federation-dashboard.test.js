@@ -1,3 +1,4 @@
+import {bootstrapStaff} from '../src/federation/staff.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
@@ -10,18 +11,19 @@ import { createNodeServer } from '../src/federation/http.js';
 import { requestActions, offerUsable } from '../public/federation/dashboard-view.js';
 
 test('dashboard access, two-party approval, lost commit response and same-ID recovery', async () => {
- const root=mkdtempSync(join(tmpdir(),'civicmesh-dashboard-'));const nodes={},servers=[],urls={},configs={};let loseReply=false;
+ const root=mkdtempSync(join(tmpdir(),'civicmesh-dashboard-'));const nodes={},servers=[],urls={},configs={},credentials={};let loseReply=false;
  try {initialize(root,19880);
- for(const id of ['harbor','garden']){const config=configs[id]=loadConfig(join(root,id,'node.json'));nodes[id]=new FederationNode(config,{transport:async(peer,message)=>{const result=nodes[peer].receive(message);if(loseReply&&message.operation==='commit')throw new Error('Lost reply');return result;}});const {server}=createNodeServer(config,{node:nodes[id]});servers.push(server);server.listen(0,'127.0.0.1');await once(server,'listening');urls[id]=`http://127.0.0.1:${server.address().port}`;}
- const post=async(id,command,headers={})=>{const r=await fetch(urls[id]+'/dashboard/api',{method:'POST',headers:{Origin:urls[id],Authorization:`Bearer ${configs[id].adminToken}`,...headers},body:JSON.stringify(command)});return {status:r.status,...await r.json()};};
- for(const path of ['/','/dashboard.js','/dashboard-view.js','/dashboard.css','/neighborhood.js','/neighborhood-model.js','/neighborhood.css','/alameda-island.svg','/map-positions.css','/alameda-geography.geojson']){const r=await fetch(urls.harbor+path);assert.equal(r.status,200);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(r.headers.get('cache-control'),'no-store');assert.ok(!(await r.text()).includes(configs.harbor.adminToken));}
+ for(const id of ['harbor','garden']){const config=configs[id]=loadConfig(join(root,id,'node.json'));nodes[id]=new FederationNode(config,{transport:async(peer,message)=>{const result=nodes[peer].receive(message);if(loseReply&&message.operation==='commit')throw new Error('Lost reply');return result;}});credentials[id]=bootstrapStaff(nodes[id],'Test administrator').credential;const {server}=createNodeServer(config,{node:nodes[id]});servers.push(server);server.listen(0,'127.0.0.1');await once(server,'listening');urls[id]=`http://127.0.0.1:${server.address().port}`;}
+ const post=async(id,command,headers={})=>{const r=await fetch(urls[id]+'/dashboard/api',{method:'POST',headers:{Origin:urls[id],Authorization:`Bearer ${credentials[id]}`,...headers},body:JSON.stringify(command)});return {status:r.status,...await r.json()};};
+ for(const path of ['/','/dashboard.js','/dashboard-view.js','/dashboard.css','/neighborhood.js','/neighborhood-model.js','/neighborhood.css','/alameda-island.svg','/map-positions.css','/alameda-geography.geojson']){const r=await fetch(urls.harbor+path);assert.equal(r.status,200);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(r.headers.get('cache-control'),'no-store');assert.ok(!(await r.text()).includes(credentials.harbor));}
  for(const origin of ['null','https://evil.invalid',urls.garden,''])assert.equal((await post('harbor',{action:'state'},{Origin:origin})).status,403);
- assert.equal((await post('harbor',{action:'state'},{Authorization:`Bearer ${configs.garden.adminToken}`})).status,403);
+ assert.equal((await post('harbor',{action:'state'},{Authorization:`Bearer ${credentials.garden}`})).status,403);
  assert.equal((await post('harbor',{action:'state'},{'Sec-Fetch-Site':'cross-site'})).status,403);
  assert.equal((await post('harbor',{action:'state',actor:'garden'})).status,400);
  assert.equal((await post('harbor',{action:'publish',offer:{}})).status,400);
- assert.equal((await fetch(urls.harbor+'/admin',{method:'POST',headers:{Origin:urls.harbor,Authorization:`Bearer ${configs.harbor.adminToken}`},body:'{}'})).status,403);
+ assert.equal((await fetch(urls.harbor+'/admin',{method:'POST',headers:{Origin:urls.harbor,Authorization:`Bearer ${credentials.harbor}`},body:'{}'})).status,403);
  const state=(await post('harbor',{action:'state'})).result;assert.equal(state.node,'harbor');assert.doesNotMatch(JSON.stringify(state),/PRIVATE KEY|adminToken/);
+ for(const id of ['harbor','garden'])credentials[id]=(await post(id,{action:'staff-create',name:`${id} Approver`,role:'approver'})).result.credential;
  await post('harbor',{action:'sync',peer:'garden'});
  const offer=nodes.garden.state().ownOffers.find(o=>o.id==='offer-garden');
  const query={category:offer.category,quantity:40,zone:offer.zone,from:Math.max(Date.now(),offer.availableFrom)+60000,until:offer.availableUntil-60000};
@@ -37,6 +39,7 @@ test('dashboard access, two-party approval, lost commit response and same-ID rec
  await act('harbor','approve-intent');assert.equal((await act('harbor','coordinate')).result.status,'proposed');
  assert.equal((await act('harbor','approve-reservation')).status,400);
  assert.equal((await act('garden','approve-reservation')).result.status,'held');
+ const decision=nodes.garden.state().audit.find(e=>e.action==='owner_human_decision');assert.equal(decision.actor.name,'garden Approver');assert.equal(decision.actor.role,'approver');
  loseReply=true;assert.equal((await act('harbor','coordinate')).result.status,'uncertain');loseReply=false;
  assert.equal((await act('harbor','coordinate')).result.status,'committed');
  assert.equal(nodes.garden.state().reservations.length,1);assert.equal(nodes.garden.state().ownOffers.find(o=>o.id==='offer-garden').remaining,20);

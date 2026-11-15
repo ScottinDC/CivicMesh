@@ -2,7 +2,7 @@
 
 The organization desk now supports **Connect Airtable → consent in Airtable → choose inventory base/table/fields → preview → disconnect**. Each organization's node receives its own callback and keeps its own credentials. No CivicMesh central server, shared token broker, blockchain, or discovery registry is required. Airtable remains the centralized provider of its own service.
 
-This is a macOS/Linux local, synthetic-data pilot; the vault requires Unix ownership and permission checks. Windows credential-store support is deferred. Operator access still uses the existing node operator token; OAuth replaces manual Airtable token handling, not staff authentication. Individual staff identities/roles and remote HTTPS deployment remain future work.
+This is a macOS/Linux local, synthetic-data pilot; the vault requires Unix ownership and permission checks. Windows credential-store support is deferred. Operator access uses [individual node-local staff accounts](staff-access.md). Only administrators can manage Airtable connections; OAuth replaces manual Airtable token handling. Remote HTTPS deployment and production SSO/MFA remain future work.
 
 ## One-time node administrator setup
 
@@ -20,7 +20,7 @@ This is a macOS/Linux local, synthetic-data pilot; the vault requires Unix owner
 
 Airtable supports clients without a client secret. That mode suits an installed, local pilot with PKCE. If the registration has a client secret, add `clientSecret` through a secure local editor; never paste it into chat, command arguments or source control. Airtable recommends a client secret for server deployments. Do not generate one in Airtable without updating the node configuration. Registration files are ignored by Git.
 
-5. Start `npm run node -- harbor`. Open `http://127.0.0.1:8800`, unlock the desk using this node's operator token, and select **Connect Airtable**. Consent occurs in the same browser tab. The callback page links back to the desk; unlock again because the operator token intentionally does not survive page navigation. Choose **Choose inventory fields**, then a base, table, and six distinct fields. Save and preview. See [accepted inventory values](airtable-readonly.md) for the six-field contract. No Keychain helper, system password or manually copied PAT is used by OAuth.
+5. Start `npm run node -- harbor`. Open `http://127.0.0.1:8800`, unlock the desk using an administrator staff credential for this node, and select **Connect Airtable**. Consent occurs in the same browser tab. The callback page links back to the desk; unlock again because the staff credential intentionally does not survive page navigation. Choose **Choose inventory fields**, then a base, table, and six distinct fields. Save and preview. See [accepted inventory values](airtable-readonly.md) for the six-field contract. No Keychain helper, system password or manually copied PAT is used by OAuth.
 
 For ordinary staff, only step 5 is the connection workflow. OAuth registration and node hosting remain administrator tasks. This implementation does not register applications automatically. Registering with Airtable and completing real provider consent are still required to verify OAuth against a real account; automated tests use synthetic provider responses.
 

@@ -1,5 +1,26 @@
 # Verification and release criteria
 
+## Individual staff accounts — November 15, 2026
+
+Implemented node-local viewer, coordinator, approver and administrator accounts with expiring hashed credentials. Both dashboard and CLI HTTP routes enforce roles. Shared node tokens are rejected. Approval remains an explicit human action and is absent from MCP. See [setup, permissions and recovery](staff-access.md).
+
+Verification on synthetic disposable data:
+
+| Check | Result |
+| --- | --- |
+| Full `npm run verify` | 126 tests passed; no failures or skips |
+| Final syntax checks | Passed, including staff UI/backend and federation walkthrough |
+| Strengthened HTTP/dashboard/MCP workflow checks | 3 passed after switching the approval workflow to named approver accounts |
+| `npm run federation:demo` | Passed; independent-node crash, restart and same-ID commitment recovery |
+| `npm run demo:scenario` | Passed; legacy synthetic workflow |
+| `git diff --check` | Passed |
+
+New tests exercise node isolation, hashed credentials, expiry, restart persistence, last-administrator protection, local recovery, rotation, role changes, disabling/re-enabling, audit attribution and rejection of caller-supplied staff actors. HTTP tests check every denied permission for viewer/coordinator/approver on both administration routes. UI regression coverage verifies that self-rotation preserves the new credential without fetching with the old credential. OAuth regression coverage rejects a pending callback after the initiating credential is rotated. Existing MCP tests confirm approval and staff-management tools are absent.
+
+The initial sandbox run could not bind loopback listeners; verification was rerun with local socket access. A duplicate bootstrap line in the walkthrough restart example was corrected before both walkthroughs passed. No real provider accounts were used or changed. Temporary walkthrough processes/data were cleaned up; no browser was opened.
+
+This is implementation verification, **not a new Codex Security scan**. Earlier scan results below apply to earlier revisions. UI tests use a minimal DOM adapter, not a complete browser accessibility audit. Production SSO/MFA, protected remote access and tested backup reconciliation remain outstanding; trusted OS access can bypass staff HTTP controls. Restoring old databases can restore old credential state.
+
 ## Missing-database security scan — November 15, 2026
 
 Codex Security completed a **diff scan** of [the missing-database startup and recovery changes](https://github.com/ScottinDC/CivicMesh/compare/a17a593457b776347e885c33ffca0851bd4bfdcd...de44b5b98547f89514cf68c8fe6050dc91027703). Scan ID: `2e57def8-af66-458e-a347-db82f006e2a9`.

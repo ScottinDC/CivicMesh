@@ -1,3 +1,4 @@
+import {bootstrapStaff,authenticateStaff,staffAction} from '../src/federation/staff.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync,writeFileSync,chmodSync,statSync,mkdirSync} from 'node:fs';
@@ -77,14 +78,19 @@ test('private files, tampered vaults, and stale locks fail closed',t=>{
 test('dashboard OAuth endpoints require this node operator and same origin; callback never leaks secrets',async t=>{
  const root=mkdtempSync(join(tmpdir(),'cm-oauth-http-'));t.after(()=>rmSync(root,{force:true,recursive:true}));initialize(root,19880);const config=loadConfig(join(root,'harbor','node.json'));
  const {oauth}=fixture(t,{fetchImpl:async()=>json(tokenResponse())});const {server,node}=createNodeServer(config,{oauth});server.listen(0,'127.0.0.1');await once(server,'listening');t.after(async()=>{server.closeAllConnections();await new Promise(r=>server.close(r));node.close();});
+ const credential=bootstrapStaff(node,'Test administrator').credential;
  const origin=`http://127.0.0.1:${server.address().port}`;oauth.client.redirectUri=origin+callbackPath;
- const post=(action,headers={})=>fetch(origin+'/dashboard/api',{method:'POST',headers:{Origin:origin,Authorization:`Bearer ${config.adminToken}`,...headers},body:JSON.stringify({action})});
+ const post=(action,headers={})=>fetch(origin+'/dashboard/api',{method:'POST',headers:{Origin:origin,Authorization:`Bearer ${credential}`,...headers},body:JSON.stringify({action})});
  for(const action of ['airtable-connect','airtable-disconnect','airtable-status','airtable-bases','airtable-preview']){assert.equal((await post(action,{Authorization:'Bearer invalid'})).status,403);assert.equal((await post(action,{Origin:'https://evil.invalid'})).status,403);}
  const started=await post('airtable-connect');assert.match(started.headers.get('set-cookie'),/HttpOnly; SameSite=Lax/);const cookie=started.headers.get('set-cookie').split(';')[0];const url=new URL((await started.json()).result.url);
  const query=new URLSearchParams({state:url.searchParams.get('state'),code:'opaque-code',code_challenge:url.searchParams.get('code_challenge'),code_challenge_method:'S256'});
  assert.equal((await fetch(origin+callbackPath+'?'+query)).status,400);
  const result=await fetch(origin+callbackPath+'?'+query,{headers:{Cookie:cookie}});assert.equal(result.status,200);assert.doesNotMatch(await result.text(),/opaque-code|opaque-access|opaque-refresh/);assert.equal(result.headers.get('referrer-policy'),'no-referrer');
  const status=await (await post('airtable-status')).json();assert.equal(status.result.connected,true);await post('airtable-disconnect');assert.equal(oauth.state().connected,false);
+ const again=await post('airtable-connect'),pending=new URL((await again.json()).result.url),pendingCookie=again.headers.get('set-cookie').split(';')[0];
+ const principal=authenticateStaff(node,`Bearer ${credential}`);node.actorContext.run(principal,()=>staffAction(node,{action:'staff-rotate',id:principal.id}));
+ const revokedQuery=new URLSearchParams({state:pending.searchParams.get('state'),code:'revoked-code',code_challenge:pending.searchParams.get('code_challenge'),code_challenge_method:'S256'});
+ assert.equal((await fetch(origin+callbackPath+'?'+revokedQuery,{headers:{Cookie:pendingCookie}})).status,400);assert.equal(oauth.state().connected,false);
 });
 test('configuration stays node-local and rejects mismatched callbacks and unsafe file permissions',t=>{
  const root=mkdtempSync(join(tmpdir(),'cm-oauth-config-'));t.after(()=>rmSync(root,{force:true,recursive:true}));const config={id:'harbor',port:8800,database:join(root,'node.sqlite')};assert.equal(loadOAuth(config),null);
