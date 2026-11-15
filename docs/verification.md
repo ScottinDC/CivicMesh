@@ -219,3 +219,7 @@ Imported 54 updated user assets and embedded the 53 individual symbol definition
 ## Adaptive neighborhood density — 2026-11-15
 
 Replaced fixed small-lot sampling with larger-first adaptive packing and smaller infill lots. Added regression coverage for larger lots and pairwise lot clearance; existing tests retain exact geographic paths, shoreline/road exclusion, six markers, and zoom/list behavior. Inspected the locally rendered neighborhood crop. `npm run verify` passed **109 tests**, zero failures or skips. Placement is decorative, not a claim about surveyed building footprints. No new browser or assistive-technology audit was performed.
+
+## Street-frontage proximity — 2026-11-15
+
+Inspected the user-provided video frame and replaced free-space lot packing with source-street frontage rows, consistent setbacks, repeated related home types, interior infill and connected garden strips. Rectangular symbol bounds control neighboring lot spacing while the existing circular road/shoreline exclusion remains conservative. Added a regression verifying every building's setback from its source segment and adjacent row membership. `npm run verify` passed **110 tests**, zero failures or skips. Rendered and inspected the final neighborhood crop. This remains illustrative placement with fixed symbol orientation, not surveyed building footprints or a new browser/accessibility audit.

@@ -55,3 +55,7 @@ The supplied Isometric Designs library now replaces procedural building icons. S
 ### Adaptive lot sizing (2026-11-15)
 
 Neighborhood placement now samples available space more densely, fits larger lots first, and fills remaining gaps with smaller buildings. Building scale follows clearance from actual streets, shore and protected park/water polygons; adjacent lot envelopes do not overlap. A maximum lot size keeps oversized civic icons from dominating neighboring homes. Buildings occupy more of their lot than before. The layout remains illustrative rather than surveyed building footprints, and visual building types do not assert services.
+
+### Street-frontage rows (2026-11-15)
+
+Building centers now follow actual projected street segments with consistent setbacks on both sides, plus up to two interior rows where clearance allows. Related homes repeat along a frontage, with supplied fenced yards and trees and checked connecting garden strips. Rectangular artwork bounds permit tighter spacing than the previous circular packing rule. Streets and shoreline are unchanged; source-line setback and non-overlap tests cover the layout. Building silhouettes retain the supplied isometric orientation (they are not surveyed/rotated footprints). This replaces the adaptive free-space packing described above.

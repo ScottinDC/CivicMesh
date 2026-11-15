@@ -15,40 +15,44 @@ export function neighborhoodIllustration(data, project, ring) {
     const t=den?Math.max(0,Math.min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/den)):0;
     return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy);
   };
-  const candidates=[];
-  for(let y=165,row=0;y<535;y+=2,row++)for(let x=65+(row%2);x<940;x+=2){
-    const center=[x,y];
-    if(!contains(boundary,center)||excluded.some(poly=>contains(poly,center)))continue;
-    const nearest=Math.min(...segments.map(([a,b])=>distance(center,a,b)));
-    if(nearest>18)continue;
-    let radius=Math.min(5.5,nearest-1.5);
-    if(radius<1.8)continue;
-    for(const poly of [boundary,...excluded])for(let i=0;i<poly.length;i++)radius=Math.min(radius,distance(center,poly[i],poly[(i+1)%poly.length])-.25);
-    if(radius<1.8)continue;
-    const samples=[center,...Array.from({length:16},(_,i)=>[x+radius*Math.cos(i*Math.PI/8),y+radius*Math.sin(i*Math.PI/8)])];
-    if(samples.some(p=>!contains(boundary,p)||excluded.some(poly=>contains(poly,p))))continue;
-    if(segments.some(([a,b])=>distance(center,a,b)<radius+1.5))continue;
-    if(excluded.some(poly=>poly.some((b,i)=>distance(center,poly[(i+poly.length-1)%poly.length],b)<radius)))continue;
-    const variant=(Math.round(x)+row)%3;
-    candidates.push({x,y,radius,variant});
-  }
-  // Pack large lots first, then fill remaining street-side gaps with smaller homes.
-  // Clearance circles prevent both overlapping artwork and obstruction of roads.
-  candidates.sort((a,b)=>b.radius-a.radius||a.y-b.y||a.x-b.x);
   const buildings=[];
-  for(const candidate of candidates){
-    let radius=candidate.radius;
-    for(const b of buildings)radius=Math.min(radius,Math.hypot(b.x-candidate.x,b.y-candidate.y)-b.radius-.15);
-    if(radius<1.8)continue;
-    buildings.push({...candidate,radius});
+  const roads=segments.map(([a,b],index)=>({a,b,index,length:Math.hypot(b[0]-a[0],b[1]-a[1])})).sort((a,b)=>b.length-a.length||a.index-b.index);
+  // Continuous frontage rows follow actual street segments on both sides.
+  // Try a consistent lot size along each run before filling tighter streets.
+  for(const radius of [5,3.2,2.1])for(const road of roads){
+    const {a,b,length}=road;if(length<radius*2)continue;
+    const ux=(b[0]-a[0])/length,uy=(b[1]-a[1])/length;
+    const count=Math.floor(length/(Math.SQRT2*radius+.2));
+    for(const depth of [0,1,2])for(const side of [-1,1])for(let slot=0;slot<count;slot++){
+      const along=(slot+.5)*length/count,setback=radius+1.55+depth*(Math.SQRT2*radius+.2);
+      const x=a[0]+ux*along-uy*setback*side,y=a[1]+uy*along+ux*setback*side,center=[x,y];
+      if(!contains(boundary,center)||excluded.some(poly=>contains(poly,center)))continue;
+      if(buildings.some(p=>Math.abs(p.x-x)<(p.radius+radius)/Math.SQRT2+.15&&Math.abs(p.y-y)<(p.radius+radius)/Math.SQRT2+.15))continue;
+      if(segments.some(([c,d])=>distance(center,c,d)<radius+1.5))continue;
+      if([boundary,...excluded].some(poly=>poly.some((p,i)=>distance(center,p,poly[(i+1)%poly.length])<radius+.1)))continue;
+      buildings.push({x,y,radius,frontage:road.index,slot,side,setback,depth});
+    }
   }
   buildings.sort((a,b)=>a.y-b.y||a.x-b.x);
-  const types=symbolNames.filter(n=>!['block-vacant','lot-lawn-fence','trees','park'].includes(n));
+  const priority=['school','clinic','warehouse','bicycle-hub','cooling-warming-center','community-center'];
+  const types=[...priority,...symbolNames.filter(n=>!['block-vacant','lot-lawn-fence','trees','park',...priority].includes(n))];
   const homes=['cottage','house-gable','house-l-plan','rowhouse-brick','apartments','duplex'];
-  const svg=buildings.map(({x,y,radius},i)=>{
+  const gardenLinks=[];
+  for(const a of buildings){
+    const b=buildings.find(b=>b.frontage===a.frontage&&b.side===a.side&&b.depth===a.depth&&b.radius===a.radius&&b.slot===a.slot+1);
+    if(!b)continue;
+    const width=a.radius*.8;
+    const samples=Array.from({length:9},(_,i)=>[a.x+(b.x-a.x)*i/8,a.y+(b.y-a.y)*i/8]);
+    if(samples.some(p=>!contains(boundary,p)||excluded.some(poly=>contains(poly,p))||segments.some(([c,d])=>distance(p,c,d)<width/2+1.5)))continue;
+    gardenLinks.push(`<path data-shared-yard="true" d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="#cbd2aa" stroke-opacity=".6" stroke-width="${width}" fill="none"/>`);
+  }
+  let civicIndex=0;
+  const frontageTypes=new Map();
+  for(const b of buildings)if(!frontageTypes.has(b.frontage))frontageTypes.set(b.frontage,b.frontage%7===0?types[civicIndex++%types.length]:homes[b.frontage%homes.length]);
+  const svg=gardenLinks.join('\n')+buildings.map(({x,y,radius,frontage,slot},i)=>{
     const size=radius*Math.SQRT2;
     // All layers fit inside the existing tested clearance circle.
-    const type=i%5<3?homes[i%homes.length]:types[i%types.length];
+    const type=frontageTypes.get(frontage);
     return `<g data-illustrative-building="${i}" data-symbol="${type}">${useSymbol('lot-lawn-fence',x,y,size)}${useSymbol(type,x-size*.04,y-size*.03,size*.92)}${useSymbol('trees',x+size*.32,y+size*.12,size*.28)}</g>`;
   }).join('\n');
   return {svg,buildings,segments,boundary,excluded};

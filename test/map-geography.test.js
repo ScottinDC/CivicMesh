@@ -65,6 +65,17 @@ test('adaptive lots include larger buildings without overlapping adjacent lots',
  const {buildings}=buildMap(data).illustration;
  assert.ok(buildings.some(b=>b.radius>=5));
  for(let i=0;i<buildings.length;i++)for(let j=i+1;j<buildings.length;j++){
-  const a=buildings[i],b=buildings[j];assert.ok(Math.hypot(a.x-b.x,a.y-b.y)+1e-8>=a.radius+b.radius+.15);
+  const a=buildings[i],b=buildings[j];assert.ok(Math.abs(a.x-b.x)+1e-8>=(a.radius+b.radius)/Math.SQRT2+.15||Math.abs(a.y-b.y)+1e-8>=(a.radius+b.radius)/Math.SQRT2+.15);
  }
+});
+
+test('neighborhood lots follow source street frontages with consistent setbacks',()=>{
+ const {buildings,segments,svg}=buildMap(data).illustration;
+ assert.ok(svg.includes('data-shared-yard'));
+ for(const b of buildings){
+  const [a,c]=segments[b.frontage],dx=c[0]-a[0],dy=c[1]-a[1],length=Math.hypot(dx,dy);
+  const setback=Math.abs(dx*(b.y-a[1])-dy*(b.x-a[0]))/length;
+  assert.ok(Math.abs(setback-b.setback)<1e-7);
+ }
+ assert.ok(buildings.some(a=>buildings.some(b=>b.frontage===a.frontage&&b.side===a.side&&b.depth===a.depth&&b.slot===a.slot+1)));
 });
