@@ -1,5 +1,27 @@
 # Verification and release criteria
 
+## Reservation timing and startup security scan — November 15, 2026
+
+Codex Security completed a **diff scan** of [the reservation timing and federation startup changes](https://github.com/ScottinDC/CivicMesh/compare/db69276a2cece4e81c8c760d4cdbadabe4cafee8...7cc4fcac40709a031e8c371ef7f8dd6e49124e9e). Scan ID: `3ff4d1f0-d9c2-49b7-ab3d-cb04f939fadf`.
+
+**Result: no reportable vulnerabilities found within this change set.** All nine changed source/configuration files and eight changed documentation/test files were reviewed, along with directly supporting federation controls. Review was sequential, by one reviewer; there was no independent second auditor. Untracked historical material and map previews were excluded.
+
+Verification ran against a disposable copy of commit `7cc4fca`, using synthetic data and no provider credentials:
+
+| Check | Result |
+| --- | --- |
+| `npm run verify` | Syntax checks succeeded; 113 tests passed, zero failures or skips |
+| Additional scan-only security checks | 24 passed, including 16 malformed-window cases |
+| Timing and approval controls | Invalid/out-of-offer intervals rejected; altered approved terms and changed retry timing rejected |
+| Supplier controls | Changed reservation terms and out-of-offer intervals rejected; expired hold did not commit |
+| Startup controls | Invalid node selector rejected; missing private key failed without regeneration |
+
+The full test runner completed in 23.264 seconds on the review machine. The 24 scan-only checks are additional to the 113 repository tests; their source and execution logs are retained with the sealed Codex Security scan, not installed as repository tests. Canonical scan artifacts are `scan-manifest.json`, `findings.json`, and `coverage.json`, with generated `report.md` and SARIF output. The preceding implementation verification also passed both isolated walkthroughs, as recorded below; the scan did not rerun those walkthrough commands separately.
+
+**Remaining limits:** this is not a whole-repository scan or production clearance. Individual staff permissions, real OAuth lifecycle verification, a separate OAuth vault/native-helper security review, browser/screen-reader testing, and dependency-advisory checks remain outstanding or outside this scan. Database loss or rollback still requires reconciliation: missing configuration/key files fail startup, but an absent database can be recreated with synthetic seed records by the existing storage implementation. Do not treat database loss as an ordinary restart or reuse seeded availability as evidence of prior commitments.
+
+No application code, operational data, or credentials were changed by the scan. Temporary node processes and the disposable checkout were cleaned up; no browser tabs or persistent servers were left open.
+
 ## Reservation timing and federation startup — November 15, 2026
 
 `npm run verify` passed: **113 tests, 0 failures, 0 skipped**, including syntax checks. Both `npm run federation:demo` and `npm run demo:scenario` completed successfully with isolated synthetic data.
@@ -8,7 +30,7 @@ The matched interval now flows through dashboard preparation into immutable rese
 
 `npm start` now selects the independent-node server (Harbor by default); `npm start -- garden` selects Garden. The startup regression executes that configured entry point, verifies missing-file guidance without implicit initialization, then checks Garden's HTTP health/dashboard and the CLI against a temporary node. `npm run demo` retains the legacy shared-store demonstration.
 
-Tests used temporary stores and loopback ports and cleaned up their processes. No real provider credentials or operational data were used. This is regression verification, not a new Codex Security scan or browser/screen-reader assessment. Existing committed reservations are not rewritten; review any earlier broad-window drafts before approving them.
+Tests used temporary stores and loopback ports and cleaned up their processes. No real provider credentials or operational data were used. These implementation checks preceded the separate Codex Security diff scan recorded above and did not include a browser/screen-reader assessment. Existing committed reservations are not rewritten; review any earlier broad-window drafts before approving them.
 
 ## Earlier verification record
 

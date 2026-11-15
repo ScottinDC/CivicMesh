@@ -30,7 +30,7 @@ This creates `data/federation/{organization}/node.sqlite`, `private.pem` and `no
 
 `CIVICMESH_FEDERATION_DIR` selects another root; use an absolute path when sharing it between tools. `CIVICMESH_BASE_PORT` changes the starting port during initialization. Start only the nodes needed for a workflow. No launcher silently starts all six services.
 
-`npm start` defaults to Harbor. `npm start -- NODE_ID` selects another organization; `npm run node -- NODE_ID` remains an alias. Missing node files produce setup guidance without creating or overwriting keys. `CIVICMESH_NODE_CONFIG` overrides the selection with an explicit configuration path. The shared-store demo is available only through the explicit `npm run demo` command.
+`npm start` defaults to Harbor. `npm start -- NODE_ID` selects another organization; `npm run node -- NODE_ID` remains an alias. Missing configuration or private-key files produce setup guidance without creating or overwriting keys. A missing database can still be recreated with synthetic seed records; stop and reconcile database loss or rollback before resuming commitments. `CIVICMESH_NODE_CONFIG` overrides the selection with an explicit configuration path. The shared-store demo is available only through the explicit `npm run demo` command.
 
 In one terminal:
 
