@@ -1,3 +1,4 @@
+import {crossesParcel} from '../scripts/map-parcels.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -46,19 +47,15 @@ test('synthetic anchor placement keeps 44px mobile hit targets separate on a 250
 test('illustrative buildings are deterministic and clear of roads and shoreline',()=>{
  const {illustration}=buildMap(data);
  assert.ok(illustration.buildings.length>100);
- for(const {x,y,radius} of illustration.buildings){
-  assert.ok(contains(illustration.boundary,[x,y]));
-  for(const [a,b] of illustration.segments){
-   const dx=b[0]-a[0],dy=b[1]-a[1],den=dx*dx+dy*dy;
-   const t=den?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/den)):0;
-   assert.ok(Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy)>=radius+1.5);
+ for(const parcel of illustration.buildings){
+  const {x,y,size}=parcel;
+  for(const p of [[x,y],[x-size/2,y-size/2],[x+size/2,y-size/2],[x+size/2,y+size/2],[x-size/2,y+size/2]]){
+   assert.ok(contains(illustration.boundary,p));assert.ok(illustration.excluded.every(poly=>!contains(poly,p)));
   }
-  for(let i=0;i<16;i++){
-   const p=[x+radius*Math.cos(i*Math.PI/8),y+radius*Math.sin(i*Math.PI/8)];
-   assert.ok(contains(illustration.boundary,p));
-   assert.ok(illustration.excluded.every(poly=>!contains(poly,p)));
-  }
+  for(const [a,b] of illustration.segments)assert.equal(crossesParcel(a,b,parcel,1.5),false);
+  for(const poly of [illustration.boundary,...illustration.excluded])for(let i=0;i<poly.length;i++)assert.equal(crossesParcel(poly[i],poly[(i+1)%poly.length],parcel,.1),false);
  }
+
 });
 
 test('adaptive lots include larger buildings without overlapping adjacent lots',()=>{

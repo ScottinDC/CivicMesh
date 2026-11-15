@@ -223,3 +223,7 @@ Replaced fixed small-lot sampling with larger-first adaptive packing and smaller
 ## Street-frontage proximity — 2026-11-15
 
 Inspected the user-provided video frame and replaced free-space lot packing with source-street frontage rows, consistent setbacks, repeated related home types, interior infill and connected garden strips. Rectangular symbol bounds control neighboring lot spacing while the existing circular road/shoreline exclusion remains conservative. Added a regression verifying every building's setback from its source segment and adjacent row membership. `npm run verify` passed **110 tests**, zero failures or skips. Rendered and inspected the final neighborhood crop. This remains illustrative placement with fixed symbol orientation, not surveyed building footprints or a new browser/accessibility audit.
+
+## Varied parcels and shared tree yards — 2026-11-15
+
+Switched road/protected-area clearance to padded rectangle intersection with diagonal and tangent regression cases. Larger, closely packed parcels mix residential types within frontages and reduce repeated civic buildings. Added paired lot trees and shared-yard tree clusters. Source geometry, six hubs and interaction controls remain unchanged. `npm run verify` passed **111 tests**, zero failures or skips, including source-street setbacks, parcel non-overlap and road/shoreline/park exclusion. The SVG close-up was visually inspected; no new browser or accessibility audit was performed.

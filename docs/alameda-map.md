@@ -59,3 +59,7 @@ Neighborhood placement now samples available space more densely, fits larger lot
 ### Street-frontage rows (2026-11-15)
 
 Building centers now follow actual projected street segments with consistent setbacks on both sides, plus up to two interior rows where clearance allows. Related homes repeat along a frontage, with supplied fenced yards and trees and checked connecting garden strips. Rectangular artwork bounds permit tighter spacing than the previous circular packing rule. Streets and shoreline are unchanged; source-line setback and non-overlap tests cover the layout. Building silhouettes retain the supplied isometric orientation (they are not surveyed/rotated footprints). This replaces the adaptive free-space packing described above.
+
+### Varied rectangular parcels (2026-11-15)
+
+Replaced circular road clearance with conservative padded rectangle/segment intersection so larger square illustration parcels can fit safely along diagonal streets. Offset infill rows reduce gaps. House types vary within each frontage; civic facilities appear once per selected frontage rather than repeating along the whole row. Houses occupy almost the full symbol viewport, with two tree groups per lot and additional clusters in shared garden links. Original street/shoreline geometry and hub coordinates remain unchanged. Supplied building orientation is still fixed; placement is illustrative, not cadastral data. This supersedes the circular-clearance description above.
