@@ -51,3 +51,7 @@ The zoom interaction regression uses a small DOM adapter to exercise zoom limits
 ### Updated community-wide SVG artwork (2026-11-15)
 
 The supplied Isometric Designs library now replaces procedural building icons. See [integration and service separation](2026.11.15-map-symbol-integration.md). Buildings represent visual forms, not offered services. Housing, care, mobility, learning, goods, resilience, community facilities and food artwork share the same geographic map and six independent hubs.
+
+### Adaptive lot sizing (2026-11-15)
+
+Neighborhood placement now samples available space more densely, fits larger lots first, and fills remaining gaps with smaller buildings. Building scale follows clearance from actual streets, shore and protected park/water polygons; adjacent lot envelopes do not overlap. A maximum lot size keeps oversized civic icons from dominating neighboring homes. Buildings occupy more of their lot than before. The layout remains illustrative rather than surveyed building footprints, and visual building types do not assert services.

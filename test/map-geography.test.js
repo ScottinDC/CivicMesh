@@ -60,3 +60,11 @@ test('illustrative buildings are deterministic and clear of roads and shoreline'
   }
  }
 });
+
+test('adaptive lots include larger buildings without overlapping adjacent lots',()=>{
+ const {buildings}=buildMap(data).illustration;
+ assert.ok(buildings.some(b=>b.radius>=5));
+ for(let i=0;i<buildings.length;i++)for(let j=i+1;j<buildings.length;j++){
+  const a=buildings[i],b=buildings[j];assert.ok(Math.hypot(a.x-b.x,a.y-b.y)+1e-8>=a.radius+b.radius+.15);
+ }
+});
