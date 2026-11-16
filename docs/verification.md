@@ -1,5 +1,24 @@
 # Verification and release criteria
 
+## Backup and restore security scan — November 16, 2026
+
+Codex Security completed a diff scan of [the backup and staged restore workflow](https://github.com/ScottinDC/CivicMesh/compare/cca7e8e4f6ee579756d083accf1c46fe8c5333d8...f996c8ce697f9dfcdcd576b732ba7df87369fb48). Scan ID: `93ee3fbd-b15b-465b-816e-798a4d68cd74`.
+
+**Result: no reportable security issues found in the reviewed changes at `f996c8c`.** Coverage included all four changed source/manifest files, the new regression test and three documentation files, plus supporting SQLite, configuration, staff authorization and HTTP/MCP startup code. Review and verification ran sequentially with one reviewer, using a disposable archive of the commit and synthetic data.
+
+| Check | Result |
+| --- | --- |
+| `npm run verify` | Syntax checks and all 134 tests passed; zero failures or skips (31.075 seconds) |
+| Quarantine | HTTP and MCP startup refused quarantined state; a failed release audit write rolled back the release and preserved quarantine |
+| Staff credentials | Old tokens for every staff role remained invalid after restore/release and after fresh administrator recovery |
+| Reconciliation receipt | All 30 omitted/nonboolean check cases were rejected; mismatched snapshot receipts remained blocked |
+| Filesystem and identity | Existing symlink destinations could not overwrite source state; missing source databases were not created; wrong database identity was rejected even with a matching checksum |
+| Additional scan-only tests | All five test cases passed (0.195 seconds) |
+
+The sealed scan retains `report.md`, `scan-manifest.json`, `findings.json`, `coverage.json`, the threat model, full verification output and the five additional test cases/output in the local Codex Security workbench under the scan ID above. Scan-only tests are retained with that evidence; they are not part of the repository's 134-test suite.
+
+This is a scoped review, not whole-application or production clearance. No real accounts or operational databases were accessed, and no independent second auditor or browser audit was used. Human reconciliation, a trusted local OS administrator and stopping every original consumer remain required. Checksums do not prove freshness or authenticity against replacement of both backup files. Automatic state repair, process-stop enforcement and provider-vault recovery remain outside this workflow. Follow [the recovery instructions](node-recovery.md#managed-backup-and-staged-restore); leave the node quarantined if consistency cannot be established.
+
 ## Safe backup and staged restore — November 16, 2026
 
 Added local `npm run recovery -- backup|restore|reconcile` commands. SQLite snapshots include committed WAL data. New destination directories prevent overwrite; manifests bind snapshots to an organization, signing-key fingerprint and checksum. Backups and staged restores carry a persistent quarantine marker enforced before HTTP/MCP startup. Restore and release invalidate every restored staff credential. Release requires an explicit operator receipt bound to the staged snapshot, and records reconciliation in the local audit history.
@@ -11,7 +30,7 @@ Verification on disposable synthetic nodes:
 - Existing missing-database, staff permission, lock/account-switch and federation tests remain passing.
 - `git diff --check` passed. The initial sandbox attempt could not bind local HTTP listeners; the complete successful run used local socket access.
 
-This is implementation verification, **not a new Codex Security scan**. No real accounts or operational databases were accessed. The workflow does not prove freshness, stop other consumers, automatically repair divergent peer state, or recover provider vaults. Follow [the recovery drill and release requirements](node-recovery.md#managed-backup-and-staged-restore); keep a node quarantined when reconciliation cannot be established. No browser or persistent development server was started.
+This section records implementation verification; the subsequent [Codex Security scan](#backup-and-restore-security-scan--november-16-2026) is documented above. No real accounts or operational databases were accessed. The workflow does not prove freshness, stop other consumers, automatically repair divergent peer state, or recover provider vaults. Follow [the recovery drill and release requirements](node-recovery.md#managed-backup-and-staged-restore); keep a node quarantined when reconciliation cannot be established. No browser or persistent development server was started.
 
 ## Staff credential race security rescan — November 15, 2026
 
