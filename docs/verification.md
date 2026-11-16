@@ -1,5 +1,23 @@
 # Verification and release criteria
 
+## Dashboard locking and account-switch security scan — November 16, 2026
+
+Codex Security completed a diff scan of [the dashboard fixes](https://github.com/ScottinDC/CivicMesh/compare/ccf8bb5eaafc879be915b3744e5ae07734298362...d184ce668aeb4dd09a3f71f7d36b0f63f8d222ae). Scan ID: `0a360947-606d-4e0d-a5cd-bb385cfb8a13`.
+
+**Result: no reportable security issues found in the reviewed changes at `d184ce6`.** Review covered the dashboard controller, its new regression tests and changed documentation, with supporting staff/provider renderers and server authentication/authorization inspected. Verification ran sequentially in a disposable archive of the exact commit using synthetic data and existing installed dependencies.
+
+| Check | Result |
+| --- | --- |
+| `npm run verify` | Syntax checks and all **141 tests passed**, zero failures, cancellations or skips (24.891 seconds for the test suite) |
+| Existing session regressions | Seven passed, including stale 200/403/500 responses across locking/account switching, post-action refresh, delayed supplemental rendering, role-aware matching and focus/history |
+| Additional scan-only probes | Five passed: stale network rejection, malformed JSON, delayed JSON, a captured supplemental API callback after switching accounts, and successful completion after locking without another login |
+| Session boundary | Old completions could not replace the new session's state, notices or focus, reuse its credential for follow-up requests, or reopen a locked desk |
+| Authorization support | Server-side staff role/version checks remain authoritative; reviewed renderer callbacks retain session guards |
+
+The sealed scan retains its report, manifest, findings, coverage, threat model and `artifacts/verification.log`, `artifacts/additional-probes.log`, and `artifacts/security-extra.test.js` in the local Codex Security workbench under the scan ID above. The five supplemental probes are separate from the repository's 141-test suite; no application code changed during this scan.
+
+This was a focused source review and synthetic runtime verification by one reviewer, not a full repository or production audit. The real-browser checks recorded below were performed during implementation and **were not rerun during this scan**. No live provider account was used, and this review does not clear the OAuth vault or native helper for production. Locking clears the browser session; it does not revoke the staff credential or cancel operations already accepted by a node. Temporary test processes and the disposable repository were cleaned up; no browser tab or persistent server was left open.
+
 ## Dashboard browser audit fixes — November 16, 2026
 
 Fixed the four issues observed in the real-browser audit: locking during pending requests, viewer matching actions, focus transitions, and completed-handoff terminology/history. No node architecture, authorization roles, database schema or protocol status changed.
@@ -25,7 +43,7 @@ Verification:
 
 Automated tests execute the actual dashboard controller in a minimal DOM adapter with controlled promises; they are not a substitute for the browser checks above. Browser testing used one temporary tab and one process hosting two disposable nodes, with no live providers or real account data. Temporary servers/tab were closed and the viewport override reset. No new dependencies were added.
 
-This is implementation and browser verification, **not a new Codex Security scan or full accessibility certification**. Spoken screen-reader output, other browser engines and live provider workflows remain untested. Locking cannot cancel a request already sent; reconcile its existing reservation after unlocking rather than creating a replacement. See [staff navigation and locking guidance](staff-access.md#locking-during-work-and-keyboard-navigation).
+This section records implementation and browser verification, not full accessibility certification. The subsequent [Codex Security scan](#dashboard-locking-and-account-switch-security-scan--november-16-2026) is documented above. Spoken screen-reader output, other browser engines and live provider workflows remain untested. Locking cannot cancel a request already sent; reconcile its existing reservation after unlocking rather than creating a replacement. See [staff navigation and locking guidance](staff-access.md#locking-during-work-and-keyboard-navigation).
 
 ## Backup and restore security scan — November 16, 2026
 
