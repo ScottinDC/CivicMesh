@@ -1,5 +1,18 @@
 # Verification and release criteria
 
+## Safe backup and staged restore — November 16, 2026
+
+Added local `npm run recovery -- backup|restore|reconcile` commands. SQLite snapshots include committed WAL data. New destination directories prevent overwrite; manifests bind snapshots to an organization, signing-key fingerprint and checksum. Backups and staged restores carry a persistent quarantine marker enforced before HTTP/MCP startup. Restore and release invalidate every restored staff credential. Release requires an explicit operator receipt bound to the staged snapshot, and records reconciliation in the local audit history.
+
+Verification on disposable synthetic nodes:
+
+- `npm run verify`: syntax checks and **134 tests passed**, zero failures/skips (27.123 seconds).
+- New regression coverage exercises real committed and fulfilled reservations and remaining capacity, lost-response uncertain intents and immutable request keys, sequence/history retention, live WAL capture, HTTP/MCP quarantine, incomplete/mismatched receipts, restored credential rejection and fresh administrator recovery, wrong identity, checksum/corrupt database rejection, and destination overwrite refusal.
+- Existing missing-database, staff permission, lock/account-switch and federation tests remain passing.
+- `git diff --check` passed. The initial sandbox attempt could not bind local HTTP listeners; the complete successful run used local socket access.
+
+This is implementation verification, **not a new Codex Security scan**. No real accounts or operational databases were accessed. The workflow does not prove freshness, stop other consumers, automatically repair divergent peer state, or recover provider vaults. Follow [the recovery drill and release requirements](node-recovery.md#managed-backup-and-staged-restore); keep a node quarantined when reconciliation cannot be established. No browser or persistent development server was started.
+
 ## Staff credential race security rescan — November 15, 2026
 
 Codex Security completed a diff scan of [the credential race fix and regression tests](https://github.com/ScottinDC/CivicMesh/compare/25f8c714b8087939f6d64d81dbc67eaa14c55ab6...b9ffb483b018bcfd363ec0644dedf04d6ff2d511). Scan ID: `e729a902-ccc3-40b4-a60c-331e16555f1f`.

@@ -21,6 +21,7 @@ export class FederationNode {
     this.transport = transport;
     this.store = new NodeStore(database, { initialize });
     try { this.store.transaction(() => {
+      if (this.store.get('meta', 'recovery')?.status === 'quarantined') throw new Error('Restored node is quarantined. Complete offline reconciliation in docs/node-recovery.md before startup.');
       const existing = this.store.get('meta', 'identity');
       if (existing && (existing.owner !== id || existing.key !== fingerprint(publicKey))) throw new Error('Database belongs to another identity');
       if (!existing && !initialize) throw new Error('Node database identity is missing. Stop this node and follow docs/node-recovery.md; do not reinitialize or reseed it.');

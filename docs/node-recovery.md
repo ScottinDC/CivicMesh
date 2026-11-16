@@ -33,3 +33,52 @@ The [missing-database Codex Security review](verification.md#missing-database-se
 ## Staff credentials after recovery
 
 Staff accounts and credential hashes are stored in the node database. A stale restore can revive old staff access; isolate the node, review staff roles and rotate administrator and active staff credentials before reopening access. See [staff recovery](staff-access.md) for the explicit local administrator recovery command. Recovered startup alone does not establish account revocation history.
+
+## Managed backup and staged restore
+
+Use the local OS-administrator commands below. They are deliberately absent from HTTP and MCP. Stop **all** HTTP, MCP and CLI consumers for this organization first, and keep the original node stopped throughout recovery. SQLite creates a transactionally consistent snapshot including committed WAL data, even if a consumer was accidentally left open; it does not guarantee that no later commitments occurred. Record the recovery point and reconcile later activity separately.
+
+```sh
+npm run recovery -- backup /absolute/path/harbor/node.json /absolute/path/2026.11.16-harbor-backup
+npm run recovery -- restore /absolute/path/harbor/node.json /absolute/path/2026.11.16-harbor-backup /absolute/path/harbor-restored
+```
+
+Both destination directories must be new; existing destinations are refused. Backups contain `node.sqlite` and `manifest.json` (SHA-256 checksum, organization, signing-key fingerprint and creation time). Backups contain sensitive coordination data and staff hashes: protect them as private organizational records. Directories are created with mode 0700 and files with 0600. The backup excludes configuration, signing private keys and provider credential vaults. Keep a separately protected recovery copy of the original configuration and identity; restore requires those originals. Never generate a replacement signing identity to bypass reconciliation.
+
+Restore checks checksum, SQLite integrity and identity, writes a separate staging directory, and copies the supplied original configuration/signing key into that protected directory. It does not overwrite the original node. Provider vaults are not copied or reconnected. Restored staff accounts are all disabled and their credential hashes cleared. The snapshot itself and staged database carry a quarantine marker: normal HTTP, MCP and local staff setup refuse startup until reconciliation. There is no network-accessible bypass.
+
+### Reconcile offline before release
+
+Review staged state offline with SQLite inspection tooling. Compare commitments, fulfilled stock, uncertain request IDs, quantities, offer revisions and signed sequence/version history with surviving peer records and organizational ledgers. Do not send new requests with replacement IDs for uncertain commitments. Preserve all evidence. Repair missing state only from verified records; if freshness or consistency cannot be established, **leave the node quarantined**. These commands do not automate business-state repair or determine whether a backup is current.
+
+Create a private receipt file, using the `sha256` from the backup manifest:
+
+```json
+{
+  "sourceHash": "COPY_THE_BACKUP_MANIFEST_SHA256_HERE",
+  "operator": "Name of accountable operator",
+  "evidence": "Reference to the completed reconciliation record and peer confirmations",
+  "commitments": true,
+  "fulfillments": true,
+  "uncertainRequests": true,
+  "inventory": true,
+  "sequenceHistory": true,
+  "staffAccess": true
+}
+```
+
+Only mark these checks true after completing them. Review roles against current organizational records: old role assignments are not authority to re-enable staff. Then release explicitly:
+
+```sh
+npm run recovery -- reconcile /absolute/path/harbor-restored/node.json /absolute/path/reconciliation.json
+```
+
+The command records the operator, evidence reference and snapshot hash in local recovery/audit records and again disables all staff access. It is an **operator attestation**, not independent proof of freshness. Checksums detect accidental changes, not malicious replacement of both manifest and snapshot. The trusted local OS administrator can modify files; this workflow is not a defense against that administrator.
+
+After release, use the documented local staff recovery command to rotate one independently verified administrator account, selecting the staged root via `CIVICMESH_FEDERATION_DIR` (the directory must be named with the organization ID), or promote the recovered directory to the original location while all consumers remain stopped. If no accounts existed, use staff bootstrap. Review and explicitly re-enable other accounts through that administrator; old tokens remain invalid. Start using `CIVICMESH_NODE_CONFIG=/absolute/path/harbor-restored/node.json npm start` only after ensuring the original instance cannot run. HTTP and MCP must select the same recovered database.
+
+### Rollback and limits
+
+Before reopening traffic, rollback means discarding the staged directory and preserving the original failed state and backup for investigation. Never overwrite the original in place during a drill. Once the recovered node has accepted traffic, reverting to the old database is another stale restore and requires a new reconciliation; it is not a safe undo operation.
+
+No scheduled backup service, automatic freshness detection, distributed reconciliation, key rotation or provider-vault recovery is supplied. Backup/release commands do not stop other processes for you. Test a recovery drill with synthetic data before operational use. Regression tests exercise WAL inclusion, retained commitments/capacity, quarantine at HTTP/MCP startup, receipt validation, staff credential invalidation, retained history, checksum/identity/corruption failures and refusal to overwrite destinations.

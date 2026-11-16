@@ -169,3 +169,5 @@ See [federation protocol and limits](docs/federation.md), [security boundaries](
 This first release intentionally excludes payments, benefits processing, recipient identification, real-provider OAuth, remote hosting, automatic scheduling, P2P discovery, learned reliability scores and embedded MCP Apps UI.
 
 The independent-node dashboard also includes a staff-reviewed matching and delivery-run pilot. See [matching and dispatch](docs/matching-and-dispatch.md) for reservation prerequisites, offline behavior, CLI/MCP interfaces, and current routing limitations.
+
+Node recovery: use the [managed backup and staged restore workflow](docs/node-recovery.md#managed-backup-and-staged-restore). Restored nodes remain quarantined until an explicit offline reconciliation receipt is accepted; restored staff credentials are invalidated. Run `npm run recovery --` for command usage. This does not automatically establish snapshot freshness.
