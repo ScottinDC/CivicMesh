@@ -1,5 +1,31 @@
 # Verification and release criteria
 
+## Airtable OAuth, vault and Keychain security scan — November 16, 2026
+
+Codex Security completed a focused Standard review at [commit `3a72d52`](https://github.com/ScottinDC/CivicMesh/commit/3a72d52ae45aa65da862764c582f7dc451adc1de). Scan ID: `9741a887-5d7f-4326-b6ac-0b08674cf7a8`.
+
+**Result: no reportable vulnerabilities found within the reviewed OAuth, credential-vault and native-helper scope.** Although the workbench labels the scan mode as repository, this was not a whole-repository audit. It covered the OAuth flow, vault, Keychain wrapper/native source/build script, read-only adapter and supporting HTTP, MCP, staff authorization and dashboard boundaries, plus related tests, examples and documentation. Review ran sequentially with one reviewer; no independent second auditor was used.
+
+| Check | Result |
+| --- | --- |
+| `npm run verify` | Syntax checks and all **141 project tests passed**, zero failures, cancellations or skips (39.124 seconds for the test suite) |
+| Additional OAuth/vault probes | Eight passed: symlink/permission rejection; authenticated-encryption tampering and fresh IVs; stale-generation writes; superseded consent; oversized token responses; refresh versus reconnect; disconnect during inventory read; hostile metadata IDs |
+| Native source | C syntax check passed |
+| Native helper control cases | Seven passed using compiled source with stubbed Security APIs: invalid mode/account, terminal-output refusal, interaction-query failure, interaction-disable failure, denied lookup, and successful check with buffer wiping |
+| Reviewed controls | State/cookie/PKCE binding, callback staff checks, exact read-only scopes, node isolation, fixed provider endpoints, bounded responses, approved-field projection and stale-result rejection |
+
+The eight supplemental OAuth/vault tests and seven native cases are separate from the repository's 141-test suite. Native calls were stubbed: no installed helper, saved PAT, real Keychain ACL or OS authentication dialog was exercised. OAuth uses the node-local vault and does not require the Keychain helper or a system-password prompt.
+
+The sealed scan retains its report, manifest, findings, coverage and threat model, plus `artifacts/verification.log`, `artifacts/oauth-probes.mjs`, `artifacts/oauth-probes.log`, `artifacts/native-probes.c` and `artifacts/native-probes.log`, in the local Codex Security workbench under the scan ID above. Public documentation summarizes the evidence without embedding local machine paths or credentials.
+
+Remaining verification before operational use:
+
+- Real Airtable registration, exact callback, consent resource selection, optional client-secret authentication, token rotation and provider revocation interoperability remain unverified. Earlier live PAT checks do not establish OAuth behavior. The client-secret header encoding was inspected but not validated against the provider; no vulnerability or provider rejection was established.
+- The installed native helper's signing/authorization and actual macOS behavior are not certified by source and stub tests. This is separate from the OAuth connection path.
+- The local OS account remains trusted. A backup containing both vault and encryption key exposes the authorization to its reader; local disconnect does not revoke provider grants or erase backups. Production identity, hosting, secrets management and recovery policy remain deployment work.
+
+No real provider account was connected, existing credential accessed, application code changed or online dependency advisory audit performed. Tests used a disposable copy of the reviewed revision and synthetic data. Temporary processes and the disposable repository were cleaned up; no browser tabs or persistent servers were left open. This scoped review is not production clearance and does not authorize a live connection.
+
 ## Independent-node onboarding cleanup — November 16, 2026
 
 The README now follows one independent-node setup path: disposable walkthrough, first-time initialization, individual staff bootstrap, dashboard handoff and node-specific stdio MCP configuration. Shared-database demo setup, MCP tools, reset and export instructions moved to [the legacy guide](legacy-demo.md); existing commands and runtime behavior are unchanged. Current security guidance distinguishes implemented staff/restore controls from outstanding production identity, recovery drills and OAuth/native-helper review. Historical scan results retain their original scope.

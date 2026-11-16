@@ -91,7 +91,7 @@ Syntax checks and tests run sequentially, including real HTTP and MCP integratio
 
 Individual staff roles, missing-database refusal, quarantined backup/restore and dashboard session isolation are implemented and tested. The [latest dashboard security scan](docs/verification.md#dashboard-locking-and-account-switch-security-scan--november-16-2026) found no reportable issues in its reviewed changes; historical scans have specific commit scopes. See [verification evidence](docs/verification.md) and [security boundaries](SECURITY.md).
 
-Still outstanding before operational use: production identity/MFA and protected deployment, key lifecycle/retention policy, organization-specific recovery drills, and operational source reconciliation. Airtable [OAuth preview](docs/airtable-oauth.md) and [PAT preview](docs/airtable-readonly.md) are optional synthetic-test integrations. OAuth/vault/native-helper review and live OAuth interoperability remain pending. Provider imports and writeback, blockchain and broader peer discovery remain deferred.
+Still outstanding before operational use: production identity/MFA and protected deployment, key lifecycle/retention policy, organization-specific recovery drills, and operational source reconciliation. Airtable [OAuth preview](docs/airtable-oauth.md) and [PAT preview](docs/airtable-readonly.md) are optional synthetic-test integrations. The [OAuth/vault/native-helper security review](docs/verification.md#airtable-oauth-vault-and-keychain-security-scan--november-16-2026) found no reportable vulnerabilities in scope; live OAuth interoperability and installed-helper authorization remain unverified. Provider imports and writeback, blockchain and broader peer discovery remain deferred.
 
 ## Guides and code
 
