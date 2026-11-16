@@ -48,3 +48,12 @@ Recovery is audited and unavailable through HTTP or MCP. Keep administrator acco
 ## Deployment boundary
 
 The server remains loopback-only. Staff accounts do not isolate people or AI agents with the node's OS account, database files, signing key, or unrestricted shell access. Stdio MCP remains a trusted local integration with its existing coordination capabilities; it does not inherit an HTTP staff session. Do not give models staff credentials or shell access to bypass human approval. Production deployment still needs protected remote access, organizational identity/MFA, credential delivery/recovery policies and backup/restore testing. No provider credential is returned in staff listings or node state.
+
+
+## Locking during work and keyboard navigation
+
+**Lock desk** remains available while a request is pending. Locking immediately clears the displayed desk and browser credential, and moves keyboard focus to the credential input. You may unlock another account without waiting for the old request. Late responses from the old session—including authorization failures—cannot lock the new session, replace its notices, move its focus, or reset its pending-work state.
+
+Locking is not cancellation: a request already sent may still complete on the node. After signing back in, review the existing reservation and use its same ID to check or retry uncertain outcomes. Locking does not revoke the staff credential on the server.
+
+After login, focus moves to the organization heading. After a reservation action, it moves to the updated request card; discovery refreshes and search results receive focus in their corresponding regions. Dialog Escape/Go back keeps native focus return. Viewer matching results explain read-only access instead of displaying an unusable draft action. Completed handoffs display **Received**; earlier hold deadlines remain under **Reservation history**, while active holds retain their visible deadline. These are display changes only; stored protocol status remains `fulfilled` and reservation history is preserved.

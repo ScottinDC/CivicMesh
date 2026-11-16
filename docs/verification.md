@@ -1,5 +1,32 @@
 # Verification and release criteria
 
+## Dashboard browser audit fixes — November 16, 2026
+
+Fixed the four issues observed in the real-browser audit: locking during pending requests, viewer matching actions, focus transitions, and completed-handoff terminology/history. No node architecture, authorization roles, database schema or protocol status changed.
+
+- **Immediate lock:** busy state disables permission-controlled operations rather than every button. Lock desk remains usable; lock resets local busy state and invalidates the session generation.
+- **Late response isolation:** API responses, post-action refreshes, supplemental renderers, notices and completion handlers are bound to their initiating session. An old 403 cannot lock a new account; old completion cannot reset a newer operation's busy state or issue follow-up requests under a newer credential.
+- **Role-aware results:** viewer match results explain read-only access; authorized coordinators retain the preparation action.
+- **Focus and history:** login focuses the identity heading, lock focuses the credential field, and reservation actions focus the updated card. Completed handoffs show Received; previous hold deadlines are in native collapsed history disclosures. Active holds retain their visible deadline.
+
+Verification:
+
+| Check | Result |
+| --- | --- |
+| `npm run verify` | Syntax checks and all **141 tests passed**, zero failures/skips (43.637 seconds) |
+| New dashboard session regressions | Seven passed: stale 200/403/500 replies across lock/account switch, lock during post-action refresh, delayed supplemental rendering/notice, viewer/coordinator matching, received history and focus |
+| Pre-fix comparison | All seven new cases failed against the previous dashboard source; no cancellations |
+| Real browser: pending requests | One synthetic harness delayed success and authorization-error responses by five seconds. Lock remained enabled, another account could sign in immediately, and late replies did not overwrite or lock its session |
+| Real browser: permission/focus checks | Viewer search returned read-only guidance without a draft button; login/lock and updated request focus verified; Escape restored dialog focus |
+| Real browser: handoff | Two independent synthetic nodes completed draft → approval → supplier hold → commitment → Received, with history collapsed and keyboard-expandable |
+| Real browser: accessibility sample | Keyboard list toggle worked; sampled 320-pixel layout had document width 320; reload returned to a locked desk |
+| Browser diagnostics | No warning/error entries in the queried page-log snapshot; one automation focus-command timeout was recovered after inspecting the unchanged page state |
+| `git diff --check` | Passed |
+
+Automated tests execute the actual dashboard controller in a minimal DOM adapter with controlled promises; they are not a substitute for the browser checks above. Browser testing used one temporary tab and one process hosting two disposable nodes, with no live providers or real account data. Temporary servers/tab were closed and the viewport override reset. No new dependencies were added.
+
+This is implementation and browser verification, **not a new Codex Security scan or full accessibility certification**. Spoken screen-reader output, other browser engines and live provider workflows remain untested. Locking cannot cancel a request already sent; reconcile its existing reservation after unlocking rather than creating a replacement. See [staff navigation and locking guidance](staff-access.md#locking-during-work-and-keyboard-navigation).
+
 ## Backup and restore security scan — November 16, 2026
 
 Codex Security completed a diff scan of [the backup and staged restore workflow](https://github.com/ScottinDC/CivicMesh/compare/cca7e8e4f6ee579756d083accf1c46fe8c5333d8...f996c8ce697f9dfcdcd576b732ba7df87369fb48). Scan ID: `93ee3fbd-b15b-465b-816e-798a4d68cd74`.
