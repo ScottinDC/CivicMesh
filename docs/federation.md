@@ -46,6 +46,8 @@ In a second terminal:
 npm start -- garden
 ```
 
+The dashboard handoff in the [onboarding guide](../README.md#3-complete-a-dashboard-handoff) avoids CLI credential switching. For the optional CLI workflow, set the selected node's individual `CIVICMESH_STAFF_TOKEN` privately before each command; change it to Garden's credential for Garden commands and back to Harbor's for Harbor commands. Never reuse a Harbor credential for Garden. Clear the variable afterward.
+
 In a third terminal:
 
 ```sh
@@ -106,7 +108,7 @@ Use `src/federation/mcp.js` instead of legacy `src/mcp.js`. The MCP process read
 }
 ```
 
-Tools: `node_state`, `sync_peer_availability`, `prepare_reservation`, `coordinate_reservation`, `reconcile_reservation`, `cancel_reservation`, `fulfill_reservation`, `flush_mock_outcomes`. The resource `civicmesh://federation` explains the workflow. No tool grants human approval or returns the admin token. Obtain approvals through the node dashboard or operator CLI.
+Tools: `match_offers`, `propose_delivery_run`, `node_state`, `sync_peer_availability`, `prepare_reservation`, `coordinate_reservation`, `reconcile_reservation`, `cancel_reservation`, `fulfill_reservation`, `flush_mock_outcomes`. The resource `civicmesh://federation` explains the workflow. No tool grants human approval or returns the admin token. Obtain approvals through the node dashboard or operator CLI.
 
 Each organization’s node is its own MCP entry point. Its MCP process queries configured trusted peers directly; no central MCP gateway is required. Broader peer discovery is deferred. The dashboard and MCP use the same node operations, but MCP exposes no approval tool. The old role-switching dashboard remains a separate legacy demo.
 
@@ -195,4 +197,4 @@ Use separate organization URLs; each dashboard is fixed to its own node. When a 
 
 The dashboard API requires the exact same Origin plus an individual staff credential with the required role; peer and CLI administration endpoints continue to reject browser Origin requests. The static page contains no credentials. Tokens are not kept in cookies or browser storage. This remains a loopback synthetic pilot: local machine access is trusted, production SSO/MFA and protected remote deployment remain future work.
 
-Existing tools remain the intended operational systems of record, with a node coordination journal as described in [accepted ADR 001](architecture-decision-001.md). Current Slack and Airtable outcomes are mocks. Live connectors, blockchain, and broader peer discovery are deferred.
+Existing tools remain the intended operational systems of record, with a node coordination journal as described in [accepted ADR 001](architecture-decision-001.md). Current Slack and Airtable outcomes are mocks. Optional Airtable previews are available for synthetic test bases. Operational inventory imports/writeback, blockchain, and broader peer discovery remain deferred.

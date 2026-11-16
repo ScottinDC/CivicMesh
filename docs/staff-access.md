@@ -43,11 +43,11 @@ If all administrator credentials expire or are lost, a trusted local OS administ
 npm run federation -- harbor staff-recover ADMIN_ACCOUNT_ID --confirm
 ```
 
-Recovery is audited and unavailable through HTTP or MCP. Keep administrator account IDs in your recovery records. Recovery is not a replacement for backups or reconciliation. Restoring a stale database can also restore old account/credential state: isolate the node and rotate credentials during recovery.
+Recovery is audited and unavailable through HTTP or MCP. Keep administrator account IDs in your recovery records. Recovery is not a replacement for backups or reconciliation. Use the [managed restore workflow](node-recovery.md#managed-backup-and-staged-restore): it quarantines restored nodes and invalidates restored staff credentials. Manual replacement of database files bypasses that workflow and can restore old credential state; keep such nodes isolated for reconciliation.
 
 ## Deployment boundary
 
-The server remains loopback-only. Staff accounts do not isolate people or AI agents with the node's OS account, database files, signing key, or unrestricted shell access. Stdio MCP remains a trusted local integration with its existing coordination capabilities; it does not inherit an HTTP staff session. Do not give models staff credentials or shell access to bypass human approval. Production deployment still needs protected remote access, organizational identity/MFA, credential delivery/recovery policies and backup/restore testing. No provider credential is returned in staff listings or node state.
+The server remains loopback-only. Staff accounts do not isolate people or AI agents with the node's OS account, database files, signing key, or unrestricted shell access. Stdio MCP remains a trusted local integration with its existing coordination capabilities; it does not inherit an HTTP staff session. Do not give models staff credentials or shell access to bypass human approval. Production deployment still needs protected remote access, organizational identity/MFA, credential delivery/recovery policies and deployment-specific drills of the tested backup/restore workflow. No provider credential is returned in staff listings or node state.
 
 
 ## Locking during work and keyboard navigation

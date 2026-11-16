@@ -1,5 +1,19 @@
 # Verification and release criteria
 
+## Independent-node onboarding cleanup — November 16, 2026
+
+The README now follows one independent-node setup path: disposable walkthrough, first-time initialization, individual staff bootstrap, dashboard handoff and node-specific stdio MCP configuration. Shared-database demo setup, MCP tools, reset and export instructions moved to [the legacy guide](legacy-demo.md); existing commands and runtime behavior are unchanged. Current security guidance distinguishes implemented staff/restore controls from outstanding production identity, recovery drills and OAuth/native-helper review. Historical scan results retain their original scope.
+
+Verification for this documentation-only update:
+
+- `npm run verify`: syntax checks and all **141 tests passed**, zero failures, cancellations or skips (48.026 seconds for the test suite). This includes actual independent-node MCP discovery/state and startup/CLI integration.
+- A separate disposable setup check ran the initializer, created six node directories, bootstrapped Harbor and Garden administrators through the CLI, started each node sequentially, fetched its dashboard and authenticated its own administrator state. Credentials were captured privately and never logged; temporary nodes were removed.
+- `npm run federation:demo` passed the isolated signed-peer outage/restart/handoff walkthrough. Approvals in this automated walkthrough are simulated.
+- `npm run demo:scenario` passed the isolated legacy walkthrough, preserving the documented optional path.
+- Local documentation link targets and `git diff --check` passed.
+
+No dependencies or application files changed. Existing installed dependencies were used; a fresh dependency installation, commercial MCP-host configuration and browser interaction were not retested. This is setup verification, not a new security scan. No live accounts or existing node databases were accessed; no temporary servers or browser tabs remain open.
+
 ## Dashboard locking and account-switch security scan — November 16, 2026
 
 Codex Security completed a diff scan of [the dashboard fixes](https://github.com/ScottinDC/CivicMesh/compare/ccf8bb5eaafc879be915b3744e5ae07734298362...d184ce668aeb4dd09a3f71f7d36b0f63f8d222ae). Scan ID: `0a360947-606d-4e0d-a5cd-bb385cfb8a13`.

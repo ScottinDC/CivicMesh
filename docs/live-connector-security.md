@@ -74,7 +74,7 @@ Existing mock behavior is not proof of this contract. In particular, current fed
 
 ## Staff access and AI authority
 
-The prototype's shared operator token is acceptable only for the documented trusted-local synthetic demonstration. A real-data pilot requires organization-scoped, individually authenticated staff, server-side authorization on every action and read, and an audit record of who approved which immutable terms. Use an established identity provider; require MFA for privileged roles. Do not design custom password storage.
+Independent nodes now use individual expiring staff credentials with server-enforced roles; shared configuration tokens are rejected. The legacy shared-store role-switching demo remains synthetic-only. The role/session requirements below describe the production target, not a claim that every control is implemented; current pilot permissions are documented in [staff access](staff-access.md). A real-data pilot requires organization-scoped, individually authenticated staff, server-side authorization on every action and read, and an audit record of who approved which immutable terms. Use an established identity provider; require MFA for privileged roles. Do not design custom password storage.
 
 | Role | Allowed actions | Restrictions |
 | --- | --- | --- |
