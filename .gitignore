@@ -4,6 +4,7 @@ coverage/
 .env
 .DS_Store
 *.log
+*.tsbuildinfo
 # Local review memo contains private source-document links; not a public asset.
 docs/mcp-prototype-plan.md
 *-export.json
