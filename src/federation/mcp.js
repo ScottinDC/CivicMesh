@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { reservationWindowSchema } from './protocol.js';
 import {matchOffers,proposeRun} from './logistics.js';
 import { loadOAuth } from '../connectors/airtable-oauth.js';
@@ -39,8 +40,21 @@ if (oauth || process.env.CIVICMESH_AIRTABLE_CONFIG) {
     finally { previewRunning = false; }
   }, true);
 }
+const skillFile = new URL('../../skills/civicmesh-first-handoff/SKILL.md', import.meta.url);
+let walkthrough;
+try { walkthrough = readFileSync(skillFile, 'utf8').replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim(); }
+catch (error) { if (error.code !== 'ENOENT') throw error; console.error('Optional first-handoff guide is missing; bundle skills/civicmesh-first-handoff/SKILL.md to enable it.'); }
+if (walkthrough) {
+  server.registerResource('first-handoff', 'civicmesh://first-handoff', {
+    description: 'Practice a first handoff and recover a lost reply with two temporary desks.',
+    mimeType: 'text/markdown'
+  }, async uri => ({ contents: [{ uri: uri.href, mimeType: 'text/markdown', text: walkthrough }] }));
+  server.registerPrompt('first_handoff', {
+    description: 'Coach me through the disposable two-desk practice handoff.'
+  }, async () => ({ messages: [{ role: 'user', content: { type: 'text', text: walkthrough } }] }));
+}
 // Human approval deliberately absent from the MCP interface.
-server.registerResource('federation-guide', 'civicmesh://federation', { mimeType: 'text/plain' }, async uri => ({ contents: [{ uri: uri.href, text: `Node ${config.id}. Each node has independent storage and an Ed25519 key. Sync, prepare, obtain local human approval via the operator CLI, coordinate, obtain supplier approval, coordinate again, then fulfill. Never substitute a new reservation ID after a timeout. Committed stock does not automatically expire. Private keys and operator approvals are not exposed as tools.` }] }));
+server.registerResource('federation-guide', 'civicmesh://federation', { mimeType: 'text/plain' }, async uri => ({ contents: [{ uri: uri.href, text: `Node ${config.id}. ${walkthrough ? 'For guided practice read civicmesh://first-handoff or select the first_handoff prompt. ' : ''}Each node has independent storage and an Ed25519 key. Sync, prepare, obtain local human approval via the operator CLI, coordinate, obtain supplier approval, coordinate again, then fulfill. Never substitute a new reservation ID after a timeout. Committed stock does not automatically expire. Private keys and operator approvals are not exposed as tools.` }] }));
 let closed = false; const close = () => { if (!closed) { closed = true; node.close(); } };
 process.on('SIGINT', () => { close(); process.exit(0); }); process.on('SIGTERM', () => { close(); process.exit(0); });
 await server.connect(new StdioServerTransport());

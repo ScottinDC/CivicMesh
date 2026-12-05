@@ -146,6 +146,8 @@ stateDiagram-v2
 
 Outgoing intents begin as local drafts. A local approval digest binds immutable terms. Requests expire after fifteen minutes; holds last at most five minutes and cannot outlive the request or availability deadline. Re-approval never renews a hold. Owner transactions count held, committed and fulfilled quantities against stock. Rejected, expired and canceled reservations consume none.
 
+The dashboard retains a draft's retry key if preparation fails or the response is lost. After a confirmed draft, another explicit preparation of the same peer, offer and quantity starts a new intent. Review existing intents before making a new request so an uncertain outcome is reconciled using its original reservation ID.
+
 Owner states have persistent versions. Requesters retain signed responses and reject older/conflicting versions. Pending operations are persisted before network I/O. A lost commit reply can leave the owner committed and the requester uncertain. Repeating the same ID returns the existing commitment. Committed stock never automatically re-enters availability.
 
 This prioritizes preventing over-allocation over accepting commitments during a partition. It is not a cross-node atomic database transaction or protection against dishonest owners. See [security boundaries](../SECURITY.md) for database-loss, clock, operator and key-compromise assumptions.

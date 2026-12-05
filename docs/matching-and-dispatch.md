@@ -19,7 +19,7 @@ Canceling before pickup releases the local transport assignment, not inventory. 
 
 ## Interfaces
 
-MCP exposes `match_offers` and `propose_delivery_run`. Run approval, pickup and delivery confirmation are operator actions only, not MCP or peer operations. Existing authenticated local dashboard/admin endpoints expose the same actions. Staff access uses the existing single node operator credential; per-person roles and driver credentials are deferred.
+MCP exposes `match_offers` and `propose_delivery_run`. Run approval, pickup and delivery confirmation are operator actions only, not MCP or peer operations. Existing authenticated local dashboard/admin endpoints expose the same actions. Each node supports individual staff credentials with viewer, coordinator, approver and administrator roles. Driver-specific credentials and production identity/MFA remain deferred.
 
 CLI (JSON timestamps are Unix milliseconds):
 

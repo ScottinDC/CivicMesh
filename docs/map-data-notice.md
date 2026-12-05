@@ -6,9 +6,9 @@
 - License: https://opendatacommons.org/licenses/odbl/1-0/
 - Full license text: https://opendatacommons.org/licenses/odbl/1-0/index.html
 
-The derived database `public/federation/alameda-geography.geojson` is distributed under ODbL 1.0. It contains coordinates selected from OpenStreetMap, source way identifiers, download URLs, original-response SHA-256 hashes, and the retrieval date. It is directly downloadable through **Download map data** beside the dashboard map, including when list view is selected. Keep this notice and the dataset's attribution/license properties with redistributed data and comply with ODbL's applicable share-alike obligations.
+The derived database `public/federation/alameda-geography.geojson` is distributed under ODbL 1.0. It contains coordinates selected from OpenStreetMap, source way identifiers, download URLs, original-response SHA-256 hashes, and the retrieval date. The [derived dataset](../public/federation/alameda-geography.geojson) accompanies the design assets. Keep this notice and the dataset's attribution/license properties with redistributed data and comply with ODbL's applicable share-alike obligations.
 
-`public/federation/alameda-island.svg` is a rendered work made from that database. Its visible credit and embedded metadata identify the source, license, retrieval date and local derived database. Keep the visible credit when sharing or exporting the illustration. The dashboard also displays a linked attribution notice outside the image, readable on small screens. This data license does not grant a new license over unrelated CivicMesh software.
+`public/federation/alameda-island.svg` is a rendered work made from that database. Its visible credit and embedded metadata identify the source, license, retrieval date and local derived database. Keep the visible credit when sharing or exporting the illustration. This data license does not grant a new license over unrelated CivicMesh software.
 
 Original CivicMesh styling, decorative building/tree symbols and synthetic hub placements are not claims about real organizations, structures or trees. OpenStreetMap contributors do not endorse CivicMesh. The map is not a survey, navigational chart, completeness guarantee or live service directory.
 

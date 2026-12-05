@@ -25,12 +25,6 @@ export const dashboardCommand = z.discriminatedUnion('action', [
 
 const assets = new Map([
   ['/staff.js',['staff.js','text/javascript; charset=utf-8']],
-  ['/map-positions.css', ['map-positions.css', 'text/css; charset=utf-8']],
-  ['/alameda-geography.geojson', ['alameda-geography.geojson', 'application/geo+json; charset=utf-8']],
-  ['/neighborhood.js', ['neighborhood.js', 'text/javascript; charset=utf-8']],
-  ['/neighborhood-model.js', ['neighborhood-model.js', 'text/javascript; charset=utf-8']],
-  ['/neighborhood.css', ['neighborhood.css', 'text/css; charset=utf-8']],
-  ['/alameda-island.svg', ['alameda-island.svg', 'image/svg+xml']],
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/airtable.js', ['airtable.js', 'text/javascript; charset=utf-8']],
   ['/dashboard.js', ['dashboard.js', 'text/javascript; charset=utf-8']],

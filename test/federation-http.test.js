@@ -82,6 +82,15 @@ test('federation HTTP: isolated supplier process crashes, requester stays usable
     const mcp = new StdioClientTransport({ command: process.execPath, args: [resolve('src/federation/mcp.js')], env: { ...process.env, CIVICMESH_NODE_CONFIG: join(root, 'harbor', 'node.json') }, stderr: 'pipe' });
     try {
       await client.connect(mcp); const tools = await client.listTools();
+      const guideUri = 'civicmesh://first-handoff';
+      assert.ok((await client.listResources()).resources.some(resource => resource.uri === guideUri));
+      assert.ok((await client.listPrompts()).prompts.some(prompt => prompt.name === 'first_handoff'));
+      const guide = await client.readResource({uri:guideUri});
+      const prompt = await client.getPrompt({name:'first_handoff'});
+      const skill = readFileSync(resolve('skills/civicmesh-first-handoff/SKILL.md'), 'utf8');
+      assert.ok(guide.contents[0].text.startsWith('# Practice'));
+      assert.ok(skill.trimEnd().endsWith(guide.contents[0].text));
+      assert.equal(prompt.messages[0].content.text, guide.contents[0].text);
       assert.ok(tools.tools.some(t => t.name === 'coordinate_reservation'));
       assert.ok(!tools.tools.some(t => /approve|admin|key|staff/.test(t.name)));
       const result = await client.callTool({ name: 'node_state', arguments: {} }); assert.equal(result.structuredContent.result.node, 'harbor');

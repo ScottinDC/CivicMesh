@@ -1,6 +1,9 @@
 node_modules/
 data/
 coverage/
+output/
+Historical Archive/
+Isometric Designs/
 .env
 .DS_Store
 *.log

@@ -12,7 +12,7 @@ npm run federation -- harbor staff-bootstrap "Your name"
 
 This prints a single individual access credential and account ID. Save them in your password manager, then paste the credential into that node's dashboard unlock form. The credential identifies the account; there is no separate password or username prompt. Bootstrap refuses to run again. It never initializes a missing database; follow [node recovery](node-recovery.md) first if state is missing.
 
-Existing nodes must perform this one-time step. The old `node.json` `adminToken` is no longer accepted by either HTTP administration route. Existing reservations, approvals, signing keys, and peer configuration are preserved.
+Existing nodes must perform this one-time step. New node configurations omit the retired `adminToken`. Older `node.json` files containing it still load, but the token is ignored and cannot authenticate to either HTTP administration route. Existing reservations, approvals, signing keys, and peer configuration are preserved.
 
 Administrators can create accounts, assign roles, disable accounts, and replace credentials in the dashboard's **Staff accounts** section. New credentials appear only in the issuance response. Deliver them privately to the named staff member; never put them in chat, source control, shared documents, or logs. Lock/reload clears browser credentials. Pending staff-management responses are discarded if the desk locks or the account changes, including while the follow-up account list is loading. Locking does not revoke a credential already issued on the server; if you lock before saving it, an administrator must replace it to obtain a new value. Administrators should create a second named administrator before disabling or demoting themselves.
 

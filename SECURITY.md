@@ -30,7 +30,7 @@ Before a live pilot: implement authenticated memberships, server-side human auth
 
 Tests cover organization scoping, approval binding, source-field allowlists, HTTP origin checks and capacity races. They do not establish regulatory compliance or resistance to a malicious local operator.
 
-If publishing this repository, configure a private security-reporting channel before inviting external users. Do not include actual case records or credentials in issue reports.
+To report a suspected vulnerability privately, use the contact route on [the maintainer's GitHub profile](https://github.com/ScottinDC). If no private route is available, open a GitHub issue requesting a private channel without vulnerability details. Do not include actual case records or credentials in issue reports. A dedicated private vulnerability-reporting channel should be configured before operational use.
 
 ## Independent-node browser access
 

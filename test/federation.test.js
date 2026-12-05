@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, readFileSync, statSync } from 'node:fs';
+import { mkdtempSync, rmSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sign } from 'node:crypto';
@@ -47,6 +47,14 @@ test('federation: six separate databases and keys, only owned private/source rec
   assert.equal(n.garden.store.get('private', 'notes').owner, 'garden');
   if (process.platform !== 'win32') assert.equal(statSync(join(n.dir, 'garden', 'private.pem')).mode & 0o777, 0o600);
   assert.throws(() => initialize(n.dir), /already exist/);
+});
+test('new node configurations omit the retired token and old configurations still load', t => {
+  const n = network(t), path = join(n.dir, 'harbor', 'node.json');
+  const raw = JSON.parse(readFileSync(path, 'utf8'));
+  assert.equal(Object.hasOwn(raw, 'adminToken'), false);
+  raw.adminToken = 'a'.repeat(64);
+  writeFileSync(path, JSON.stringify(raw));
+  assert.equal(Object.hasOwn(loadConfig(path), 'adminToken'), false);
 });
 test('federation: signed availability omits private/expired records and private provider fields', async t => {
   const n = network(t); const s = await n.harbor.sync('garden');

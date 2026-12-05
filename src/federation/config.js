@@ -1,4 +1,4 @@
-import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { generateKeyPairSync } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve, join, dirname } from 'node:path';
 import { z } from 'zod';
@@ -21,7 +21,7 @@ export function initialize(root = federationRoot(), basePort = 8800) {
   for (const identity of identities) {
     const dir = join(root, identity.id); mkdirSync(dir, { mode: 0o700 });
     writeFileSync(join(dir, 'private.pem'), identity.privateKey, { mode: 0o600, flag: 'wx' });
-    const config = { id: identity.id, port: identity.port, publicKey: identity.publicKey, adminToken: randomBytes(32).toString('hex'),
+    const config = { id: identity.id, port: identity.port, publicKey: identity.publicKey,
       peers: Object.fromEntries(identities.filter(i => i.id !== identity.id).map(i => [i.id, { publicKey: i.publicKey, url: i.url }])) };
     writeFileSync(join(dir, 'node.json'), `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
     const node = new FederationNode(loadConfig(join(dir, 'node.json')), { initialize: true }); node.close();
@@ -31,7 +31,9 @@ export function initialize(root = federationRoot(), basePort = 8800) {
 export function configPath(id) { nodeId.parse(id); return join(federationRoot(), id, 'node.json'); }
 export function loadConfig(path) {
   const raw = JSON.parse(readFileSync(path, 'utf8'));
-  const config = z.object({ id: nodeId, port: z.number().int().min(1).max(65535), publicKey: z.string().max(2048),
-    adminToken: z.string().regex(/^[a-f0-9]{64}$/), peers: z.record(nodeId, z.object({ publicKey: z.string().max(2048), url: z.string().url() }).strict()) }).strict().parse(raw);
+  // Older node.json files may still contain the retired shared token. Ignore it
+  // when loading so restore/export cannot carry it into a new configuration.
+  const { adminToken: _retiredToken, ...config } = z.object({ id: nodeId, port: z.number().int().min(1).max(65535), publicKey: z.string().max(2048),
+    adminToken: z.string().regex(/^[a-f0-9]{64}$/).optional(), peers: z.record(nodeId, z.object({ publicKey: z.string().max(2048), url: z.string().url() }).strict()) }).strict().parse(raw);
   return { ...config, privateKey: readFileSync(join(dirname(path), 'private.pem'), 'utf8'), database: join(dirname(path), 'node.sqlite') };
 }

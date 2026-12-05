@@ -1,14 +1,6 @@
-# Alameda neighborhood map prototype
+# Alameda map design reference
 
-The independent organization desk now includes an original ink-and-muted-color isometric island illustration with six synthetic hub controls, selectable offer cards, and an **Accessible list** view. Its shoreline and selected street layout now come from OpenStreetMap coordinates, rendered in a tilted illustrated projection. It is not a survey, navigation tool or directory of real services. Building icons and hub positions remain fictional. Bay Farm is outside this first island composition. East Bay Mutual Aid remains an Oakland node and appears in a labeled inset; its existing zone is not changed.
-
-## Try it
-
-Use the existing independent-node setup in the README: `npm ci --ignore-scripts`, then `npm run federation:init` only if node directories do not already exist. Start the desired organization with `npm run node -- harbor` and open `http://127.0.0.1:8800`. Unlock with that node's operator token. Never reset node identities to refresh the map.
-
-Under **Discover offers**, select a numbered hub. Its card shows the signed availability already cached by this node. Select **Refresh [organization]** to request a new snapshot from that trusted peer; that peer must be running to respond. No map-driven background polling or automatic discovery starts. Initial cards correctly show “Not refreshed” until a snapshot is obtained. The local organization card identifies your own node; local capacity remains under Incoming approvals.
-
-Select an offer quantity and **Prepare draft**. This is the same existing draft/approval workflow: it does not reserve inventory or bypass either organization's approval. The map and list share the exact same card DOM and commands; switching views does not duplicate requests. **Accessible list** displays all six hub cards without requiring interpretation of the illustration.
+[View the illustration](../public/federation/alameda-island.svg) · [Source data and attribution](map-data-notice.md). The organization desk now uses a list of configured peers. The following notes document the earlier interactive prototype.
 
 ## Independence and freshness
 

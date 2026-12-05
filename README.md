@@ -1,5 +1,7 @@
 # CivicMesh · independent-node alpha
 
+**Open-source status:** The original software is [MIT licensed](LICENSE). Read [source and map notices](NOTICE.md) for assets with separate or unverified rights. See [contributing guidelines](CONTRIBUTING.md), the [Code of Conduct](CODE_OF_CONDUCT.md), and [security reporting guidance](SECURITY.md).
+
 CivicMesh helps organizations coordinate community resources through their own nodes. Each organization has a separate SQLite journal, signing key, staff accounts, dashboard and MCP entry point. People approve commitments; trusted peers exchange signed availability and reservation messages. No central runtime server is required.
 
 This is a local synthetic pilot, not a production service. The six example organizations demonstrate resources including meals, goods, transport and storage; the framework is intended for community needs broadly. Building illustrations do not define which services a hub offers.
@@ -55,7 +57,7 @@ Open **http://127.0.0.1:8801** with Garden's credential. Start only the nodes yo
 
 A draft reserves nothing. After a timeout, reconcile or retry the **same reservation ID**. Lock desk clears the browser session but cannot cancel an already accepted operation. Staff roles, account switching and credential recovery are explained in [staff access](docs/staff-access.md).
 
-The [Alameda map and accessible list](docs/alameda-map.md) show the same six synthetic hubs and cached offers. [Matching and dispatch](docs/matching-and-dispatch.md) adds staff-reviewed delivery runs; it is not a route optimizer.
+Discover offers lists configured peers and their cached offers. The [Alameda illustration](docs/alameda-map.md) is retained as a design reference. [Matching and dispatch](docs/matching-and-dispatch.md) adds staff-reviewed delivery runs; it is not a route optimizer.
 
 ## 4. Connect this organization's MCP entry point
 
@@ -81,6 +83,14 @@ Try: “Read this node's state, refresh Garden's signed availability, and propos
 
 Tools include `node_state`, `sync_peer_availability`, `match_offers`, `prepare_reservation`, `coordinate_reservation`, `reconcile_reservation`, `cancel_reservation`, `fulfill_reservation`, `propose_delivery_run`, and `flush_mock_outcomes`. Read `civicmesh://federation` for workflow guidance. No MCP tool approves reservations or manages staff. MCP is a trusted local integration and does not inherit a dashboard staff session; do not give a general-purpose AI agent staff secrets or unrestricted node filesystem access. See [MCP boundaries](docs/federation.md#mcp-connection).
 
+### Guided first handoff
+
+Select the MCP prompt `first_handoff`, or ask your host to read `civicmesh://first-handoff` and coach you through it. For hosts with Agent Skills support, install the [civicmesh-first-handoff skill folder](skills/civicmesh-first-handoff/) using the host’s skill installer. All three entry points share one walkthrough. The learner practices in two temporary dashboards opened from the URLs printed by `node scripts/coordinator-drill.js`. See the [facilitator guide](docs/coordinator-drill.md) for observation and scoring.
+
+## Emergency communications
+
+The proposed [emergency radio procedure](docs/emergency-radio.md) covers outage bulletins and reconciliation when service returns.
+
 ## Verification and security status
 
 ```sh
@@ -103,4 +113,4 @@ Still outstanding before operational use: production identity/MFA and protected 
 
 The earlier shared-database demo, its MCP configuration, reset and export instructions live in the [legacy demo guide](docs/legacy-demo.md). Existing legacy commands remain available; they are not the independent-node setup path.
 
-Local node data and credentials must stay out of Git. Choose a license before public release; the prototype does not currently grant an open-source license. Independent organizations would operate their own hosts; six directories on one computer do not isolate them from that computer's OS administrator.
+Local node data and credentials must stay out of Git. Independent organizations would operate their own hosts; six directories on one computer do not isolate them from that computer's OS administrator. The project name has not undergone formal trademark clearance, and the imported SVG artwork still needs a provenance review before broad reuse.

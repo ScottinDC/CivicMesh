@@ -6,7 +6,7 @@ import {requestActions,offerUsable} from '../public/federation/dashboard-view.js
 const source=readFileSync(new URL('../public/federation/dashboard.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
 const deferred=()=>{let resolve;const promise=new Promise(r=>resolve=r);return {promise,resolve};};
 const response=(result,status=200)=>({ok:status===200,status,json:async()=>status===200?{result}:{error:'Old request denied'}});
-const stateFor=(name='Coordinator',permissions=['state','sync','prepare','match-offers'])=>({node:'harbor',organization:{name:'Harbor'},staff:{id:name,name,role:name},permissions,now:Date.now(),peerNames:{garden:'Garden'},availability:[],deliveryRuns:[],intents:[],reservations:[],ownOffers:[],connections:[],outbox:[],messages:[],writebacks:[]});
+const stateFor=(name='Coordinator',permissions=['state','sync','prepare','match-offers'])=>({node:'harbor',organization:{name:'Harbor'},staff:{id:name,name,role:name},permissions,now:Date.now(),peers:['garden'],peerNames:{garden:'Garden'},availability:[],deliveryRuns:[],intents:[],reservations:[],ownOffers:[],connections:[],outbox:[],messages:[],writebacks:[]});
 function setup(fetcher,{airtable=async()=>{},staff=async()=>{}}={}){
  let document;
  class Element{
@@ -22,7 +22,8 @@ function setup(fetcher,{airtable=async()=>{},staff=async()=>{}}={}){
   return nodes.filter(n=>selector==='button'?n.tagName==='BUTTON':selector==='[data-permission]'?n.dataset.permission!==undefined:selector==='[data-record-id]'?n.dataset.recordId!==undefined:n.dataset.deadline!==undefined);
  }};
  const calls=[];
- const context=vm.createContext({document,crypto:{randomUUID:()=> 'synthetic-key'},Date,console,setInterval:()=>0,requestActions,offerUsable,createNeighborhood:()=>({clear(){},update(){},tick(){}}),renderAirtable:airtable,renderStaff:staff,fetch:async(url,options)=>{const command=JSON.parse(options.body);calls.push({command,credential:options.headers.Authorization});return fetcher(command,options);}});
+ let keyNumber=0;
+ const context=vm.createContext({document,crypto:{randomUUID:()=> `synthetic-key-${++keyNumber}`},Date,console,setInterval:()=>0,requestActions,offerUsable,createNeighborhood:()=>({clear(){},update(){},tick(){}}),renderAirtable:airtable,renderStaff:staff,fetch:async(url,options)=>{const command=JSON.parse(options.body);calls.push({command,credential:options.headers.Authorization});return fetcher(command,options);}});
  vm.runInContext(source+'\nthis.audit={run,lock,api,refresh,renderRuns,read:()=>({busy,generation,token,state})};',context);
  const login=async credential=>{get('token').value=credential;await get('unlock').onsubmit({preventDefault(){}});};
  return {get,all,document,calls,login,...context.audit};
@@ -69,4 +70,14 @@ test('received cards keep historical hold timing collapsed and receive action fo
  const nodes=app.all(card);assert.ok(nodes.some(n=>n.textContent==='Received'));
  const details=nodes.find(n=>n.tagName==='DETAILS');assert.ok(details);assert.ok(!details.open);assert.match(details.textContent,/Previous hold deadline/);
  assert.ok(!card.children.some(n=>n.tagName==='P'&&n.textContent.startsWith('Hold deadline:')));
+});
+test('a completed draft allows another same-quantity attempt while a failed response keeps its retry key',async()=>{
+ const s=stateFor();s.availability=[{owner:'garden',trusted:true,validUntil:Date.now()+60000,issuedAt:Date.now(),offers:[{id:'offer-garden',category:'pantry_boxes',unit:'box',zone:'Alameda',remaining:10,availableFrom:Date.now(),availableUntil:Date.now()+60000}]}];
+ let attempts=0;
+ const app=setup(async c=>c.action==='state'?response(s):c.action==='prepare'?(++attempts===1?response(null,500):response({id:`intent-${attempts}`})):response({}));
+ await app.login('credential');
+ const submit=async()=>{const form=app.all(app.get('peers')).find(e=>e.tagName==='FORM');await form.onsubmit({preventDefault(){}});};
+ await submit();await submit();await submit();
+ const keys=app.calls.filter(c=>c.command.action==='prepare').map(c=>c.command.key);
+ assert.equal(keys.length,3);assert.equal(keys[0],keys[1]);assert.notEqual(keys[1],keys[2]);
 });
