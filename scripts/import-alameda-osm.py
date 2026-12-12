@@ -46,5 +46,5 @@ for w in sorted(ways.values(),key=lambda w:w['id']):
     if kind!='street' and not closed: continue
     features.append({'type':'Feature','properties':{'kind':kind,'osmWayId':w['id'],'name':tags.get('name',''),'class':tags.get('highway','')},'geometry':{'type':'LineString' if kind=='street' else 'Polygon','coordinates':coords if kind=='street' else [coords]}})
 collection={'type':'FeatureCollection','attribution':'© OpenStreetMap contributors','license':'https://opendatacommons.org/licenses/odbl/1-0/','retrievedOn':args.retrieved_on.isoformat(),'sources':sources,'description':'Alameda Island coastline and selected street, water and park ways. OSM coordinates retained; streets visually clipped to island. Not a routing dataset.','features':features}
-out=Path('public/federation/alameda-geography.geojson');out.write_text(json.dumps(collection,separators=(',',':'))+'\n')
+out=Path('design/alameda-map/alameda-geography.geojson');out.write_text(json.dumps(collection,separators=(',',':'))+'\n')
 print(json.dumps({'closedCoastlineWays':len(ids),'coastlineVertices':len(ring),'features':len(features),'bytes':out.stat().st_size}))

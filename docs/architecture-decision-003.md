@@ -14,6 +14,6 @@ The local-development vault uses AES-GCM and an owner-only key file to avoid int
 
 Disconnect invalidates local authorization generations and discards late results. Airtable provider revocation remains a separate user action because there is no dedicated OAuth revocation endpoint. Live OAuth registration/consent verification is separate from the successfully completed PAT tests.
 
-Blockchain, broader peer discovery, operational imports, automated publication, live writes and additional providers remain deferred. Setup, security boundaries and verification are in [the OAuth guide](airtable-oauth.md).
+At this decision's date, blockchain, broader peer discovery, operational imports, automated publication, live writes and additional providers were deferred. A later [provider-neutral file-export path](file-export.md) adds reviewed local import without changing this OAuth preview or providing automated provider synchronization. Setup, security boundaries and verification are in [the OAuth guide](airtable-oauth.md).
 
 The [November 16, 2026 scoped security review](verification.md#airtable-oauth-vault-and-keychain-security-scan--november-16-2026) found no reportable vulnerabilities at `3a72d52`. Individual node-local staff roles are implemented. This review does not verify live OAuth interoperability, the installed Keychain helper or production deployment, and does not change this architectural decision.

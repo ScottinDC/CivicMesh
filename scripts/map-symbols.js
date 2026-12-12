@@ -6,7 +6,7 @@ export const symbolNames=catalog.map(f=>f.name);
 export const hubArtwork={wheels:'community-center',harbor:'house-gable',garden:'meeting-space',bridge:'library',kitchen:'town-hall',east:'recreation-center'};
 // Checked-in art only; no runtime uploads or external asset references.
 export function symbolDefinitions(){return symbolNames.map(name=>{
- const source=readFileSync(new URL(`../public/federation/symbols/${catalog.find(f=>f.name===name).file}`,import.meta.url),'utf8');
+  const source=readFileSync(new URL(`../design/alameda-map/symbols/${catalog.find(f=>f.name===name).file}`,import.meta.url),'utf8');
  if(/<!|<\?|\bon\w+\s*=|(?:href|src)\s*=|url\s*\(|<\/?(?!svg\b|g\b|path\b|circle\b)[a-z]/i.test(source))throw new Error(`Unsupported SVG content: ${name}`);
  const view=source.match(/viewBox="([^"]+)"/)?.[1];
  if(!view||view.split(/\s+/).length!==4||!view.split(/\s+/).every(v=>Number.isFinite(Number(v))))throw new Error(`Invalid viewBox: ${name}`);

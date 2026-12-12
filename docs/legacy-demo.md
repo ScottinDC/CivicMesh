@@ -93,7 +93,7 @@ This runs syntax checks and tests sequentially, including an actual SDK client/s
 
 `.github/workflows/ci.yml` runs the same checks on pushes and pull requests, without credentials. Dependencies are pinned in `package-lock.json`. No frontend bundler is required; static assets are served directly. The test suite does not claim to test a particular commercial AI host, model behavior or real Slack/Airtable services.
 
-The repository is maintained privately on GitHub. Choose a license before any public release; no open-source license is granted by this prototype yet. Local runtime data, environment files and the earlier private-source reconciliation memo are ignored by Git. Keep actual provider credentials and source documents out of Git history.
+The original software is MIT licensed; [NOTICE](../NOTICE.md) identifies map data and artwork with separate rights. This shared-database mode is retained as a synthetic teaching example. Local runtime data and environment files are ignored by Git. Keep provider credentials and source documents out of Git history.
 
 ## Reset and export
 

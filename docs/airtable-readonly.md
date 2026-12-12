@@ -1,6 +1,6 @@
 # Read-only Airtable MCP preview
 
-This opt-in integration reads a dedicated test base. It does not import offers, share records with peers, approve reservations, or change any database. This page describes the legacy PAT path through a local CLI and node MCP entry point. For ordinary onboarding, use the new [dashboard OAuth flow](airtable-oauth.md), which requires no Keychain helper or manual PAT. No account connection is required for tests. Do not use personal/client records or treat previews as reservable stock.
+This opt-in integration reads a dedicated test base. It does not import offers, share records with peers, approve reservations, or change any database. This page describes the legacy PAT path through a local CLI and node MCP entry point. The first operational pilot path is the [provider-neutral file export](file-export.md); if staff want an Airtable read-only preview, use the [dashboard OAuth flow](airtable-oauth.md). The PAT path is retained for existing test installations and developer verification, not as the recommended new setup. No account connection is required for tests. Do not use personal/client records or treat previews as reservable stock.
 
 ## Requirements and credential setup
 

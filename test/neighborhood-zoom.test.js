@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createNeighborhood} from '../public/federation/neighborhood.js';
+import {createNeighborhood} from '../design/alameda-map/neighborhood.js';
 
 // Minimal DOM adapter exercises event behavior without a runtime dependency.
 class Element {

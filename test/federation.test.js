@@ -4,8 +4,9 @@ import { mkdtempSync, rmSync, readFileSync, statSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { sign } from 'node:crypto';
-import { initialize, loadConfig } from '../src/federation/config.js';
+import { initialize, initializeOne, loadConfig } from '../src/federation/config.js';
 import { FederationNode } from '../src/federation/node.js';
+import { dashboardState } from '../src/federation/dashboard.js';
 import { signed, verified, HOLD_MS, TTL, canonical } from '../src/federation/protocol.js';
 
 function network(t) {
@@ -55,6 +56,46 @@ test('new node configurations omit the retired token and old configurations stil
   raw.adminToken = 'a'.repeat(64);
   writeFileSync(path, JSON.stringify(raw));
   assert.equal(Object.hasOwn(loadConfig(path), 'adminToken'), false);
+});
+test('organizations initialize their own unseeded nodes and coordinate using pinned peer keys', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'civicmesh-own-node-'));
+  const nodes = new Map();
+  t.after(() => { for (const node of nodes.values()) node.close(); rmSync(dir, { recursive: true, force: true }); });
+  const north = initializeOne(dir, 'north-aid', 'North Aid', 18820);
+  const south = initializeOne(dir, 'south-aid', 'South Aid', 18821);
+  assert.throws(() => initializeOne(dir, 'north-aid', 'North Aid', 18820), /already exists/);
+  for (const [self, other] of [[north, south], [south, north]]) {
+    const config = JSON.parse(readFileSync(self.config, 'utf8'));
+    config.peers[other.id] = { name: other.name, publicKey: other.publicKey, url: `http://127.0.0.1:${other.port}/peer` };
+    writeFileSync(self.config, JSON.stringify(config));
+    const node = new FederationNode(loadConfig(self.config), { transport: async (peer, request) => nodes.get(peer).receive(request) });
+    assert.equal(node.store.all('offers').length, 0);
+    assert.equal(dashboardState(node).organization.name, self.name);
+    assert.equal(dashboardState(node).peerNames[other.id], other.name);
+    nodes.set(self.id, node);
+  }
+  const supplier = nodes.get(south.id), requester = nodes.get(north.id), now = Date.now();
+  supplier.publishOffer({ id: 'pantry-batch', category: 'pantry_boxes', unit: 'box', quantity: 5, zone: 'Alameda', availableFrom: now, availableUntil: now + 3600000 });
+  await requester.sync(south.id);
+  const intent = requester.prepare(south.id, 'pantry-batch', 2, 'first-batch');
+  requester.approveIntent(intent.id);
+  assert.equal((await requester.act(intent.id)).status, 'proposed');
+  supplier.approveReservation(intent.id);
+  assert.equal((await requester.act(intent.id)).status, 'committed');
+});
+test('desk state omits audit payloads and bounds completed history without hiding active work', t => {
+  const n = network(t), node = n.harbor;
+  for (let i = 0; i < 60; i++) node.store.put('intents', { id: `finished-${i}`, status: 'fulfilled' });
+  node.store.put('intents', { id: 'active-older', status: 'uncertain' });
+  for (let i = 0; i < 100; i++) node.audit('history_size_check', String(i));
+  const full = node.state(), desk = dashboardState(node);
+  assert.equal(full.intents.length, 61);
+  assert.equal(full.audit.length, 100);
+  assert.equal(desk.intents.length, 51);
+  assert.equal(desk.historyHidden.intents, 10);
+  assert.ok(desk.intents.some(record => record.id === 'active-older'));
+  assert.equal(Object.hasOwn(desk, 'audit'), false);
+  assert.ok(Buffer.byteLength(JSON.stringify(desk)) < Buffer.byteLength(JSON.stringify(full)));
 });
 test('federation: signed availability omits private/expired records and private provider fields', async t => {
   const n = network(t); const s = await n.harbor.sync('garden');

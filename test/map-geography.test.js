@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {buildMap} from '../scripts/build-alameda-map.js';
 import {contains,makeProjection,hubLocations} from '../scripts/map-geometry.js';
-const base=new URL('../public/federation/',import.meta.url);
+const base=new URL('../design/alameda-map/',import.meta.url);
 const data=JSON.parse(readFileSync(new URL('alameda-geography.geojson',base)));
 const ring=data.features.find(f=>f.properties.kind==='shoreline').geometry.coordinates[0];
 
@@ -35,7 +35,7 @@ test('downloadable derived database carries provenance and excludes unrelated so
  assert.equal(data.attribution,'© OpenStreetMap contributors');assert.equal(data.license,'https://opendatacommons.org/licenses/odbl/1-0/');assert.equal(data.retrievedOn,'2026-11-13');assert.equal(data.sources.length,7);
  for(const source of data.sources){assert.match(source.url,/^https:\/\/api\.openstreetmap\.org\/api\/0\.6\/map\?bbox=/);assert.match(source.sha256,/^[a-f0-9]{64}$/);}
  for(const f of data.features)for(const key of Object.keys(f.properties))assert.ok(['kind','name','class','osmWayId','osmWayIds'].includes(key));
- const view=readFileSync(new URL('neighborhood.js',base),'utf8');assert.ok(view.includes('https://www.openstreetmap.org/copyright'));assert.ok(view.includes('/alameda-geography.geojson'));assert.ok(view.includes('root.replaceChildren(intro,note,map,attribution,guidance,cards)'));
+ const view=readFileSync(new URL('neighborhood.js',base),'utf8');assert.ok(view.includes('https://www.openstreetmap.org/copyright'));assert.ok(view.includes('./alameda-geography.geojson'));assert.ok(view.includes('root.replaceChildren(intro,note,map,attribution,guidance,cards)'));
 });
 
 test('synthetic anchor placement keeps 44px mobile hit targets separate on a 250px map',()=>{

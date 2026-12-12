@@ -1,4 +1,6 @@
-# Connect Airtable on an independent node
+# Optional Airtable preview on an independent node
+
+The first operational pilot connector is the [provider-neutral file export](file-export.md). This OAuth path remains an optional **read-only preview** for organizations already using Airtable; preview rows are never published as offers. The older PAT/Keychain path is retained for existing test installations.
 
 The organization desk now supports **Connect Airtable → consent in Airtable → choose inventory base/table/fields → preview → disconnect**. Each organization's node receives its own callback and keeps its own credentials. No CivicMesh central server, shared token broker, blockchain, or discovery registry is required. Airtable remains the centralized provider of its own service.
 

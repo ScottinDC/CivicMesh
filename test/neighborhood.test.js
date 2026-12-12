@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {hubs,hubAvailability} from '../public/federation/neighborhood-model.js';
+import {hubs,hubAvailability} from '../design/alameda-map/neighborhood-model.js';
 import {organizations} from '../src/fixtures.js';
 import {initialize,loadConfig} from '../src/federation/config.js';
 import {FederationNode} from '../src/federation/node.js';
@@ -37,5 +37,5 @@ test('map projection preserves signed peer ownership and expires safely when the
  }finally{for(const n of Object.values(nodes))n.close();rmSync(root,{recursive:true,force:true});}
 });
 test('illustration is self-contained and labels fictional locations with source attribution',()=>{
- const svg=readFileSync(new URL('../public/federation/alameda-island.svg',import.meta.url),'utf8');assert.match(svg,/Not for navigation/);assert.match(svg,/Map data © OpenStreetMap contributors/);assert.match(svg,/ODbL 1.0/);assert.match(svg,/Oakland partner/);assert.doesNotMatch(svg,/<script|<foreignObject|\bon\w+=|(?:href|src)="https?:/i);
+ const svg=readFileSync(new URL('../design/alameda-map/alameda-island.svg',import.meta.url),'utf8');assert.match(svg,/Not for navigation/);assert.match(svg,/Map data © OpenStreetMap contributors/);assert.match(svg,/ODbL 1.0/);assert.match(svg,/Oakland partner/);assert.doesNotMatch(svg,/<script|<foreignObject|\bon\w+=|(?:href|src)="https?:/i);
 });

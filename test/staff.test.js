@@ -25,5 +25,13 @@ test('HTTP enforces every role boundary on dashboard and CLI routes, ignoring su
  assert.equal((await post('a'.repeat(64),{action:'state'})).status,403);
  for(const role of ['viewer','coordinator','approver']){const staff=action({action:'staff-create',name:`Test ${role}`,role});for(const path of ['/dashboard/api','/admin']){assert.equal((await post(staff.credential,{action:'state'},path)).status,200);for(const denied of permissions.administrator.filter(a=>!permissions[role].includes(a))){assert.equal((await post(staff.credential,{action:denied,id:admin.account.id,actor:admin.account},path)).status,403,`${role} ${denied} ${path}`);}}}
  const list=(await post(admin.credential,{action:'staff-list'})).body;assert.doesNotMatch(JSON.stringify(list),/credentialHash|cmstaff\./);assert.equal((await post(admin.credential,{action:'staff-list',actor:'forged'})).status,400);
+ const now=Date.now(),exportData={format:'civicmesh-offers/1',owner:'harbor',source:{system:'local-export',revision:1,observedAt:now},offers:[{sourceId:'batch-1',category:'pantry_boxes',unit:'box',quantity:3,zone:'Alameda',availableFrom:now,availableUntil:now+3600000,visibility:'network'}]};
+ const preview=await post(admin.credential,{action:'import-preview',export:exportData},'/admin');assert.equal(preview.status,200);assert.equal(node.store.all('offers').length,0);
+ assert.equal((await post(admin.credential,{action:'import-apply',export:exportData,fingerprint:'0'.repeat(64)},'/admin')).status,400);
+ assert.equal((await post(admin.credential,{action:'import-apply',export:exportData,fingerprint:preview.body.result.fingerprint},'/admin')).status,200);
+ assert.equal(node.store.all('offers').length,1);
+ const readOnly=action({action:'staff-create',name:'Read Only',role:'viewer'});
+ assert.equal(Object.hasOwn((await post(readOnly.credential,{action:'state'},'/admin')).body.result,'audit'),false);
+ assert.equal(Object.hasOwn((await post(admin.credential,{action:'state'},'/admin')).body.result,'audit'),true);
  const viewer=action({action:'staff-create',name:'Disabled viewer',role:'viewer'});action({action:'staff-update',id:viewer.account.id,role:'viewer',active:false});assert.equal((await post(viewer.credential,{action:'state'})).status,403);
 });

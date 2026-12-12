@@ -21,6 +21,20 @@ npm run federation:init
 
 This creates `data/federation/{organization}/node.sqlite`, `private.pem` and `node.json` for six fictional organizations. It prints paths and ports, never secrets. Generated identities are ignored by Git. Reinitialization refuses existing directories. Restart a failed node with its existing files; never replace its key or erase its database as an outage workaround.
 
+## Organization-owned node setup
+
+For a separate local node without the six demo records, initialize one identity at a time:
+
+```sh
+npm run federation -- init-one north-aid "North Aid" 8810
+npm run federation -- north-aid staff-bootstrap "North administrator"
+npm start -- north-aid
+```
+
+The first command prints the public key and configuration path; the private key remains in `private.pem` and must never be shared. It refuses an existing node directory. Each organization runs this setup for itself. The node starts with no offers and no trusted peers. To trust another organization, exchange public keys and endpoint addresses through an independently verified channel, then add a peer entry to each organization's own `node.json` and restart the node. A peer entry has the form `"peer-id": { "name": "Peer name", "publicKey": "PEM PUBLIC KEY", "url": "http://127.0.0.1:8811/peer" }`. The two nodes must pin each other's actual keys. Local HTTP endpoints are for loopback testing; remote use requires a separately reviewed HTTPS deployment. This setup does not create a public DHT or central registry.
+
+The current offer and matching vocabulary still accepts only Alameda/Oakland zones. Single-node setup removes the fixed organization list, but it does not make the resource taxonomy or remote hosting production-ready. See the [provider-neutral file-export connector](file-export.md) for a reviewed way to publish capacity from an organization's existing software.
+
 | Node | Default loopback port |
 | --- | --- |
 | harbor | 8800 |
@@ -154,6 +168,8 @@ Owner states have persistent versions. Requesters retain signed responses and re
 This prioritizes preventing over-allocation over accepting commitments during a partition. It is not a cross-node atomic database transaction or protection against dishonest owners. See [security boundaries](../SECURITY.md) for database-loss, clock, operator and key-compromise assumptions.
 
 ## Application extension points
+
+The [file-export connector](file-export.md) is the preferred first pilot path for software that can produce a small JSON export of an explicitly approved CivicMesh allocation. It supports preview, exact administrator approval, monotonic source revisions, withdrawal and quarantine of changed committed stock. It has no provider credentials or automatic provider writeback.
 
 The shared vocabulary supports pantry boxes, prepared meals, produce, transport, storage, dining seats and meal batches. `resourceUnits` in `src/federation/protocol.js` defines categories/units. An operator can publish a strict JSON offer:
 

@@ -59,6 +59,8 @@ A draft reserves nothing. The supplier rechecks its offer before committing an a
 
 Discover offers lists configured peers and their cached offers. The [Alameda illustration](docs/alameda-map.md) is retained as a design reference. [Matching and dispatch](docs/matching-and-dispatch.md) adds staff-reviewed delivery runs; it is not a route optimizer.
 
+For an organization-owned node without the six demo fixtures, use [single-node initialization and pinned peer setup](docs/federation.md#organization-owned-node-setup). For a provider-neutral first integration, an administrator can [review and apply a file export](docs/file-export.md) from existing software. This requires an explicit allocation to CivicMesh; it does not synchronize a provider account automatically.
+
 ## 4. Connect this organization's MCP entry point
 
 The local MCP host launches a **stdio** process for the same node database. This is not an HTTP MCP endpoint. Use your host's configuration format; this is the common `mcpServers` shape:
@@ -101,16 +103,17 @@ Syntax checks and tests run sequentially, including real HTTP and MCP integratio
 
 Individual staff roles, missing-database refusal, quarantined backup/restore and dashboard session isolation are implemented and tested. The [latest dashboard security scan](docs/verification.md#dashboard-locking-and-account-switch-security-scan--november-16-2026) found no reportable issues in its reviewed changes; historical scans have specific commit scopes. See [verification evidence](docs/verification.md) and [security boundaries](SECURITY.md).
 
-Still outstanding before operational use: production identity/MFA and protected deployment, key lifecycle/retention policy, organization-specific recovery drills, and operational source reconciliation. Airtable [OAuth preview](docs/airtable-oauth.md) and [PAT preview](docs/airtable-readonly.md) are optional synthetic-test integrations. The [OAuth/vault/native-helper security review](docs/verification.md#airtable-oauth-vault-and-keychain-security-scan--november-16-2026) found no reportable vulnerabilities in scope; live OAuth interoperability and installed-helper authorization remain unverified. Provider imports and writeback, blockchain and broader peer discovery remain deferred.
+Still outstanding before operational use: production identity/MFA and protected deployment, key lifecycle/retention policy, organization-specific recovery drills, and live provider reconciliation. The provider-neutral file export requires administrator review and is limited to the existing Alameda/Oakland resource vocabulary. Airtable [OAuth preview](docs/airtable-oauth.md) and [PAT preview](docs/airtable-readonly.md) remain optional read-only research paths, not the operational pilot connector. The [OAuth/vault/native-helper security review](docs/verification.md#airtable-oauth-vault-and-keychain-security-scan--november-16-2026) found no reportable vulnerabilities in scope; live OAuth interoperability and installed-helper authorization remain unverified. Automated provider import/writeback, blockchain and broader peer discovery remain deferred.
 
 ## Guides and code
 
 - [Independent-node operator guide](docs/federation.md), [staff access](docs/staff-access.md), [node recovery](docs/node-recovery.md).
 - [Existing tools and node storage](docs/architecture-decision-001.md), [individual MCP integrations](docs/architecture-decision-002.md), [live-connector requirements](docs/live-connector-security.md).
 - `src/federation/`: node protocol, storage, HTTP dashboard, MCP, staff and recovery.
-- `public/federation/`: independent-node dashboard and map.
+- `public/federation/`: active independent-node dashboard.
+- `design/alameda-map/`: offline map design reference, excluded from the active HTTP desk.
 - `test/`: synthetic regression and integration tests for both modes.
 
-The earlier shared-database demo, its MCP configuration, reset and export instructions live in the [legacy demo guide](docs/legacy-demo.md). Existing legacy commands remain available; they are not the independent-node setup path.
+The earlier shared-database demo is retained as a separate synthetic teaching example in the [legacy demo guide](docs/legacy-demo.md). Its commands and regression tests remain available; it is not the independent-node setup path. New product work belongs in `src/federation/`.
 
 Local node data and credentials must stay out of Git. Independent organizations would operate their own hosts; six directories on one computer do not isolate them from that computer's OS administrator. The project name has not undergone formal trademark clearance, and the imported SVG artwork still needs a provenance review before broad reuse.

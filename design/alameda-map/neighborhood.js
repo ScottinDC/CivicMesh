@@ -20,7 +20,7 @@ export function createNeighborhood(root,{now}) {
   toolbar.append(zoomOut,zoomIn,reset,zoomStatus,neighborhood);
   const viewport=el('div',undefined,'atlas-viewport');viewport.tabIndex=0;viewport.setAttribute('role','region');viewport.setAttribute('aria-label','Scrollable neighborhood map. Use arrow keys to pan, or scroll with touch.');
   const canvas=el('div',undefined,'atlas-canvas zoom-1');viewport.append(canvas);map.append(toolbar,viewport);
-  const art=el('img');art.src='/alameda-island.svg';art.alt='';art.width=1000;art.height=640;canvas.append(art);
+  const art=el('img');art.src='./alameda-island.svg';art.alt='';art.width=1000;art.height=640;canvas.append(art);
   const markers=new Map();
   for(const [index,hub] of hubs.entries()){
     const b=el('button',undefined,`atlas-pin pin-${hub.id}`);b.type='button';b.setAttribute('aria-controls','atlas-cards');
@@ -42,7 +42,7 @@ export function createNeighborhood(root,{now}) {
   neighborhood.onchange=()=>{if(markers.has(neighborhood.value)){setZoom(8,neighborhood.value);select(neighborhood.value);}};
   const attribution=el('p',undefined,'atlas-attribution');
   const credit=el('a','© OpenStreetMap contributors · ODbL 1.0');credit.href='https://www.openstreetmap.org/copyright';
-  const source=el('a','Download map data');source.href='/alameda-geography.geojson';source.download='alameda-geography.geojson';
+  const source=el('a','Download map data');source.href='./alameda-geography.geojson';source.download='alameda-geography.geojson';
   attribution.append(credit,document.createTextNode(' · '),source,document.createTextNode(' · source snapshot 2026-11-13'));
   const cards=el('div',undefined,'atlas-cards');cards.id='atlas-cards';
   const guidance=el('p','Shared availability is a signed snapshot, not a live connection or guaranteed reservation. Refresh a peer before requesting; each owner approves its own commitments.','atlas-note');

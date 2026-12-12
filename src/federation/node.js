@@ -8,12 +8,17 @@ import { signed, verified, fingerprint, termsSchema, reservationSchema, availabi
 const idPayload = z.object({ id: z.string().uuid() }).strict();
 const empty = z.object({}).strict();
 const responseSchema = z.object({ inReplyTo: z.string().uuid(), ok: z.boolean(), result: z.unknown() }).strict();
+const DESK_HISTORY_LIMIT = 50;
+function deskRecords(records, active) {
+  const terminal = records.filter(record => !active.includes(record.status));
+  const recent = new Set(terminal.slice(-DESK_HISTORY_LIMIT).map(record => record.id));
+  return { records: records.filter(record => active.includes(record.status) || recent.has(record.id)), hidden: terminal.length - recent.size };
+}
 
 export class FederationNode {
-  constructor({ id, privateKey, publicKey, peers, database }, { clock = Date.now, transport, initialize = false } = {}) {
+  constructor({ id, name, privateKey, publicKey, peers, database }, { clock = Date.now, transport, initialize = false, seedSynthetic = false } = {}) {
     this.actorContext = new AsyncLocalStorage();
-    this.id = id; this.clock = clock; this.peers = peers; this.identity = { id, privateKey };
-    if (!organizations.some(o => o.id === id)) throw new Error('Unknown synthetic organization');
+    this.id = id; this.name = name || organizations.find(o => o.id === id)?.name || id; this.clock = clock; this.peers = peers; this.identity = { id, privateKey };
     const derived = createPublicKey(privateKey).export({ type: 'spki', format: 'pem' }).toString();
     if (derived !== publicKey) throw new Error('Node key pair mismatch');
     this.keys = Object.fromEntries(Object.entries(peers).map(([peer, p]) => [peer, p.publicKey]));
@@ -27,7 +32,7 @@ export class FederationNode {
       if (!existing && !initialize) throw new Error('Node database identity is missing. Stop this node and follow docs/node-recovery.md; do not reinitialize or reseed it.');
       if (!existing) {
         this.store.put('meta', { id: 'identity', owner: id, key: fingerprint(publicKey), schema: 1 });
-        for (const record of seedRecords(clock()).filter(r => r.owner === id)) {
+        for (const record of (seedSynthetic ? seedRecords(clock()) : []).filter(r => r.owner === id)) {
           this.store.put('offers', record);
           this.store.put('mock_airtable', { ...record, privateCaseNote: `Private synthetic ${id} note` });
         }
@@ -267,13 +272,23 @@ export class FederationNode {
       return this.store.all('outbox');
     });
   }
-  state() {
-    return this.store.transaction(() => { this.expire(); return {
+  state({ desk = false } = {}) {
+    return this.store.transaction(() => { this.expire();
+      const intents = this.store.all('intents'), reservations = this.store.all('reservations'), runs = this.store.all('delivery_runs');
+      const outbox = this.store.all('outbox');
+      const visibleIntents = desk ? deskRecords(intents, ['draft', 'proposed', 'held', 'committed', 'uncertain']) : { records: intents, hidden: 0 };
+      const visibleReservations = desk ? deskRecords(reservations, ['proposed', 'held', 'committed']) : { records: reservations, hidden: 0 };
+      const visibleRuns = desk ? deskRecords(runs, ['proposed', 'approved', 'picked_up', 'attention']) : { records: runs, hidden: 0 };
+      return {
       node: this.id, mode: 'Independent synthetic federation node',
       ownOffers: this.store.all('offers').map(o => ({ ...o, remaining: o.quantity - this.used(o.id) })),
       peers: Object.keys(this.peers), availability: this.store.all('cache').map(c => ({ owner: c.id, ...c.snapshot, stale: c.snapshot.validUntil <= this.clock(), trusted: Boolean(this.peers[c.id]) })),
-      deliveryRuns: this.store.all('delivery_runs'), intents: this.store.all('intents'), reservations: this.store.all('reservations'), connections: this.store.all('connections'),
-      outbox: this.store.all('outbox'), messages: this.store.all('mock_slack_outcomes'), writebacks: this.store.all('mock_airtable_outcomes'), audit: this.store.all('audit')
+      deliveryRuns: visibleRuns.records, intents: visibleIntents.records, reservations: visibleReservations.records, connections: this.store.all('connections'),
+      outbox: desk ? outbox.filter(row => row.status !== 'delivered') : outbox,
+      messages: desk ? [] : this.store.all('mock_slack_outcomes'), writebacks: desk ? [] : this.store.all('mock_airtable_outcomes'),
+      ...(desk ? { historyHidden: { intents: visibleIntents.hidden, reservations: visibleReservations.hidden, deliveryRuns: visibleRuns.hidden },
+        outcomeCounts: { delivered: outbox.filter(row => row.status === 'delivered').length, pending: outbox.filter(row => row.status !== 'delivered').length,
+          messages: this.store.count('mock_slack_outcomes'), writebacks: this.store.count('mock_airtable_outcomes') } } : { audit: this.store.all('audit') })
     }; });
   }
 }

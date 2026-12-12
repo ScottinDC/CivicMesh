@@ -37,6 +37,6 @@ export function dashboardAsset(path) {
   return { type: asset[1], body: readFileSync(new URL(`../../public/federation/${asset[0]}`, import.meta.url), 'utf8') };
 }
 export function dashboardState(node) {
-  return { ...node.state(), now: node.clock(), organization: organizations.find(o => o.id === node.id),
-    peerNames: Object.fromEntries(organizations.filter(o => Object.hasOwn(node.peers, o.id)).map(o => [o.id, o.name])) };
+  return { ...node.state({ desk: true }), now: node.clock(), organization: { id: node.id, name: node.name },
+    peerNames: Object.fromEntries(Object.entries(node.peers).map(([id, peer]) => [id, peer.name || organizations.find(o => o.id === id)?.name || id])) };
 }

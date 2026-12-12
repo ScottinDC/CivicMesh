@@ -1,4 +1,4 @@
-import { offerUsable } from './dashboard-view.js';
+import { offerUsable } from '../../public/federation/dashboard-view.js';
 
 // Synthetic catalog only. Geographic anchors and generated CSS are built offline; not a peer registry.
 export const hubs = Object.freeze([

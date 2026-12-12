@@ -1,6 +1,7 @@
 import {authenticateStaff,authorizeStaff,staffAction,permissions} from './staff.js';
 import {matchOffers,proposeRun,approveRun,pickupRun,deliverRun,cancelRun} from './logistics.js';
 import { loadOAuth, callbackPath } from '../connectors/airtable-oauth.js';
+import { previewFileImport, applyFileImport } from './file-import.js';
 import { createServer } from 'node:http';
 import { FederationNode } from './node.js';
 import { dashboardAsset, dashboardCommand, dashboardState } from './dashboard.js';
@@ -103,7 +104,7 @@ export async function localAction(node, a) {
     case 'pickup-run': return pickupRun(node,a.id);
     case 'deliver-run': return deliverRun(node,a.id);
     case 'cancel-run': return cancelRun(node,a.id);
-    case 'state': return node.state();
+    case 'state': return node.state({ desk: node.actorContext.getStore()?.role !== 'administrator' });
     case 'sync': return node.sync(a.peer);
     case 'prepare': return node.prepare(a.peer, a.offerId, a.quantity, a.key, a.window);
     case 'approve-intent': return node.approveIntent(a.id);
@@ -114,6 +115,8 @@ export async function localAction(node, a) {
     case 'connection': return node.setConnection(a.provider, a.state);
     case 'visibility': return node.setVisibility(a.offerId, a.visibility);
     case 'publish': return node.publishOffer(a.offer);
+    case 'import-preview': return previewFileImport(node, a.export);
+    case 'import-apply': return applyFileImport(node, a.export, a.fingerprint);
     default: throw new Error('Unknown local action');
   }
 }

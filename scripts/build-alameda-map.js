@@ -3,7 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {contains,makeProjection,hubLocations} from './map-geometry.js';
 import {neighborhoodIllustration} from './map-illustration.js';
-const base=new URL('../public/federation/',import.meta.url);
+const base=new URL('../design/alameda-map/',import.meta.url);
 export function buildMap(data){
   const ring=data.features.find(f=>f.properties.kind==='shoreline').geometry.coordinates[0];
   if(ring.length<100||JSON.stringify(ring[0])!==JSON.stringify(ring.at(-1)))throw new Error('Closed source coastline required');

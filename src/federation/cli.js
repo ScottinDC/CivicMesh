@@ -2,13 +2,14 @@ import {FederationNode} from './node.js';
 import {bootstrapStaff,recoverStaff} from './staff.js';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { initialize, loadConfig, configPath } from './config.js';
+import { initialize, initializeOne, loadConfig, configPath } from './config.js';
 
 const [org, action, ...args] = process.argv.slice(2);
 try {
   if (!org || ['help', '--help'].includes(org)) console.log(`CivicMesh federation operator CLI (synthetic local nodes)
 
 Initialize: npm run federation:init
+One node:   npm run federation -- init-one ORG_ID "Organization name" PORT
 Start:      npm start -- harbor     (another terminal: npm run node -- garden)
 Bootstrap:  npm run federation -- harbor staff-bootstrap "Administrator name"  (local first-time setup)
 Staff:      npm run federation -- harbor staff-list
@@ -28,6 +29,8 @@ Recover:    npm run federation -- harbor status RESERVATION_ID
 Fulfill:    npm run federation -- harbor fulfill RESERVATION_ID
 Notify:     npm run federation -- harbor flush
 Publish:    npm run federation -- garden publish /absolute/path/to/offer.json
+Review export: npm run federation -- garden import-preview /absolute/path/to/export.json
+Apply export:  npm run federation -- garden import-apply /absolute/path/to/export.json PREVIEW_FINGERPRINT
 
 Match:      npm run federation -- harbor match-offers /absolute/path/to/query.json
 Plan:       npm run federation -- harbor propose-run /absolute/path/to/run.json
@@ -40,6 +43,7 @@ Optional prepare window: append FROM_MS UNTIL_MS after the request key (UTC epoc
 After a timeout, retry the SAME reservation ID. Do not create a replacement.
 For an automated walkthrough with cleanup: npm run federation:demo`);
   else if (org === 'init') console.log(JSON.stringify(initialize(undefined, Number(process.env.CIVICMESH_BASE_PORT || 8800)), null, 2));
+  else if (org === 'init-one') console.log(JSON.stringify(initializeOne(undefined, action, args[0], Number(args[1])), null, 2));
   else {
     const config = loadConfig(configPath(org));
     if(action==='staff-bootstrap'||action==='staff-recover') {
@@ -62,6 +66,11 @@ For an automated walkthrough with cleanup: npm run federation:demo`);
     else if (action === 'connection') command = { action, provider: args[0], state: args[1] };
     else if (action === 'visibility') command = { action, offerId: args[0], visibility: args[1] };
     else if (action === 'publish') command = { action, offer: JSON.parse(readFileSync(args[0], 'utf8')) };
+    else if (['import-preview', 'import-apply'].includes(action)) {
+      const raw = readFileSync(args[0]);
+      if (raw.length > 256 * 1024) throw new Error('Export exceeds 256 KiB');
+      command = { action, export: JSON.parse(raw.toString('utf8')), ...(action === 'import-apply' ? { fingerprint: args[1] } : {}) };
+    }
     else if (!['state', 'flush','staff-list'].includes(action)) throw new Error('Usage: node cli.js ORG state|sync PEER|prepare PEER OFFER QTY [KEY [FROM_MS UNTIL_MS]]|approve-intent ID|approve-reservation ID|coordinate ID|status ID|cancel ID|fulfill ID|flush|connection PROVIDER STATE|visibility OFFER network|private');
     const response = await fetch(`http://127.0.0.1:${config.port}/admin`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` }, body: JSON.stringify(command), signal: AbortSignal.timeout(6000) });
     const body = await response.json(); if (!response.ok) throw new Error(body.error); console.log(JSON.stringify(body.result, null, 2));
