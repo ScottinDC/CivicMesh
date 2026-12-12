@@ -70,7 +70,7 @@ Persist source identity/version, allocation identity/revision, last successful o
 
 Commit inventory changes and outbox events in one local transaction. External providers do not share that transaction: use at-least-once attempts plus idempotent effects or explicit duplicate reconciliation. If the provider lacks reliable deduplication or lookup, stop ambiguous writes for operator resolution rather than claiming exactly-once delivery. A writeback must be identifiable as a coordination outcome and must not re-enter ingestion as newly available stock.
 
-Existing mock behavior is not proof of this contract. In particular, current federation holds and commits do not implement the future live-source freshness/revocation gate. Add that gate and its state-transition tests before connecting operational inventory.
+Existing mock behavior is not proof of this contract. The federation now rechecks its stored offer and mock connection immediately before committing a hold, rejecting it if the source is unavailable or terms have changed. It does not yet verify a live provider's source revision, freshness, revocation or external allocation at commit. Add those gates and their state-transition tests before connecting operational inventory.
 
 ## Staff access and AI authority
 

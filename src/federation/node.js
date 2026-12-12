@@ -45,7 +45,7 @@ export class FederationNode {
       }
     }
   }
-  used(offerId) { return this.store.all('reservations').filter(r => r.terms.offerId === offerId && ['held', 'committed', 'fulfilled'].includes(r.status)).reduce((n, r) => n + r.terms.quantity, 0); }
+  used(offerId, excludingReservationId) { return this.store.all('reservations').filter(r => r.id !== excludingReservationId && r.terms.offerId === offerId && ['held', 'committed', 'fulfilled'].includes(r.status)).reduce((n, r) => n + r.terms.quantity, 0); }
   available() {
     const seq = (this.store.get('meta', 'sequence')?.value || 0) + 1;
     this.store.put('meta', { id: 'sequence', value: seq });
@@ -56,7 +56,7 @@ export class FederationNode {
         revision: o.revision, observedAt: o.observedAt
       })) };
   }
-  eligibility(t) {
+  eligibility(t, excludingReservationId) {
     const offer = this.store.get('offers', t.offerId);
     if (!offer || offer.visibility !== 'network' || offer.owner !== this.id) return 'Offer unavailable';
     if (offer.source.provider === 'mock-airtable' && this.store.get('connections', 'airtable').state !== 'connected') return 'Source connection unavailable';
@@ -64,7 +64,7 @@ export class FederationNode {
     if (offer.expiresAt <= this.clock() || this.clock() - offer.observedAt > 7 * 86400000) return 'Expired or stale source';
     if (['category', 'unit', 'zone'].some(k => offer[k] !== t[k])) return 'Resource terms differ';
     if (offer.availableFrom > t.availableFrom || offer.availableUntil < t.availableUntil) return 'Availability window differs';
-    if (offer.quantity - this.used(offer.id) < t.quantity) return 'Insufficient capacity';
+    if (offer.quantity - this.used(offer.id, excludingReservationId) < t.quantity) return 'Insufficient capacity';
     return null;
   }
   reservation(issuer, id) {
@@ -94,7 +94,13 @@ export class FederationNode {
     const { id } = idPayload.parse(e.payload); const r = this.reservation(e.issuer, id);
     if (e.operation === 'status') return r;
     if (e.operation === 'commit') {
-      if (r.status === 'held') { r.status = 'committed'; r.version++; this.enqueue(r); this.audit('reservation_committed', id); }
+      if (r.status === 'held') {
+        // A hold cannot commit stock whose source became unavailable after approval.
+        // Exclude this reservation's own hold from the capacity check.
+        const reason = this.eligibility(r.terms, r.id);
+        if (reason) { r.status = 'rejected'; r.reason = reason; r.version++; this.audit('reservation_rejected_before_commit', id); }
+        else { r.status = 'committed'; r.version++; this.enqueue(r); this.audit('reservation_committed', id); }
+      }
       // Returning the authoritative terminal state is essential after a lost reply.
     } else if (e.operation === 'cancel') {
       if (['proposed', 'held'].includes(r.status)) { r.status = 'canceled'; r.version++; this.audit('reservation_canceled', id); }

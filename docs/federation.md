@@ -76,7 +76,7 @@ npm run federation -- harbor flush
 npm run federation -- garden flush
 ```
 
-The first coordinate call creates a supplier proposal. Owner approval creates a hold. The second coordinate call obtains signed owner state and commits held resources. Fulfillment is a separate requester attestation. Each node maintains its own mock notification/writeback queue.
+The first coordinate call creates a supplier proposal. Owner approval creates a hold. The second coordinate call obtains signed owner state and commits held resources. Immediately before commitment, the owner rechecks the offer's visibility, source connection, revision, freshness, terms and remaining capacity. If any check fails, it rejects the hold and releases its capacity; the requester receives that signed state and must not retry with a new reservation ID as if the old one had committed. Fulfillment is a separate requester attestation. Each node maintains its own mock notification/writeback queue.
 
 Stop a node with Ctrl+C and restart using the same command. Inspect and recover an existing reservation with:
 
@@ -123,7 +123,7 @@ The receiver verifies the pinned key, recipient, signature and maximum two-minut
 | `availability` | Complete shared projection with persistent sequence number and two-minute expiry |
 | `reserve` | Immutable terms under stable UUID; same ID/terms returns current state; changed terms fail |
 | `status` | Signed reservation state, accessible only to its requester |
-| `commit` | Atomically commits an approved, unexpired owner hold; retries return current state |
+| `commit` | Rechecks source and capacity, then atomically commits an approved, unexpired owner hold; retries return current state |
 | `cancel` | Releases only a proposal/hold |
 | `fulfill` | Moves a commitment to fulfilled exactly once |
 
@@ -139,6 +139,7 @@ stateDiagram-v2
     proposed --> expired: deadline
     proposed --> canceled: requester cancellation
     held --> committed: signed commit before lease expiry
+    held --> rejected: source or terms invalid at commit
     held --> expired: lease expires
     held --> canceled: requester cancellation
     committed --> fulfilled: receipt confirmation

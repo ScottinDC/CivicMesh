@@ -102,6 +102,20 @@ test('federation: two human approvals precede owner commitment and fulfillment',
   assert.equal(n.garden.state().writebacks.length, 2); assert.equal(n.harbor.state().messages.length, 2);
   assert.equal(n.garden.state().ownOffers.find(o => o.id === 'offer-garden').remaining, 20);
 });
+test('federation: a held reservation cannot commit after its source is withdrawn or disconnected', async t => {
+  for (const change of ['withdraw', 'disconnect']) {
+    const n = network(t);
+    const i = await propose(n, n.harbor, 40, `source-${change}`);
+    assert.equal(n.garden.approveReservation(i.id).status, 'held');
+    if (change === 'withdraw') n.garden.setVisibility('offer-garden', 'private');
+    else n.garden.setConnection('airtable', 'offline');
+    assert.equal((await n.harbor.act(i.id)).status, 'rejected');
+    assert.equal(n.garden.store.get('reservations', i.id).status, 'rejected');
+    assert.equal(n.garden.used('offer-garden'), 0);
+    assert.equal((await n.harbor.act(i.id)).status, 'rejected');
+    assert.equal(n.garden.state().writebacks.length, 0);
+  }
+});
 test('federation: repeated prepare key returns same intent; changed payload is rejected', async t => {
   const n = network(t); await n.harbor.sync('garden'); const a = n.harbor.prepare('garden', 'offer-garden', 40, 'same');
   assert.equal(n.harbor.prepare('garden', 'offer-garden', 40, 'same').id, a.id);

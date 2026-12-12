@@ -55,7 +55,7 @@ Open **http://127.0.0.1:8801** with Garden's credential. Start only the nodes yo
 4. Return to Harbor, check owner status and commit before the hold expires.
 5. Confirm receipt only after delivery; flush outcomes to inspect mock Slack/Airtable delivery.
 
-A draft reserves nothing. After a timeout, reconcile or retry the **same reservation ID**. Lock desk clears the browser session but cannot cancel an already accepted operation. Staff roles, account switching and credential recovery are explained in [staff access](docs/staff-access.md).
+A draft reserves nothing. The supplier rechecks its offer before committing an approved hold; a withdrawn offer or disconnected mock source causes a signed rejection. After a timeout, reconcile or retry the **same reservation ID**. Lock desk clears the browser session but cannot cancel an already accepted operation. Staff roles, account switching and credential recovery are explained in [staff access](docs/staff-access.md).
 
 Discover offers lists configured peers and their cached offers. The [Alameda illustration](docs/alameda-map.md) is retained as a design reference. [Matching and dispatch](docs/matching-and-dispatch.md) adds staff-reviewed delivery runs; it is not a route optimizer.
 
