@@ -6,6 +6,25 @@ CivicMesh helps organizations coordinate community resources through their own n
 
 This is a local synthetic pilot, not a production service. The six example organizations demonstrate resources including meals, goods, transport and storage; the framework is intended for community needs broadly. Building illustrations do not define which services a hub offers.
 
+## Applications
+
+[**CivicMesh Food**](https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/food-pilot.md) is the flagship pilot. Try a handoff between a pantry, a supplier and a delivery partner.
+
+Choose an app for its local demo instructions and source code. All ten use synthetic data and run from the [portable apps branch](https://github.com/ScottinDC/CivicMesh/tree/codex/portable-apps).
+
+| Application | What you can do |
+| --- | --- |
+| [CivicMesh Food](https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/companion-apps.md#food) | Manage pantry inventory, surplus meals and volunteer pickups |
+| [CivicMesh Housing](https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/companion-apps.md#housing) | Find shelter beds and temporary housing for referrals |
+| [CivicMesh Mobility](https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/companion-apps.md#mobility) | Coordinate accessible rides and shared deliveries |
+| [CivicMesh Health](https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/companion-apps.md#health) | Find clinic openings and request referral reviews |
+| [CivicMesh Goods](https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/companion-apps.md#goods) | Arrange transfers of donated clothing, furniture and supplies |
+| [CivicMesh Skills](https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/companion-apps.md#skills) | Find volunteer time and professional expertise |
+| [CivicMesh Spaces](https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/companion-apps.md#spaces) | Reserve rooms, kitchens and classrooms |
+| [CivicMesh Resilience](https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/companion-apps.md#resilience) | Locate emergency supplies, cooling centers and charging stations |
+| [CivicMesh Gather](https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/companion-apps.md#gather) | Reserve seats and meals for community events |
+| [CivicMesh Exchange](https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/companion-apps.md#exchange) | Coordinate surplus offers and group purchases |
+
 ## 1. Try the disposable walkthrough
 
 From this repository's root, with **Node.js 24.x** and npm installed:
