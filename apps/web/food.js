@@ -1,7 +1,7 @@
 export const app = {
   id:'food', name:'Food', title:'Find food for pickup', activity:'Pickups',
   window:'Pickup window', draft:'Draft pickup', preview:'Offer food',
-  note:'Search partner allocations by quantity and pickup window.',
+  note:'Check pantry stock and surplus meals. Refresh produce searches for harvest alerts.',
   outcomes:['collected','received','missed','resolved'],
   art:`<path fill="#cba963" d="M30 74h206l-14 50H45z"/>
   <g fill="#486f42"><ellipse cx="95" cy="49" rx="25" ry="46" transform="rotate(-38 95 49)"/><ellipse cx="123" cy="41" rx="17" ry="39" transform="rotate(22 123 41)"/></g>

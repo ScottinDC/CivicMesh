@@ -1,0 +1,27 @@
+{
+  "contract": "civicmesh-app/1",
+  "id": "goods",
+  "version": 1,
+  "resources": [
+    {
+      "category": "goods:furniture",
+      "unit": "item",
+      "label": "Furniture"
+    },
+    {
+      "category": "goods:clothing",
+      "unit": "bundle",
+      "label": "Clothing"
+    },
+    {
+      "category": "goods:equipment",
+      "unit": "item",
+      "label": "Donated equipment"
+    },
+    {
+      "category": "goods:supplies",
+      "unit": "kit",
+      "label": "Household supplies"
+    }
+  ]
+}

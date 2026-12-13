@@ -1,0 +1,22 @@
+{
+  "contract": "civicmesh-app/1",
+  "id": "resilience",
+  "version": 1,
+  "resources": [
+    {
+      "category": "resilience:supplies",
+      "unit": "kit",
+      "label": "Emergency supplies"
+    },
+    {
+      "category": "resilience:cooling",
+      "unit": "seat",
+      "label": "Cooling center"
+    },
+    {
+      "category": "resilience:charging",
+      "unit": "port",
+      "label": "Charging station"
+    }
+  ]
+}

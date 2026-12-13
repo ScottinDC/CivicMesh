@@ -5,6 +5,7 @@ const panel = $('#panel'), status = $('#status');
 document.body.className = app.id;
 document.title = $('#brand').textContent = 'CivicMesh / ' + app.name;
 $('svg').innerHTML = app.art; // Static illustration from the bundled domain module.
+const seenHarvests = new Set();
 const session = location.hash.slice(1) || sessionStorage.getItem('session') || '';
 if (location.hash) {
   history.replaceState(null,'','/');
@@ -82,7 +83,7 @@ function availability(preview=false) {
   view(preview ? app.preview : app.title,preview ? 'Prepare an allocation for staff review. Only share operational details.' : app.note);
   const form = el('form',undefined,preview?'':'filters'), list = el('section');
   panel.append(form,list);
-  form.append(el('h2',preview?'Allocation':'Search criteria'));
+  form.append(el('h2',preview?'Allocation':app.window));
   const category = field(form,'Resource',grant.resources.map(r=>[r.category,r.label+' ('+r.unit+')']));
   const amount = field(form,'Quantity','number',1,{min:1,max:100000});
   const zone = field(form,'Service area code','text',demo?'Alameda':'',{maxLength:80,pattern:'[A-Za-z][A-Za-z0-9_:\\-]{0,79}'});
@@ -114,9 +115,22 @@ function availability(preview=false) {
     }
     const matches = (await call('search',{...request,from,until})).filter(m=>!unavailable.includes(m.owner));
     list.append(el('h2','Partner availability ('+matches.length+')'));
+    if (app.id==='food' && resource.category==='produce') {
+      const fresh = matches.filter(m=>{
+        const key = JSON.stringify([m.owner,m.offerId,m.revision]);
+        if (seenHarvests.has(key)) return false;
+        seenHarvests.add(key);
+        return true;
+      });
+      if (fresh.length) {
+        const notice = el('p','Harvest alert · New produce from '+[...new Set(fresh.map(m=>m.owner))].join(', '));
+        notice.setAttribute('role','status');
+        list.append(notice);
+      }
+    }
     if (!matches.length) list.append(el('p','No matches. Try a different quantity or time window.'));
     for (const m of matches) {
-      const item = row(m.owner,resource.label+' · '+m.quantity+' '+resource.unit+' · '+m.offerId,date(m.from)+' – '+date(m.until));
+      const item = row(m.owner,resource.label+' · '+m.remaining+' available · Requesting '+m.quantity+' '+resource.unit+' · '+m.offerId,date(m.from)+' – '+date(m.until));
       const key = crypto.randomUUID();
       if (can('draft')) item.append(button(app.draft,async()=>{
         if (Date.now()>=m.snapshotExpiresAt) throw Error('Availability expired. Search again.');
@@ -140,7 +154,7 @@ function reportForm(r) {
     : app.outcomes.filter(o=>o!=='resolved');
   const outcome = field(form,'Outcome',outcomes.map(o=>[o,o[0].toUpperCase()+o.slice(1)]));
   const amount = field(form,'Quantity ('+r.unit+')','number',r.report?.quantity ?? r.quantity,{min:0,max:r.quantity});
-  const reasons = app.id==='housing' ? [] : [['shortage','Shortage'],['damage','Damage'],['measurement','Measurement'],
+  const reasons = app.outcomes.includes('accepted') ? [] : [['shortage','Shortage'],['damage','Damage'],['measurement','Measurement'],
     ['no_show','No show']];
   const reason = field(form,'Reason',[['','None'],...reasons,['correction','Correction'],['other','Other']],undefined,{required:false});
   outcome.onchange = ()=>{
@@ -198,7 +212,7 @@ task(async()=>{
   grant = await call('check');
   $('#node').textContent = demo?'Practice mode':grant.node;
   const pages = [];
-  if (can('search')) pages.push(['Find '+app.name.toLowerCase(),app.title,()=>availability()]);
+  if (can('search')) pages.push([app.find ?? 'Find '+app.name.toLowerCase(),app.title,()=>availability()]);
   if (can('activity')) pages.push([app.activity,app.activity,activity]);
   if (can('preview')) pages.push([app.preview,app.preview,()=>availability(true)]);
   if (!pages.length) throw Error('Ask your administrator for search, preview or activity access.');

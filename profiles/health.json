@@ -1,0 +1,22 @@
+{
+  "contract": "civicmesh-app/1",
+  "id": "health",
+  "version": 1,
+  "resources": [
+    {
+      "category": "health:clinic",
+      "unit": "visit",
+      "label": "Walk-in clinic capacity"
+    },
+    {
+      "category": "health:appointment",
+      "unit": "slot",
+      "label": "Appointment opening"
+    },
+    {
+      "category": "health:referral",
+      "unit": "slot",
+      "label": "Referral review"
+    }
+  ]
+}

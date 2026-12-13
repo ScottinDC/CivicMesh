@@ -1,0 +1,22 @@
+{
+  "contract": "civicmesh-app/1",
+  "id": "skills",
+  "version": 1,
+  "resources": [
+    {
+      "category": "skills:expertise",
+      "unit": "hour",
+      "label": "Volunteer expertise"
+    },
+    {
+      "category": "skills:professional",
+      "unit": "hour",
+      "label": "Professional service"
+    },
+    {
+      "category": "skills:time",
+      "unit": "hour",
+      "label": "Available volunteer time"
+    }
+  ]
+}

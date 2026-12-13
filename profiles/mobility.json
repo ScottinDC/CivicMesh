@@ -1,0 +1,22 @@
+{
+  "contract": "civicmesh-app/1",
+  "id": "mobility",
+  "version": 1,
+  "resources": [
+    {
+      "category": "mobility:ride",
+      "unit": "seat",
+      "label": "Volunteer ride"
+    },
+    {
+      "category": "mobility:accessible_ride",
+      "unit": "seat",
+      "label": "Wheelchair-accessible ride"
+    },
+    {
+      "category": "mobility:delivery",
+      "unit": "parcel",
+      "label": "Shared delivery"
+    }
+  ]
+}

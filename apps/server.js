@@ -3,8 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { scopedClient } from '../src/app/scoped.js';
 
+import { domains } from './domains.js';
+
 const [, , domain, mode] = process.argv;
-if (!['food','housing'].includes(domain) || (mode && mode !== '--demo')) throw Error('Choose food or housing and optionally --demo');
+if (!domains.has(domain) || (mode && mode !== '--demo')) throw Error('Choose a registered app and optionally --demo');
 const demo = mode === '--demo';
 const backend = demo ? (await import('./practice.js')).practice(domain) : {call:scopedClient()};
 const grant = await backend.call('check');
@@ -41,7 +43,7 @@ const server = createServer(async (req,res) => {
     send(400,{error:'Request unavailable. Check permissions, availability and staff approval before retrying.'});
   }
 });
-server.listen(Number(process.env.CIVICMESH_APP_PORT ?? (domain === 'food' ? 8910 : 8911)), '127.0.0.1',()=>{
+server.listen(Number(process.env.CIVICMESH_APP_PORT ?? domains.get(domain).port), '127.0.0.1',()=>{
   console.log('http://127.0.0.1:'+server.address().port+'/' + (demo ? '' : '#'+key));
 });
 function close() {

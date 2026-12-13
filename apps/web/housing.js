@@ -1,7 +1,7 @@
 export const app = {
   id:'housing', name:'Housing', title:'Find housing capacity', activity:'Referrals',
   window:'Referral window', draft:'Draft referral', preview:'Offer capacity',
-  note:'Search by service area and time. Keep resident details in your own system.',
+  note:'Find shelter beds or temporary units for referral. Keep resident details in your own system.',
   outcomes:['accepted','declined','resolved'],
   art:`<circle cx="198" cy="36" r="30" fill="#efb955"/>
   <path fill="#879ec3" d="M45 124V49l43-31 43 31v75z"/>

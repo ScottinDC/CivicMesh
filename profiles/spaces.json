@@ -1,0 +1,27 @@
+{
+  "contract": "civicmesh-app/1",
+  "id": "spaces",
+  "version": 1,
+  "resources": [
+    {
+      "category": "spaces:room",
+      "unit": "slot",
+      "label": "Community room"
+    },
+    {
+      "category": "spaces:kitchen",
+      "unit": "slot",
+      "label": "Kitchen"
+    },
+    {
+      "category": "spaces:classroom",
+      "unit": "slot",
+      "label": "Classroom"
+    },
+    {
+      "category": "spaces:temporary",
+      "unit": "slot",
+      "label": "Temporary facility"
+    }
+  ]
+}

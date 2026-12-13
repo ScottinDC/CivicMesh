@@ -1,0 +1,22 @@
+{
+  "contract": "civicmesh-app/1",
+  "id": "gather",
+  "version": 1,
+  "resources": [
+    {
+      "category": "gather:dinner",
+      "unit": "seat",
+      "label": "Community dinner"
+    },
+    {
+      "category": "gather:event",
+      "unit": "seat",
+      "label": "Social event"
+    },
+    {
+      "category": "gather:meal",
+      "unit": "portion",
+      "label": "Shared meal"
+    }
+  ]
+}

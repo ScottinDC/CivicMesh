@@ -1,6 +1,6 @@
 # App developer kit: food and housing starters
 
-**Status:** local alpha. This branch supplies a versioned app contract, [Food and Housing browser apps](companion-apps.md), two small CLI apps, example resource profiles, JSON Schemas and cross-node conformance tests. It does not provide a production app account system, remote app API, public peer discovery or a live housing placement service.
+**Status:** local alpha. This branch supplies a versioned app contract, [ten browser apps](companion-apps.md), two small CLI apps, example resource profiles, JSON Schemas and cross-node conformance tests. It does not provide a production app account system, remote app API, public peer discovery or a live housing placement service.
 
 ## Boundaries
 

@@ -1,9 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { appOffer, appRequest } from '../../src/app/contract.js';
 
+import { domains } from '../../apps/domains.js';
+
 try {
   const [domain, kind, category, zone = 'Alameda', peer] = process.argv.slice(2);
-  if (!['food', 'housing'].includes(domain) || !['offer', 'request'].includes(kind) || !category) throw new Error('Usage: food|housing offer|request CATEGORY [ZONE]');
+  if (!domains.has(domain) || !['offer', 'request'].includes(kind) || !category) throw new Error('Usage: APP offer|request CATEGORY [ZONE] [PEER]');
   const profile = JSON.parse(readFileSync(new URL(`../../profiles/${domain}.json`, import.meta.url), 'utf8'));
   const resource = profile.resources.find(item => item.category === category);
   if (!resource) throw new Error('Category is not in the selected profile');

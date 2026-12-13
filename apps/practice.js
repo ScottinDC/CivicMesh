@@ -6,10 +6,12 @@ import { initializeOne, loadConfig } from '../src/federation/config.js';
 import { FederationNode } from '../src/federation/node.js';
 import { issueApp, authenticateApp, appAction } from '../src/app/api.js';
 
+import { domains } from './domains.js';
+
 export function practice(domain) {
+  const {peers} = domains.get(domain);
   const root = mkdtempSync(join(tmpdir(),'mesh-practice-'));
   const profile = JSON.parse(readFileSync(new URL('../profiles/'+domain+'.json',import.meta.url)));
-  const peers = domain === 'food' ? ['bay-pantry','garden-coop','oak-kitchen'] : ['harbor-house','bridge-housing','east-bay-shelter'];
   const nodes = new Map();
   const close = () => {
     for (const node of nodes.values()) node.close();
@@ -24,7 +26,7 @@ export function practice(domain) {
     const now = Date.now();
     peers.forEach((id,i)=>profile.resources.forEach(({category,unit},j)=>{
       nodes.get(id).publishOffer({id:'sample-'+i+'-'+j,category,unit,quantity:domain==='food'?40+i*10:2+i,
-        availableFrom:now,availableUntil:now+(i+1)*86400000,zone:'Alameda',visibility:'network'});
+        availableFrom:now,availableUntil:now+(i+1)*(domain==='exchange'?3600000:86400000),zone:'Alameda',visibility:'network'});
     }));
     const node = nodes.get('practice');
     const {token} = issueApp(node,{profile,peers,scopes:['activity','sync','search','draft','coordinate','report','preview',...(domain==='food'?['slot']:[])]});
