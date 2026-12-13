@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "contract": {
+      "type": "string",
+      "const": "civicmesh-app/1"
+    },
+    "profile": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]{0,39}$"
+    },
+    "profileVersion": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "offer": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "pattern": "^(?:[a-z][a-z0-9_]{0,39}|[a-z][a-z0-9_]{0,39}:[a-z][a-z0-9_]{0,39})$"
+        },
+        "unit": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]{0,39}$"
+        },
+        "quantity": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 100000
+        },
+        "zone": {
+          "type": "string",
+          "pattern": "^[A-Za-z][A-Za-z0-9_:-]{0,79}$"
+        },
+        "availableFrom": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "availableUntil": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "visibility": {
+          "default": "network",
+          "type": "string",
+          "enum": [
+            "network",
+            "private"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "category",
+        "unit",
+        "quantity",
+        "zone",
+        "availableFrom",
+        "availableUntil",
+        "visibility"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "contract",
+    "profile",
+    "profileVersion",
+    "offer"
+  ],
+  "additionalProperties": false
+}

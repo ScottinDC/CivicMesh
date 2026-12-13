@@ -1,0 +1,10 @@
+{
+  "contract": "civicmesh-app/1",
+  "id": "food",
+  "version": 1,
+  "resources": [
+    { "category": "pantry_boxes", "unit": "box", "label": "Pantry box" },
+    { "category": "produce", "unit": "kg", "label": "Produce" },
+    { "category": "prepared_meals", "unit": "meal", "label": "Prepared meal" }
+  ]
+}

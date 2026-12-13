@@ -8,21 +8,26 @@ export const nodeId = z.string().regex(/^[a-z][a-z0-9-]{0,39}$/);
 export const recordId = z.string().min(1).max(120);
 const timestamp = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 export const resourceUnits = Object.freeze({ pantry_boxes: 'box', prepared_meals: 'meal', produce: 'kg', transport: 'trip', storage: 'slot', dining_seats: 'seat', meal_batch: 'meal' });
-const category = z.enum(Object.keys(resourceUnits));
-const unit = z.enum([...new Set(Object.values(resourceUnits))]);
+// Existing categories retain their fixed units. New applications use a
+// namespaced category and agree on its unit in their versioned app profile.
+export const category = z.string().regex(/^(?:[a-z][a-z0-9_]{0,39}|[a-z][a-z0-9_]{0,39}:[a-z][a-z0-9_]{0,39})$/);
+export const unit = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
+export const zone = z.string().regex(/^[A-Za-z][A-Za-z0-9_:-]{0,79}$/);
+export const validResource = (kind, measure) => Object.hasOwn(resourceUnits, kind)
+  ? resourceUnits[kind] === measure : kind.includes(':');
 export const reservationWindowSchema = z.object({ from: timestamp, until: timestamp }).strict()
   .refine(v => v.until > v.from, 'Invalid reservation window');
 export const offerInputSchema = z.object({
-  id: recordId, category, unit, quantity: z.number().int().positive().max(100000), zone: z.enum(['Alameda', 'Oakland']),
+  id: recordId, category, unit, quantity: z.number().int().positive().max(100000), zone,
   availableFrom: timestamp, availableUntil: timestamp, visibility: z.enum(['network', 'private']).default('network')
-}).strict().refine(v => v.availableUntil > v.availableFrom && resourceUnits[v.category] === v.unit, 'Invalid time window or category/unit mapping');
+}).strict().refine(v => v.availableUntil > v.availableFrom && validResource(v.category, v.unit), 'Invalid time window or category/unit mapping');
 export const operationSchema = z.enum(['availability', 'reserve', 'status', 'commit', 'cancel', 'fulfill']);
 export const termsSchema = z.object({
   id: z.string().uuid(), requester: nodeId, supplier: nodeId, offerId: recordId,
   quantity: z.number().int().positive().max(100000), category, unit,
-  zone: z.enum(['Alameda', 'Oakland']), availableFrom: timestamp, availableUntil: timestamp,
+  zone, availableFrom: timestamp, availableUntil: timestamp,
   offerRevision: z.number().int().positive(), requestUntil: timestamp
-}).strict().refine(v => v.availableUntil > v.availableFrom && v.requester !== v.supplier, 'Invalid time window or participants');
+}).strict().refine(v => v.availableUntil > v.availableFrom && v.requester !== v.supplier && validResource(v.category, v.unit), 'Invalid time window or participants');
 export const reservationSchema = z.object({
   id: z.string().uuid(), terms: termsSchema,
   status: z.enum(['proposed', 'held', 'committed', 'fulfilled', 'expired', 'rejected', 'canceled']),
@@ -31,7 +36,7 @@ export const reservationSchema = z.object({
 export const availabilitySchema = z.object({
   owner: nodeId, sequence: z.number().int().positive(), issuedAt: timestamp, validUntil: timestamp,
   offers: z.array(z.object({
-    id: recordId, owner: nodeId, category, unit, zone: z.enum(['Alameda', 'Oakland']),
+    id: recordId, owner: nodeId, category, unit, zone,
     remaining: z.number().int().nonnegative(), availableFrom: timestamp, availableUntil: timestamp,
     revision: z.number().int().positive(), observedAt: timestamp
   }).strict()).max(1000)

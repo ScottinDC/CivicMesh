@@ -1,12 +1,14 @@
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
-import {fingerprint,resourceUnits} from './protocol.js';
+import {fingerprint,resourceUnits,category,unit,zone,validResource} from './protocol.js';
 const time=z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
-export const matchSchema=z.object({category:z.enum(Object.keys(resourceUnits)),quantity:z.number().int().positive().max(100000),zone:z.enum(['Alameda','Oakland']),from:time,until:time}).strict().refine(v=>v.until>v.from,'Invalid window');
+export const matchSchema=z.object({category,unit:unit.optional(),quantity:z.number().int().positive().max(100000),zone,from:time,until:time}).strict()
+ .refine(v=>v.until>v.from&&validResource(v.category,v.unit??resourceUnits[v.category])&&(!v.category.includes(':')||Boolean(v.unit)),'Invalid window or resource unit');
 export const runSchema=z.object({key:z.string().min(1).max(120),reservations:z.array(z.string().uuid()).min(2).max(20),pickupAt:time,deliverBy:time}).strict().refine(v=>v.deliverBy>v.pickupAt&&new Set(v.reservations).size===v.reservations.length,'Invalid run window or duplicate reservation');
 export function matchOffers(node,raw){
  const q=matchSchema.parse(raw);if(q.until<=node.clock())throw new Error('Request window expired');
- return node.state().availability.filter(s=>s.trusted&&!s.stale).flatMap(s=>s.offers.filter(o=>o.category===q.category&&o.unit===resourceUnits[q.category]&&o.zone===q.zone&&o.remaining>=q.quantity&&Math.max(o.availableFrom,q.from,node.clock())<Math.min(o.availableUntil,q.until)).map(o=>({owner:s.owner,offerId:o.id,revision:o.revision,quantity:q.quantity,from:Math.max(o.availableFrom,q.from,node.clock()),until:Math.min(o.availableUntil,q.until),snapshotExpiresAt:s.validUntil,reason:'Category, unit, quantity, zone and time window match; earliest deadline first. Owner approval still required.'}))).sort((a,b)=>a.until-b.until||a.owner.localeCompare(b.owner)||a.offerId.localeCompare(b.offerId));
+ const measure=q.unit??resourceUnits[q.category];
+ return node.state().availability.filter(s=>s.trusted&&!s.stale).flatMap(s=>s.offers.filter(o=>o.category===q.category&&o.unit===measure&&o.zone===q.zone&&o.remaining>=q.quantity&&Math.max(o.availableFrom,q.from,node.clock())<Math.min(o.availableUntil,q.until)).map(o=>({owner:s.owner,offerId:o.id,revision:o.revision,quantity:q.quantity,from:Math.max(o.availableFrom,q.from,node.clock()),until:Math.min(o.availableUntil,q.until),snapshotExpiresAt:s.validUntil,reason:'Category, unit, quantity, zone and time window match; earliest deadline first. Owner approval still required.'}))).sort((a,b)=>a.until-b.until||a.owner.localeCompare(b.owner)||a.offerId.localeCompare(b.offerId));
 }
 function readRun(node,id){const r=node.store.get('delivery_runs',id);if(!r)throw new Error('Unknown delivery run');return r;}
 function intents(node,terms){return terms.reservations.map(id=>{const i=node.store.get('intents',id);if(!i)throw new Error('Run requires locally requested reservations');return i;});}

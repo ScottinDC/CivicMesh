@@ -1,0 +1,9 @@
+{
+  "contract": "civicmesh-app/1",
+  "id": "housing",
+  "version": 1,
+  "resources": [
+    { "category": "housing:emergency_bed", "unit": "bed", "label": "Emergency bed" },
+    { "category": "housing:transitional_unit", "unit": "unit", "label": "Transitional housing unit" }
+  ]
+}

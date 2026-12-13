@@ -4,7 +4,7 @@
 
 ## Export contract
 
-The organization's software, or a small local converter, produces one JSON file per source system. The file is a **complete snapshot** of that system's current CivicMesh allocations, not its total inventory. It has `format: "civicmesh-offers/1"`, the local node's `owner` ID, a stable `source.system` ID, a strictly increasing integer `source.revision`, an actual source `observedAt` time in UTC epoch milliseconds, and up to 100 offers. Each offer has an opaque, stable `sourceId`, category, matching unit, positive allocated quantity, Alameda/Oakland zone, start/end UTC epoch milliseconds, and explicit `network` or `private` visibility. Unknown fields, including names, notes and addresses, are rejected.
+The organization's software, or a small local converter, produces one JSON file per source system. The file is a **complete snapshot** of that system's current CivicMesh allocations, not its total inventory. It has `format: "civicmesh-offers/1"`, the local node's `owner` ID, a stable `source.system` ID, a strictly increasing integer `source.revision`, an actual source `observedAt` time in UTC epoch milliseconds, and up to 100 offers. Each offer has an opaque, stable `sourceId`, category, matching unit, positive allocated quantity, exact-match zone code, start/end UTC epoch milliseconds, and explicit `network` or `private` visibility. The original food categories keep fixed units; new app categories must be namespaced and should follow a versioned [resource profile](app-developer-kit.md). Unknown fields, including names, notes and addresses, are rejected.
 
 For example, a converter can emit this shape with its own actual allocation values and source revision:
 

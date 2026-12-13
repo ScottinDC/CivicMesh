@@ -33,7 +33,7 @@ npm start -- north-aid
 
 The first command prints the public key and configuration path; the private key remains in `private.pem` and must never be shared. It refuses an existing node directory. Each organization runs this setup for itself. The node starts with no offers and no trusted peers. To trust another organization, exchange public keys and endpoint addresses through an independently verified channel, then add a peer entry to each organization's own `node.json` and restart the node. A peer entry has the form `"peer-id": { "name": "Peer name", "publicKey": "PEM PUBLIC KEY", "url": "http://127.0.0.1:8811/peer" }`. The two nodes must pin each other's actual keys. Local HTTP endpoints are for loopback testing; remote use requires a separately reviewed HTTPS deployment. This setup does not create a public DHT or central registry.
 
-The current offer and matching vocabulary still accepts only Alameda/Oakland zones. Single-node setup removes the fixed organization list, but it does not make the resource taxonomy or remote hosting production-ready. See the [provider-neutral file-export connector](file-export.md) for a reviewed way to publish capacity from an organization's existing software.
+The core accepts exact-match zone codes and namespaced resource categories for applications beyond the original Alameda/Oakland food fixtures. The [app developer kit](app-developer-kit.md) supplies versioned food and housing profiles. A zone code is not a geographic boundary or proof of service eligibility; participating organizations must agree on its meaning. Remote hosting remains separate deployment work. See the [provider-neutral file-export connector](file-export.md) for a reviewed way to publish capacity from existing software.
 
 | Node | Default loopback port |
 | --- | --- |
@@ -171,7 +171,7 @@ This prioritizes preventing over-allocation over accepting commitments during a 
 
 The [file-export connector](file-export.md) is the preferred first pilot path for software that can produce a small JSON export of an explicitly approved CivicMesh allocation. It supports preview, exact administrator approval, monotonic source revisions, withdrawal and quarantine of changed committed stock. It has no provider credentials or automatic provider writeback.
 
-The shared vocabulary supports pantry boxes, prepared meals, produce, transport, storage, dining seats and meal batches. `resourceUnits` in `src/federation/protocol.js` defines categories/units. An operator can publish a strict JSON offer:
+The original vocabulary supports pantry boxes, prepared meals, produce, transport, storage, dining seats and meal batches; `resourceUnits` keeps their fixed category/unit pairs. New apps use versioned profiles with namespaced categories and exact units. An operator can publish a strict JSON offer:
 
 ```sh
 npm run federation -- garden publish /absolute/path/to/offer.json
@@ -200,7 +200,7 @@ The operator's node owns the offer; input cannot impersonate another owner. Allo
 | Community dining | Seat quantity, host approval, limited sharing, idempotent booking | Identity, guest consent, moderation, dietary details, private address release and incident handling |
 | Bulk meal deals | Meal quantities, supplier approval, reservation states | Minimum-buy thresholds, deadlines, aggregation, conditional commitment, payments/refunds and cancellation |
 
-Tests exercise seats and meal batches through this same lifecycle. They do not implement household safety or all-or-nothing group purchasing. Geography remains limited to Alameda/Oakland and initialized node identities remain the six synthetic organizations. Extend schemas, onboarding and compatibility tests when adding real organizations, regions or resource classes. Commercial metadata should be a reviewed extension rather than arbitrary free text.
+Tests exercise seats, meal batches and the food and housing starter profiles through this same lifecycle. They do not implement household safety, housing placement decisions or all-or-nothing group purchasing. Nodes may use independent organization IDs; zone codes are syntactic exact-match labels, with no geographic geometry or cross-organization taxonomy governance yet. Commercial metadata should be a reviewed app extension rather than arbitrary peer-facing free text.
 
 ## Independent-node dashboard
 
