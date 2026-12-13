@@ -30,7 +30,7 @@
     "exchange": "node apps/server.js exchange",
     "mcp:app": "node src/app/mcp.js",
     "pilot:local": "node scripts/food-pair.js",
-    "pilot:food": "node --test --test-concurrency=1 test/food-field.test.js test/food-pilot.test.js test/food-operations.test.js test/connected-pilot.test.js",
+    "pilot:food": "node --test --test-concurrency=1 test/food-network.test.js test/food-field.test.js test/food-pilot.test.js test/food-operations.test.js test/connected-pilot.test.js",
     "app:check": "node --test --test-concurrency=1 test/app-contract.test.js test/mesh-app.test.js test/companion.test.js",
     "app:schemas": "node scripts/build-app-schemas.js",
     "mcp:federation": "node src/federation/mcp.js",

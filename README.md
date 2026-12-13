@@ -8,6 +8,8 @@ This is a local synthetic pilot, not a production service. The six example organ
 
 ## Applications
 
+[Coordinate a harvest and split surplus across pantries](docs/food-community.md) · [Stewardship and signed profile updates](docs/stewardship.md)
+
 [**Start the persistent Food pilot**](docs/food-network.md) with `npm run pilot:local`. Garden and Pantry operate independent nodes with overlapping Alameda service areas. The nonprofit steward publishes open-source updates. Operators choose releases, partners and data sharing. Peers can redistribute signed archives.
 
 [Rehearse a Food rescue](docs/connected-food.md#rehearse-the-complete-rescue) with `npm run pilot:food`. The two-organization exercise uses disposable local HTTPS endpoints and synthetic inventory.

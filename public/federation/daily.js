@@ -1,3 +1,4 @@
+import {overlap} from './harvest.js';
 import {download} from './pilot.js';
 
 const slot=900000;
@@ -15,7 +16,7 @@ export function health(state,id,now){
 export function matches(state,terms,start,stops=1,ignore){
   const end=start+stops*slot;
   if(!Number.isFinite(start)||start<Math.max(state.now,terms.availableFrom)||end>terms.availableUntil)return [];
-  return (state.food.shifts??[]).filter(s=>s.zone===terms.zone&&s.unit===terms.unit&&
+  return (state.food.shifts??[]).filter(s=>overlap(s.zone,terms.zone)&&s.unit===terms.unit&&
     s.capacity>=terms.quantity&&s.from<=start&&s.until>=end&&
     !state.food.pickups.some(p=>p.id!==ignore&&p.volunteer===s.volunteer&&start<p.until&&p.at<end));
 }
@@ -107,7 +108,7 @@ export function renderDaily(root,state,{el,field,area,button,can,send,now,date,l
   for(const d of f.donations){
     const lot=lots.get(d.offerId);
     if(!lot)flags.push(d.id+' · Original lot unavailable');
-    else if(d.originalQuantity!=null&&d.originalQuantity!==lot.quantity)
+    else if(!state.community?.divisions.some(split=>split.id===d.offerId)&&d.originalQuantity!=null&&d.originalQuantity!==lot.quantity)
       flags.push(d.id+' · Donated '+d.originalQuantity+' · current total '+lot.quantity+' · allocated '+(lot.quantity-lot.remaining)+' '+lot.unit);
   }
   for(const r of [...(state.deliveries??[]),...active.filter(i=>slots.get(i.id)?.stage==='collected').map(i=>({...i.terms,...slots.get(i.id)}))]){

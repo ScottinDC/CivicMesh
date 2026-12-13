@@ -1,3 +1,5 @@
+import {communityAction} from './community.js';
+import {updateAction} from './updates.js';
 import {boardAction,boardState,cleanBoard,submitGuest,accepting} from './board.js';
 import {staffInvites} from './staff.js';
 import {remoteAllowed} from './remote.js';
@@ -133,6 +135,8 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
       if (payload.action.startsWith('staff-')) return send(200,{result:staffAction(node,payload)});
       if (browserApi) {
         const command = dashboardCommand.parse(payload);
+        if(command.action.startsWith('update-'))return send(200,{result:await updateAction(node,command)});
+        if(command.action.startsWith('community-'))return send(200,{result:await communityAction(node,command)});
         if(command.action.startsWith('board-'))return send(200,{result:await boardAction(node,command)});
         if(command.action.startsWith('partner-'))return send(200,{result:partnerAction(node,command)});
         if(command.action==='live-review'){

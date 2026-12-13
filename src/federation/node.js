@@ -1,3 +1,5 @@
+import {communityPeer} from './community.js';
+import {sharedPackage} from './updates.js';
 import {boardPeer} from './board.js';
 import { appendEvent } from './ledger.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -53,7 +55,7 @@ export class FederationNode {
       }
     }
   }
-  used(offerId, excludingReservationId) { return this.store.all('reservations').filter(r => r.id !== excludingReservationId && r.terms.offerId === offerId && ['held', 'committed', 'fulfilled'].includes(r.status)).reduce((n, r) => n + r.terms.quantity, 0); }
+  used(offerId, excludingReservationId) { return this.store.get('division',offerId)?.original ?? this.store.all('reservations').filter(r => r.id !== excludingReservationId && r.terms.offerId === offerId && ['held', 'committed', 'fulfilled'].includes(r.status)).reduce((n, r) => n + r.terms.quantity, 0); }
   canShare(offer, peer) {
     if (offer.visibility !== 'network') return false;
     const a = offer.audience;
@@ -94,6 +96,8 @@ export class FederationNode {
     });
   }
   dispatch(e) {
+    if(e.operation==='app-package')return sharedPackage(this,e.payload);
+    if(['community','introduction'].includes(e.operation))return communityPeer(this,e);
     if(['food-board','food-receipt'].includes(e.operation))return boardPeer(this,e);
     if (e.operation === 'availability') { empty.parse(e.payload); return this.available(e.issuer); }
     if (e.operation === 'reserve') {
@@ -273,13 +277,14 @@ export class FederationNode {
   }
   setVisibility(offerId, visibility) {
     z.enum(['network', 'private']).parse(visibility);
-    return this.store.transaction(() => { const o = this.store.get('offers', offerId); if (!o) throw new Error('Unknown local offer'); o.visibility = visibility; o.revision++; this.store.put('offers', o); this.audit('visibility_changed', offerId); return o; });
+    return this.store.transaction(() => { const o = this.store.get('offers', offerId); if (!o||o.status==='divided') throw new Error('Unknown local offer'); o.visibility = visibility; o.revision++; this.store.put('offers', o); this.audit('visibility_changed', offerId); return o; });
   }
   publishOffer(raw, expectedRevision) {
     const input = offerInputSchema.parse(raw);
     if (input.availableUntil <= this.clock()) throw new Error('Offer already expired');
     const publish = () => {
       this.expire(); const old = this.store.get('offers', input.id);
+      if(old&&this.store.get('division',input.id))throw Error('Divided lot cannot be edited');
       if (expectedRevision !== undefined && ((old?.revision ?? 0) !== expectedRevision ||
           (old && old.source.provider !== 'local-operator'))) throw Error('Refresh local inventory');
       if (old?.source.provider === 'file-export') throw new Error('Use the reviewed import to update this offer');

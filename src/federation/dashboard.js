@@ -1,3 +1,5 @@
+import {communityCommands,communityState} from './community.js';
+import {updateCommands,updateState} from './updates.js';
 import {boardCommands} from './board.js';
 import {reconcileCommand,deliveries} from './reconcile.js';
 import {intakeCommands} from './intake.js';
@@ -31,7 +33,7 @@ const id = z.string().uuid();
 const action = name => z.object({ action: z.literal(name), id }).strict();
 export const dashboardCommand = z.discriminatedUnion('action', [
   reconcileCommand,
-  z.object({action:z.literal('partner-inspect'),card:z.string().max(8192)}).strict(),
+  z.object({action:z.literal('partner-inspect'),card:z.string().max(8192),credential:z.string().max(4096).optional()}).strict(),
   z.object({action:z.literal('partner-accept'),card:z.string().max(8192),fingerprint:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),
   z.object({action:z.literal('partner-remove'),id:z.string().regex(/^[a-z][a-z0-9-]{0,39}$/)}).strict(),
   z.object({action:z.literal('live-review'),provider:z.enum(['google','airtable']),review:z.string().regex(/^[a-f0-9]{64}$/).optional()}).strict(),
@@ -39,7 +41,7 @@ export const dashboardCommand = z.discriminatedUnion('action', [
   z.object({action:z.literal('sheet-preview')}).strict(),
   z.object({action:z.literal('sheet-apply'),review:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),
   z.object({action:z.literal('food-alerts')}).strict(),
-  ...boardCommands,...staffCommands, ...foodCommands, ...intakeCommands,
+  ...updateCommands,...communityCommands,...boardCommands,...staffCommands, ...foodCommands, ...intakeCommands,
   z.object({action:z.literal('desk-invite')}).strict(),
   z.object({action:z.literal('publish'),revision:z.number().int().nonnegative(),
     offer:offerInputSchema.refine(o=>z.string().uuid().safeParse(o.id).success)}).strict(),
@@ -62,6 +64,8 @@ const assets = new Map([
   ['/donate.js',['donate.js','text/javascript; charset=utf-8']],
   ['/activate',['activate.html','text/html; charset=utf-8']],
   ['/activate.js',['activate.js','text/javascript; charset=utf-8']],
+  ['/harvest.js',['harvest.js','text/javascript; charset=utf-8']],
+  ['/community.js',['community.js','text/javascript; charset=utf-8']],
   ['/board.js',['board.js','text/javascript; charset=utf-8']],
   ['/pickup',['pickup.html','text/html; charset=utf-8']],
   ['/pickup.js',['pickup.js','text/javascript; charset=utf-8']],
@@ -87,7 +91,7 @@ export function dashboardAsset(path) {
 }
 export function dashboardState(node) {
   const state=node.state({ desk: true });
-  return { catalog, ...state, syncHealth:state.peers.map(id=>node.store.get('sync_health',id)).filter(Boolean), deliveries:deliveries(node), profile:node.store.get('meta','desk-profile'), food:foodState(node,state), now: node.clock(), organization: { id: node.id, name: node.name },
+  return { ...updateState(node,catalog), community:communityState(node), ...state, syncHealth:state.peers.map(id=>node.store.get('sync_health',id)).filter(Boolean), deliveries:deliveries(node), profile:node.store.get('meta','desk-profile'), food:foodState(node,state), now: node.clock(), organization: { id: node.id, name: node.name },
     directoryPeers:Object.keys(node.peers).filter(id=>node.peers[id].explicitOnly),
     peerNames: Object.fromEntries(Object.entries(node.peers).map(([id, peer]) => [id, peer.name || organizations.find(o => o.id === id)?.name || id])) };
 }

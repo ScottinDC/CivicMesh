@@ -1,3 +1,5 @@
+import {usableFeeds} from './community.js';
+import {overlap} from '../../public/federation/harvest.js';
 import {z} from 'zod';
 import {randomUUID} from 'node:crypto';
 import {nodeId,zone,TTL,fingerprint} from './protocol.js';
@@ -29,6 +31,7 @@ const day=86400000;
 export function cleanBoard(n){
   const now=n.clock();
   for(const [bucket,expired] of [
+    ['community',r=>r.until<=now],['referrals',r=>r.expiresAt<=now],['harvest',r=>r.end+7*day<=now],
     ['guest_food',r=>r.expires<=now||r.at+7*day<=now],
     ['food_needs',r=>r.deadline<=now],['food_feeds',r=>r.until<=now],
     ['food_shifts',r=>r.purgeAt<=now],['food_feedback',r=>r.purgeAt<=now]
@@ -52,7 +55,7 @@ export function submitGuest(n,raw){
 export function boardPeer(n,e){
   if(e.operation==='food-board'){
     const request=z.object({areas}).strict().parse(e.payload);
-    const common=profile(n).filter(a=>request.areas.includes(a));
+    const common=profile(n).filter(a=>request.areas.some(b=>overlap(a,b)));
     return {areas:common,needs:n.store.all('food_needs').filter(r=>r.peer===e.issuer&&common.includes(r.zone)&&r.deadline>n.clock())
       .map(({peer,...row})=>row)};
   }
@@ -75,7 +78,7 @@ export async function boardAction(n,c){
     const requested=profile(n);
     const {result,proof}=await n.exchange(c.peer,'food-board',{areas:requested});
     const data=feed.parse(result);
-    if(!Object.hasOwn(n.peers,c.peer)||data.areas.some(a=>!requested.includes(a))||
+    if(!Object.hasOwn(n.peers,c.peer)||data.areas.some(a=>!requested.some(b=>overlap(a,b)))||
        data.needs.some(r=>!data.areas.includes(r.zone)))throw Error('Area mismatch');
     n.store.put('food_feeds',{...data,id:c.peer,until:Math.min(now+TTL,proof.expiresAt)});
     return {count:data.needs.length};
@@ -131,6 +134,6 @@ export function boardState(n,admin){
   const visible=b=>n.store.all(b).map(({proof,...row})=>row);
   return {enabled:accepting(n),pending:admin?n.store.all('guest_food'):[],
     needs:n.store.all('food_needs').filter(r=>r.deadline>n.clock()&&Object.hasOwn(n.peers,r.peer)),
-    feeds:n.store.all('food_feeds').filter(r=>r.until>n.clock()&&Object.hasOwn(n.peers,r.id)),
+    feeds:usableFeeds(n),
     incoming:visible('food_incoming'),outgoing:visible('food_outgoing')};
 }

@@ -1,3 +1,4 @@
+import {renderCommunity,renderUpdates} from './community.js';
 import {renderBoard} from './board.js';
 import {renderDaily} from './daily.js';
 import {renderNetwork} from './network.js';
@@ -114,21 +115,24 @@ export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,sel
   if(activeApp==='food'){
     if(state.food)renderDaily(root,state,{el,field,area,button,can,send,now,date,localTime},shortages(state,now()));
     if(state.board)renderBoard(root,state,{el,field,button,send,can,date,now,localTime,resources,gaps:shortages(state,now())});
+    if(state.community&&state.board)renderCommunity(root,state,{el,button,field,can,send,api,now,date,localTime});
     if(state.directoryPeers) renderNetwork(root,state,{el,button,field,can,api,send,now});
     stock.sort((a,b)=>a.availableUntil-b.availableUntil);
     if(state.food) renderFood(root,state,{field,resources,area,el,button,can,send,date,localTime,now});
     root.append(el('h3','Lots by expiration'));
   }
+  if(state.updates&&can('update-stage'))renderUpdates(root,state,profile,{el,button,field,send});
   for(const o of stock){
     const row=el('div',undefined,'offer');
     if(activeApp==='food'){
       row.append(el('span',stockStatus(o,state.connections,now()),'badge'));
-      const donation=state.food?.donations?.find(d=>d.offerId===o.id);
+      const parent=state.community?.divisions.find(d=>d.remainderId===o.id||d.parts.some(p=>p.id===o.id));
+      const donation=state.food?.donations?.find(d=>d.offerId===(parent?.id??o.id));
       if(donation) row.append(el('p',donation.id+' · '+donation.storage+' · Reported allergens · '+(donation.allergens||'unknown')+' · Receiving · '+(donation.restrictions||'unspecified')+' · Confirm storage requirements privately before handoff.'));
     }
     row.append(el('strong',o.remaining+' of '+o.quantity+' '+o.unit+' · '+o.category+' · '+o.zone),
       el('p',date(o.availableFrom)+' – '+date(o.availableUntil)+' · '+(o.availableUntil<=now()?'Expired':o.visibility==='private'?'Private':'Shared with '+(o.audience?.peers.join(', ')||'network'))));
-    if(can('publish') && o.source.provider==='local-operator' && /^[0-9a-f-]{36}$/i.test(o.id)
+    if(can('publish') && !state.community?.divisions.some(d=>d.id===o.id) && o.source.provider==='local-operator' && /^[0-9a-f-]{36}$/i.test(o.id)
         && o.remaining===o.quantity && o.availableUntil>now()){
       const form=el('form'), amount=quantity(form,'New total',o.quantity);
       const save=el('button','Save count');save.dataset.permission='publish';form.append(save);

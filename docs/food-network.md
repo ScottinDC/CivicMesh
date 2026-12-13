@@ -16,7 +16,7 @@ One process runs both organizations. Each has a separate database, signing key a
 
 ## Practice a handoff
 
-1. Garden serves Alameda and Oakland. Pantry serves Alameda and Berkeley. Additional nodes may serve any of these areas. Area codes match exactly. In **Pantry needs and overlapping service areas**, Pantry shares a produce need addressed to Garden with a deadline and maximum quantity per delivery.
+1. Garden serves Alameda and Oakland. Pantry serves Alameda and Berkeley. Additional nodes may serve any of these areas. ZIP and neighborhood codes can overlap through [explicit parent areas](food-community.md). In **Pantry needs and overlapping service areas**, Pantry shares a produce need addressed to Garden with a deadline and maximum quantity per delivery.
 2. Garden checks Pantry. The check sends Garden's service codes directly to Pantry. The reply includes the intersection and needs addressed to Garden in that intersection. Refresh within two minutes. Withdrawn requests can remain visible until cache expiry.
 3. A Garden administrator can enable **Community donations** and share the form URL and area code. The form accepts synthetic quantities, expiry and storage only. No names or contact details. Review the reference with the donor separately. Confirm actual receipt before creating private stock. Delete unsuitable submissions. Explicitly share available stock with Pantry.
 4. Pantry refreshes Garden inventory and adds a volunteer shift. A rescue suggestion uses capacity, area, units, deadlines and a free 15-minute window. Check handling requirements independently. Draft one alternative, get approvals and assign the volunteer separately. Close fulfilled needs manually.
@@ -42,4 +42,4 @@ node scripts/app-release.js sign food 1.0.0 food.tar.gz steward-private.pem food
 node scripts/app-release.js verify food 1.0.0 food.tar.gz pinned-steward-public.pem food-release.json
 ```
 
-The steward signs once. Mirrors distribute the archive and manifest. Operators choose the expected application and version independently, verify the archive, review changes and test a backup before installing. Verification checks the signer, app, version and SHA-256 digest. It performs no installation. No real nonprofit signing identity ships in this repository.
+The steward signs once. Mirrors distribute the archive and manifest. Operators choose the expected application and version independently, verify the archive, review changes and test a backup before installing. The command checks the signer, app, version and SHA-256 digest. It performs no installation. The desk separately supports [reviewed, data-only profile updates](stewardship.md). No real nonprofit signing identity ships in this repository.

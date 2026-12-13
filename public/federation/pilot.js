@@ -40,12 +40,12 @@ export function renderProfile(root,state,{el,button,field,can,send}){
   const box=el('details'),form=el('form');
   box.open=!state.profile;
   box.append(el('summary','Organization setup · '+state.organization.name),form);
-  const areas=field(form,'Service areas, comma separated','text',state.profile?.areas.join(', ')??'Alameda');
+  const areas=field(form,'Areas separated by commas (e.g. ZIP:94501, Alameda:West)','text',state.profile?.areas.join(', ')??'Alameda');
   const hours=field(form,'Operating hours','text',state.profile?.hours??'',{placeholder:'Mon–Fri 9am–4pm',maxLength:100});
   const save=el('button','Save profile');save.dataset.permission='desk-profile';form.append(save);
   form.onsubmit=e=>{
     e.preventDefault();
-    send({action:'desk-profile',areas:areas.value.split(',').map(a=>a.trim()),hours:hours.value});
+    send({action:'desk-profile',areas:areas.value.split(',').map(a=>a.trim().replace(/^(\d{5})(?=:|$)/,'ZIP:$1').replace(/\s+/g,'_')),hours:hours.value});
   };
   box.append(button('Download partner invitation',async()=>{
     const card=await send({action:'desk-invite'});

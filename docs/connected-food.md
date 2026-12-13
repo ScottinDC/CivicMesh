@@ -26,7 +26,7 @@ Test the configured origin with a second device before distributing invitations.
 
 ## Map and readiness
 
-**Alameda · Food and pickups** uses the [attributed Alameda illustration](map-data-notice.md) with six fictional hubs. Select a pin to inspect available Food lots and committed pickups. Select your node for its shortages. Partners without an illustrative anchor appear separately. Distances are straight-line estimates between the five island anchors. Oakland is an inset. A service-area directions link opens Google Maps with the area code only. Verify the actual handoff location privately.
+With no approved partner locations, **Alameda · Food and pickups** uses the [attributed Alameda illustration](map-data-notice.md) with six fictional hubs. Select a pin to inspect available Food lots and committed pickups. Select your node for its shortages. Partners without an illustrative anchor appear separately. Distances are straight-line estimates between the five island anchors. Oakland is an inset. A service-area directions link opens Google Maps with the area code only. Verify the actual handoff location privately.
 
 **Pilot readiness and simulation** summarizes setup, signed snapshots, quarantined inventory, uncertain requests, discrepancies and verified deliveries. Refresh the desk and partners for current results. The calculator models a pantry donation constrained by demand and transport capacity. Change the received count to simulate a shortage. It never creates a reservation. Run `npm run pilot:food` for the three-node handoff drill and connected feature tests.
 

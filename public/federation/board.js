@@ -1,3 +1,4 @@
+import {overlap} from './harvest.js';
 import {download} from './pilot.js';
 import {matches} from './daily.js';
 
@@ -10,7 +11,7 @@ export function rescuePlans(s,now){
     const snapshot=s.availability.find(a=>a.owner===need.peer&&a.trusted&&!a.stale&&a.validUntil>now);
     if(!snapshot)continue;
     for(const o of snapshot.offers){
-      if(o.category!==need.category||o.zone!==need.zone||!o.remaining)continue;
+      if(o.category!==need.category||!overlap(o.zone,need.zone)||!o.remaining)continue;
       if(s.intents.some(i=>i.terms.supplier===need.peer&&i.terms.offerId===o.id&&
           ['draft','proposed','held','committed','uncertain'].includes(i.status)))continue;
       const until=Math.min(need.deadline,o.availableUntil);
@@ -59,7 +60,7 @@ export function renderBoard(root,s,{el,field,button,send,can,date,now,localTime,
     },'board-export'));
   }
   const board=section('Pantry needs and overlapping service areas');
-  board.append(el('p','Each check sends your service area codes to the selected partner. Shared areas use matching codes. Multiple organizations can serve each area.'));
+  board.append(el('p','Each check sends your service area codes to the selected partner. Parent areas include their named neighborhoods. Multiple organizations can serve each area.'));
   if(!s.profile||!s.peers.length)board.append(el('p','Save your service areas and connect a partner first.'));
   if(s.profile&&s.peers.length&&can('board-need')){
     const form=el('form'),partner=field(form,'Share with',s.peers.map(p=>[p,p]));

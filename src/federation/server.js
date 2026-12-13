@@ -1,3 +1,5 @@
+import {createPublicKey} from 'node:crypto';
+import {readFileSync} from 'node:fs';
 import {rotateBackups} from './recovery.js';
 import {remoteOrigin,startRemote} from './remote.js';
 import { loadConfig, configPath } from './config.js';
@@ -14,6 +16,7 @@ try {
 }
 const remote=remoteOrigin(process.env);
 const {server,node,handler}=createNodeServer(config,{remote});
+if(process.env.CIVICMESH_STEWARD_KEY)node.steward=createPublicKey(readFileSync(process.env.CIVICMESH_STEWARD_KEY));
 const secure=remote?startRemote(remote,handler,process.env):null;
 secure?.on('error',error=>{console.error(error.message);process.exitCode=1;stop();});
 server.listen(config.port, '127.0.0.1', () => {

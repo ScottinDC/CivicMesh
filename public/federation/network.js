@@ -77,56 +77,62 @@ export function renderNetwork(root,state,{el,button,field,can,api,send,now}){
   if(can('partner-inspect')){
     const card=el('textarea'),review=el('div');
     card.setAttribute('aria-label','Signed partner invitation JSON');
-    card.oninput=()=>review.replaceChildren();
-    directory.append(el('h3','Inspect a signed invitation'),card,button('Check invitation',async()=>{
-      const raw=card.value;
+    const credential=el('textarea');
+    credential.setAttribute('aria-label','Optional organization credential JSON');
+    credential.placeholder='Optional signed organization credential';
+    credential.oninput=card.oninput=()=>review.replaceChildren();
+    directory.append(el('h3','Inspect a signed invitation'),card,credential,button('Check invitation',async()=>{
+      const raw=card.value,attestation=credential.value;
       try{
-        const p=await api({action:'partner-inspect',card:raw});
-        if(raw!==card.value)return;
+        const p=await api({action:'partner-inspect',card:raw,credential:attestation||undefined});
+        if(raw!==card.value||attestation!==credential.value)return;
         review.replaceChildren(el('p',p.name+' · '+p.id+' · '+p.url),el('code',p.keyFingerprint));
+        if(p.attested)review.append(el('p','Steward signature verified. Confirm the endpoint independently.'));
         const key=field(review,'Enter the fingerprint verified separately','text','');
         review.append(button('Accept verified partner',()=>send({action:'partner-accept',card:raw,fingerprint:key.value.trim()}),'partner-accept'));
       }catch{review.textContent='Check the invitation signature, endpoint and expiry.';}
     },'partner-inspect'),review);
   }
 
-  const map=section('Alameda · Food and pickups'),canvas=el('div',undefined,'pilot-map'),info=el('div');
-  const image=el('img');image.alt='Alameda Island with six illustrative partner locations';image.loading='lazy';image.src='/pilot-map.svg';
-  canvas.append(image);
-  map.append(el('p','Fictional hub locations · straight-line estimates only. Confirm the pickup address privately. Area links open Google Maps and leave the desk.'),canvas,info);
-  const credit=el('a','Map data © OpenStreetMap contributors · ODbL');credit.href='https://www.openstreetmap.org/copyright';map.append(credit);
-  const resources=state.catalog.find(p=>p.id==='food').resources;
-  const food=o=>resources.some(r=>r.category===o.category&&r.unit===o.unit);
-  function show(id){
-    const local=id===state.node;
-    const lots=(local?state.ownOffers.filter(o=>['Available','Expires within 24 hours'].includes(stockStatus(o,state.connections,now()))):fresh(state,id,now())).filter(food);
-    info.replaceChildren(el('h3',local?state.organization.name:state.peerNames[id]??id));
-    const km=distance(state.node,id);
-    if(km!==null&&!local)info.append(el('p','About '+km.toFixed(1)+' km from your illustrative hub'));
-    for(const o of lots)info.append(el('p',o.zone+' · '+o.remaining+' '+o.unit+' · '+o.category+' · until '+new Date(o.availableUntil).toLocaleString()));
-    for(const zone of new Set(lots.map(o=>o.zone))){
-      const link=el('a','Directions to '+zone+' service area');
-      link.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(zone);
-      link.referrerPolicy='no-referrer';
-      info.append(link,el('br'));
+  if(!state.community?.point&&!state.community?.peers.some(p=>p.point)){
+    const map=section('Alameda · Food and pickups'),canvas=el('div',undefined,'pilot-map'),info=el('div');
+    const image=el('img');image.alt='Alameda Island with six illustrative partner locations';image.loading='lazy';image.src='/pilot-map.svg';
+    canvas.append(image);
+    map.append(el('p','Fictional hub locations · straight-line estimates only. Confirm the pickup address privately. Area links open Google Maps and leave the desk.'),canvas,info);
+    const credit=el('a','Map data © OpenStreetMap contributors · ODbL');credit.href='https://www.openstreetmap.org/copyright';map.append(credit);
+    const resources=state.catalog.find(p=>p.id==='food').resources;
+    const food=o=>resources.some(r=>r.category===o.category&&r.unit===o.unit);
+    function show(id){
+      const local=id===state.node;
+      const lots=(local?state.ownOffers.filter(o=>['Available','Expires within 24 hours'].includes(stockStatus(o,state.connections,now()))):fresh(state,id,now())).filter(food);
+      info.replaceChildren(el('h3',local?state.organization.name:state.peerNames[id]??id));
+      const km=distance(state.node,id);
+      if(km!==null&&!local)info.append(el('p','About '+km.toFixed(1)+' km from your illustrative hub'));
+      for(const o of lots)info.append(el('p',o.zone+' · '+o.remaining+' '+o.unit+' · '+o.category+' · until '+new Date(o.availableUntil).toLocaleString()));
+      for(const zone of new Set(lots.map(o=>o.zone))){
+        const link=el('a','Directions to '+zone+' service area');
+        link.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(zone);
+        link.referrerPolicy='no-referrer';
+        info.append(link,el('br'));
+      }
+      if(!lots.length)info.append(el('p','No current Food lots shown.'));
+      if(local)for(const g of shortages(state,now()))info.append(el('p',g.zone+' · short by '+g.missing+' '+g.unit,'warning'));
+      for(const i of state.intents.filter(i=>i.status==='committed'&&i.terms.supplier===id&&food(i.terms))){
+        const slot=state.food.pickups.find(s=>s.id===i.id);
+        info.append(el('p','Pickup · '+i.terms.quantity+' '+i.terms.unit+' · '+(slot?.at?new Date(slot.at).toLocaleString():'Check assignment')));
+      }
+      if(!local&&state.peers.includes(id)&&can('sync'))info.append(button('Refresh '+id,()=>send({action:'sync',peer:id}),'sync'));
     }
-    if(!lots.length)info.append(el('p','No current Food lots shown.'));
-    if(local)for(const g of shortages(state,now()))info.append(el('p',g.zone+' · short by '+g.missing+' '+g.unit,'warning'));
-    for(const i of state.intents.filter(i=>i.status==='committed'&&i.terms.supplier===id&&food(i.terms))){
-      const slot=state.food.pickups.find(s=>s.id===i.id);
-      info.append(el('p','Pickup · '+i.terms.quantity+' '+i.terms.unit+' · '+(slot?.at?new Date(slot.at).toLocaleString():'Check assignment')));
+    for(const id of Object.keys(anchors)){
+      const pin=button(id,()=>show(id));pin.className='pin-'+id;canvas.append(pin);
     }
-    if(!local&&state.peers.includes(id)&&can('sync'))info.append(button('Refresh '+id,()=>send({action:'sync',peer:id}),'sync'));
+    const others=[state.node,...state.peers].filter(id=>!Object.hasOwn(anchors,id));
+    if(others.length){
+      map.append(el('p','No mapped location'));
+      for(const id of others)map.append(button(id,()=>show(id)));
+    }
+    map.ontoggle=()=>{if(map.open)show(state.node);};
   }
-  for(const id of Object.keys(anchors)){
-    const pin=button(id,()=>show(id));pin.className='pin-'+id;canvas.append(pin);
-  }
-  const others=[state.node,...state.peers].filter(id=>!Object.hasOwn(anchors,id));
-  if(others.length){
-    map.append(el('p','No mapped location'));
-    for(const id of others)map.append(button(id,()=>show(id)));
-  }
-  map.ontoggle=()=>{if(map.open)show(state.node);};
   if(!can('live-review'))return;
   const source=section('Review Google Sheets or Airtable inventory');
   const provider=field(source,'Source',[['google','Google Sheets · Food'],['airtable','Airtable · mapped table']]);

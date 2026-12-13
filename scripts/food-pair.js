@@ -3,6 +3,7 @@ import {execFileSync} from 'node:child_process';
 import {existsSync,mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {once} from 'node:events';
+import {createPublicKey} from 'node:crypto';
 import {request} from 'node:https';
 import {register} from '../src/federation/register.js';
 import {loadConfig} from '../src/federation/config.js';
@@ -40,6 +41,7 @@ try{
     const config=loadConfig(file);
     const remote=new URL('https://127.0.0.1:'+(port+100));
     const app=createNodeServer(config,{remote,oauth:null,localPilot:true});
+    if(process.env.CIVICMESH_STEWARD_KEY)app.node.steward=createPublicKey(readFileSync(process.env.CIVICMESH_STEWARD_KEY));
     apps.push({...app,config,remote,fresh});
     if(fresh)intake(app.node,{action:'desk-profile',areas:served,hours:'Synthetic pilot'});
     await listen(app.server.listen(port,'127.0.0.1'));

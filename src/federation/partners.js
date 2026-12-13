@@ -1,3 +1,4 @@
+import {checkAttestation} from '../../scripts/organization-credential.js';
 import {inspectPeerCard} from './peer-card.js';
 import {fingerprint} from './protocol.js';
 
@@ -29,6 +30,9 @@ export function partnerAction(node,command){
       node.store.delete('cache',id);
       node.store.delete('sync_health',id);
       node.store.delete('food_feeds',id);
+      node.store.delete('community',id);
+      node.store.delete('referrals',id);
+      for(const item of node.store.all('offline'))if(item.peer===id)node.store.delete('offline',item.id);
       for(const need of node.store.all('food_needs'))if(need.peer===id)node.store.delete('food_needs',need.id);
       node.audit('partner_removed',id);
     });
@@ -39,7 +43,13 @@ export function partnerAction(node,command){
   const peer=inspectPeerCard(card,node.clock());
   const url=new URL(peer.url);
   if(url.pathname!=='/peer'||url.search||url.hash)throw Error('Expected a peer endpoint');
-  if(command.action==='partner-inspect')return peer;
+  if(command.action==='partner-inspect'){
+    if(command.credential){
+      checkAttestation(card,JSON.parse(command.credential),node.steward,node.clock());
+      return {...peer,attested:true};
+    }
+    return peer;
+  }
   if(peer.keyFingerprint!==command.fingerprint)throw Error('Verify the partner fingerprint separately');
   const old=node.store.get('partner_pins',peer.id);
   if(old&&old.digest!==peer.keyFingerprint)throw Error('Key change requires independent reconciliation');

@@ -85,10 +85,14 @@ test('a completed draft allows another same-quantity attempt while a failed resp
 });
 
 test('desk launches all profiles, pairs Food with Mobility and clears data on lock',async()=>{
- const s=stateFor('Admin',['state','prepare','publish','desk-profile','desk-invite','food-intake']);
+ const s=stateFor('Admin',['state','prepare','publish','desk-profile','desk-invite','food-intake','update-stage','community-save','community-event','community-read']);
+ s.board={needs:[],feeds:[],incoming:[],outgoing:[],pending:[]};
+ s.community={offline:[],divisions:[],peers:[],events:[]};
+ s.updates={configured:true,rows:[]};
  s.catalog=[...domains.keys()].map(id=>JSON.parse(readFileSync(new URL('../profiles/'+id+'.json',import.meta.url))));
  s.directoryPeers=[];s.deliveries=[];s.peerNames={garden:'Test garden'};
  s.food={donations:[],report:{deliveries:0,minutes:0,received:{},diverted:{},shortageUnits:{}},targets:[{id:'pantry_boxes:Alameda',category:'pantry_boxes',zone:'Alameda',minimum:20}],pickups:[]};
+ s.food.rolling={assigned:0,received:{},verified:0,volunteers:0,issues:0,missed:0};
  const offers=['pantry_boxes','mobility:delivery'].map(category=>({
    ...s.catalog.flatMap(p=>p.resources).find(r=>r.category===category),id:category,
    zone:'Alameda',remaining:5,availableFrom:s.now,availableUntil:s.now+3600000}));
@@ -101,6 +105,10 @@ test('desk launches all profiles, pairs Food with Mobility and clears data on lo
    buttons().find(b=>b.textContent.toLowerCase()===p.id).onclick();
    assert.ok(root.textContent.includes(p.resources[0].label));
  }
+ assert.match(root.textContent,/Community map and referrals/);
+ assert.match(root.textContent,/Harvests, volunteers and transport/);
+ assert.match(root.textContent,/Offline requests/);
+ assert.match(root.textContent,/Profile updates/);
  assert.match(root.textContent,/Today ·/);
  assert.match(root.textContent,/Setup and partner health/);
  assert.match(root.textContent,/Pilot performance and feedback/);
