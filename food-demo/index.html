@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>CivicMesh Food · Alameda practice kitchen</title><link rel="stylesheet" href="style.css">
+</head><body>
+<header><strong><span>✳</span> CivicMesh Food</strong><span class="pill">Practice mode</span></header>
+<main>
+<div class="top"><div><small>ALAMEDA / FOOD RESCUE</small><h1>Follow a donation.</h1>
+<p>Try each role, from the first offer to the pantry’s final count.</p></div>
+<label>Practice route<select id="route"></select></label></div>
+<ol id="progress" aria-label="Handoff progress"></ol>
+<div class="layout">
+<section aria-labelledby="action"><small id="role"></small><h2 id="action" tabindex="-1"></h2><p id="copy"></p>
+<form id="task"><label id="amount" hidden><span></span><input type="number" min="1" step="1" required></label><button id="next"></button></form>
+<div id="extra"></div><p id="notice" role="status"></p></section>
+<aside>
+<svg viewBox="0 0 320 125" aria-hidden="true"><path fill="#adc3a0" d="M0 85Q90 31 159 83T320 63V125H0Z"/>
+<circle fill="#edbb59" cx="255" cy="31" r="22"/>
+<path fill="#284f3d" d="M91 81Q23 59 54 14Q103 31 91 81M95 72Q81 22 127 11Q151 61 95 72M125 78Q138 24 192 38Q184 87 125 78"/>
+<circle fill="#ee8046" cx="170" cy="67" r="27"/><circle fill="#bb4e33" cx="220" cy="70" r="29"/>
+<path fill="#274534" d="M214 44L206 26L221 36L233 26L229 43L243 50L223 49L213 58Z"/>
+<path fill="#d5944b" d="M46 70H266L256 125H59Z"/><path stroke="#f6cb87" stroke-width="17" d="M45 81H268M51 105H261"/></svg>
+<div><small id="food"></small><h3 id="path"></h3><dl id="stats"></dl></div></aside>
+</div>
+<footer><span id="privacy">Synthetic data only. Progress is saved in this browser.</span><button class="quiet" id="reset">Restart route</button>
+<a href="https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/food-operations.md">Run your own pilot ↗</a></footer>
+</main><script type="module" src="app.js"></script></body></html>
