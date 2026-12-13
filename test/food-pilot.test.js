@@ -1,3 +1,5 @@
+import {intake} from '../src/federation/intake.js';
+import {readDonations,recommendations,reportRows} from '../public/federation/pilot.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -41,6 +43,11 @@ test('Food pilot · pantry, supplier and delivery partner coordinate two handoff
   rides.publishOffer({...trip,id:'east-van',zone:'Oakland'});
   await pantry.sync('rides');
   assert.deepEqual([...find().keys()],['Alameda','Oakland']);
+  const recommended=recommendations(dashboardState(pantry),{...lot,missing:6},now);
+  assert.equal(recommended.length,1);
+  assert.equal(recommended[0].quantity,6);
+  assert.equal(recommended[0].trip.peer,'rides');
+  assert.deepEqual(recommendations(dashboardState(pantry),{...lot,missing:6},now+121000),[]);
   const [pair]=find().get('Alameda');
   async function commit(item) {
     const {peer,offerId,quantity}=item;
@@ -67,10 +74,23 @@ test('Food pilot · pantry, supplier and delivery partner coordinate two handoff
   assert.throws(()=>foodAction(pantry,{action:'food-release',id,slotId:randomUUID()}),/Refresh/);
   foodAction(pantry,{action:'food-release',id,slotId:slot.slotId});
   foodAction(pantry,other);
+  const step=(stage,data={})=>foodAction(pantry,{action:'food-step',id:second,slotId:other.slotId,stage,...data});
+  assert.throws(()=>step('collected'),/stage/);
+  step('accepted');
+  assert.throws(()=>step('collected'),/slot/);
+  now+=61000;
+  step('collected');
+  assert.throws(()=>foodAction(pantry,{action:'food-release',id:second,slotId:other.slotId}),/collected/);
+  assert.throws(()=>step('delivered',{received:7,minutes:10}),/quantity/);
+  step('delivered',{received:5,minutes:30,shortage:3,diverted:true});
+  assert.equal(dashboardState(pantry).food.report.deliveries,0);
   assert.equal((await pantry.act(id,'fulfill')).status,'fulfilled');
   assert.equal((await pantry.act(ride,'fulfill')).status,'fulfilled');
   assert.equal((await pantry.act(second,'fulfill')).status,'fulfilled');
   assert.equal(dashboardState(pantry).food.pickups.length,0);
+  const report=dashboardState(pantry).food.report;
+  assert.deepEqual(report,{deliveries:1,minutes:30,received:{box:5},shortageUnits:{box:3},diverted:{box:5}});
+  assert.deepEqual(reportRows(report)[2],['volunteer_time','hours','0.50']);
   assert.equal(farm.used('boxes'),12);
   assert.equal(rides.used('delivery'),1);
   assert.doesNotMatch(JSON.stringify(farm.state()),/V-001/);
@@ -98,4 +118,26 @@ test('Food pilot · draft links leave recipients blank and encode message conten
     assert.doesNotMatch(href,/&bcc=|%0A|%0D/i);
     assert.match(href,/Pickup%20%26%20update%3F/);
   }
+});
+
+test('Food pilot · donation batch rollback, private inventory and duplicate protection',t=>{
+  const root=mkdtempSync(join(tmpdir(),'food-intake-'));
+  const node=new FederationNode(loadConfig(initializeOne(root,'farm','Farm',18400).config));
+  t.after(()=>{node.close();rmSync(root,{recursive:true,force:true});});
+  const header='reference,category,quantity,zone,expires,storage,weekly';
+  const line='A1,produce,12,Alameda,2099-01-01T12:00Z,chilled,yes';
+  const [row]=readDonations(header+'\n'+line);
+  assert.throws(()=>readDonations(header+'\n'+line+',extra'),/line/);
+  const submit=(...rows)=>intake(node,{action:'food-intake',rows});
+  assert.throws(()=>submit(row,{...row,reference:'A2',expires:1}),/expired/);
+  assert.equal(node.state().ownOffers.length,0);
+  assert.throws(()=>submit({...row,category:'transport'}));
+  submit(row);
+  assert.throws(()=>submit(row),/Already/);
+  const state=dashboardState(node);
+  assert.equal(state.ownOffers[0].unit,'kg');
+  assert.equal(state.ownOffers[0].quantity,12);
+  assert.equal(state.food.donations[0].weekly,true);
+  assert.equal(state.food.donations[0].storage,'chilled');
+  assert.equal(node.available('pantry').offers.length,0);
 });

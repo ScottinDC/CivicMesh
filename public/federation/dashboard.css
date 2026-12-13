@@ -9,3 +9,8 @@
 #apps label{min-width:0;max-width:100%}
 #apps .offer{overflow-wrap:anywhere}
 #agenda{white-space:pre-line;max-height:14rem;overflow:auto;color:var(--amber);line-height:1.9}
+#apps details{border-top:1px solid var(--line);padding:4px 0}
+#apps textarea{box-sizing:border-box;width:100%;min-height:7rem;padding:12px;font:inherit}
+#apps code,#apps pre{white-space:pre-wrap;overflow-wrap:anywhere}
+#apps .pickup{border-left:4px solid var(--ink)}
+@media(max-width:600px){#apps .pickup form,#apps form{display:grid;grid-template-columns:minmax(0,1fr)}#apps input,#apps select,#apps .pickup button{width:100%}#apps .pickup button{margin-top:8px}}

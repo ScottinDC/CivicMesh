@@ -37,3 +37,33 @@ Run `npm run pilot:food` with Node 24. The trial creates disposable pantry, farm
 ## Pilot acceptance
 
 Run the [coordinator drill](coordinator-drill.md) to check recovery from a lost response. Then practice a Food and Mobility handoff with two staff members. Record requested, committed and received quantities separately, elapsed time, shortages and duplicate drafts. Check that both parties agree before closing. Next priorities are real operator feedback, provider reconciliation and opt-in delivery of reminders.
+
+## From donation to impact report
+
+### Set up the desk
+
+After registration, unlock the organization desk as an administrator. Open **Organization setup**, enter service areas separated by commas and add operating hours. The first area fills in new forms. Hours are informational. Download the signed invitation for a local partner. It contains a public key and a loopback endpoint and expires after one day. Exchange it privately, [inspect the card](app-developer-kit.md#peer-introductions) and verify the fingerprint independently before pinning a peer. Downloading the card sends nothing and grants no access.
+
+### Receive privately
+
+Select **Food → Record a donation**. Give each arrival a unique reference. Record the quantity in boxes, kilograms or meals according to category. Record the storage requirement and the end of availability. A weekly template preselects the latest entry for the same category, area and storage type. Enter a fresh reference and expiry when the next delivery actually arrives.
+
+For bulk entry, paste plain CSV with this exact header and up to 50 rows. Use UTC timestamps, whole quantities and unquoted fields without commas. Replace the example dates as needed.
+
+```csv
+reference,category,quantity,zone,expires,storage,weekly
+F001,produce,12,Alameda,2027-01-15T17:00Z,chilled,yes
+F002,pantry_boxes,20,Oakland,2027-01-18T20:00Z,ambient,no
+```
+
+The third category is `prepared_meals`. Frozen donations use `frozen`. Preview and check every row before receiving. One duplicate or invalid entry rejects the batch. Check the resulting private lots, confirm storage arrangements directly with the partner and share each selected lot with one trusted peer. References and storage notes stay local.
+
+### Review shortage matches
+
+Set a stock minimum, refresh the relevant partners and open **Stock minimums and shortages**. The desk recommends up to three matching offers per shortage in the exact service area. Offers with overlapping delivery capacity come first, followed by earlier closing times and larger contributions. The suggestion caps quantity at the gap. Check actual parcel requirements separately. Drafting food leaves transport unreserved. Use **Find partner resources** for a paired search and approve each request independently.
+
+### Coordinate pickups and export results
+
+The responsive pickup view is for authorized coordinators on the local desk. Do not give volunteers staff credentials. A coordinator records acceptance and confirms collection inside the scheduled 15 minutes. The Maps link opens the service area only and leaves the desk. Verify the street address privately. Record actual quantity, volunteer minutes and units applied to a shortage. Mark diversion only if the full reported amount would otherwise have been discarded.
+
+Check reported amounts with the recipient before fulfilling the handoff. Reconcile discrepancies through the existing receipt process. **Food impact** includes only delivered volunteer assignments on fulfilled outgoing requests from this node. CSV totals use the reported quantities, with units kept separate. They exclude unassigned handoffs and do not automatically incorporate later receipt corrections. Shortage relief and avoided waste are staff estimates.

@@ -1,3 +1,5 @@
+import { intake } from './intake.js';
+import { createPeerCard } from './peer-card.js';
 import { foodAction } from './food.js';
 import { issueApp, revokeApp, authenticateApp, appAction } from '../app/api.js';
 import { verifyHistory, recordReceipt } from './ledger.js';
@@ -95,6 +97,8 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
       if (payload.action.startsWith('staff-')) return send(200,{result:staffAction(node,payload)});
       if (browserApi) {
         const command = dashboardCommand.parse(payload);
+        if (command.action==='desk-invite') return send(200,{result:createPeerCard(config,node.clock())});
+        if (['desk-profile','food-intake'].includes(command.action)) return send(200,{result:intake(node,command)});
         if (command.action.startsWith('food-')) return send(200,{result:foodAction(node,command)});
         if (command.action === 'publish') return send(200,{result:saveInventory(node,command)});
         if(command.action.startsWith('airtable-')) {

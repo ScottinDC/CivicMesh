@@ -1,3 +1,4 @@
+import {renderIntake,renderReport,recommendations} from './pilot.js';
 const day=86400000;
 export function stockStatus(o,connections,now) {
   const end=Math.min(o.availableUntil,o.expiresAt??Infinity);
@@ -35,12 +36,14 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
     }
     row.append(actions);
   };
+  if(can('food-intake')) renderIntake(root,state,{el,button,field,area,resources,now,localTime,send});
+  if(state.food.report) renderReport(root,state.food.report,{el,button});
   const targets=state.food.targets;
   const summary=el('details');
   summary.open=targets.length>0;
   summary.append(el('summary','Stock minimums and shortages'));
   if(can('food-target')){
-    const form=el('form'), category=field(form,'Food type',resources), zone=area(form,'Alameda');
+    const form=el('form'), category=field(form,'Food type',resources), zone=area(form,state.profile?.areas[0]??'Alameda');
     const minimum=field(form,'Minimum on hand','number',10,{min:0,max:100000});
     const save=el('button','Set minimum');save.dataset.permission='food-target';form.append(save);
     form.onsubmit=e=>{
@@ -54,6 +57,27 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
     const gap=gaps.find(g=>g.id===t.id);
     const r=resources.find(([id])=>id===t.category);
     summary.append(el('p',t.zone+' · '+r[1]+' · Minimum '+t.minimum+' · '+(gap?'Short by '+gap.missing:'Met'),gap?'warning':'muted'));
+    if(gap){
+      const options=recommendations(state,gap,now()).slice(0,3);
+      if(!options.length) summary.append(el('p','Refresh partners to look for nearby stock.','muted'));
+      for(const o of options){
+        const row=el('div',undefined,'offer');
+        row.append(el('strong',o.peer+' · '+o.quantity+' '+gap.unit+' · '+gap.zone),
+          el('p','Available until '+date(o.availableUntil)+' · '+(o.trip?'Delivery window overlaps '+o.trip.peer+' ('+o.trip.remaining+' parcels)':'Arrange pickup')));
+        if(can('prepare')){
+          const key=crypto.randomUUID();
+          const existing=state.intents.some(i=>i.terms.supplier===o.peer && i.terms.offerId===o.id &&
+            ['draft','proposed','held','committed','uncertain'].includes(i.status));
+          if(existing) row.append(el('p','Request in progress · See Your handoffs'));
+          else {
+            const draft=button('Draft food request',()=>send({action:'prepare',peer:o.peer,offerId:o.id,quantity:o.quantity,key}),'prepare');
+            draft.dataset.deadline=String(Math.min(o.deadline,o.availableUntil));
+            row.append(draft);
+          }
+        }
+        summary.append(row);
+      }
+    }
     if(gap) drafts(summary,'CivicMesh Food pilot. '+t.zone+' needs '+gap.missing+' '+gap.unit+' of '+t.category.replaceAll('_',' ')+'. Please confirm availability.');
   }
   root.append(summary);
@@ -61,14 +85,39 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
   root.append(el('h3','Volunteer pickups · '+confirmed.length),
     el('p','Draft links open your messaging app. Verify details and choose a recipient before sending. Use synthetic data only.','muted'));
   for(const {id,terms:t} of confirmed){
-    const row=el('div',undefined,'offer');
+    const row=el('div',undefined,'offer pickup');
     const slot=state.food.pickups.find(s=>s.id===id);
     row.append(el('strong',t.supplier+' · '+t.quantity+' '+t.unit+' · '+t.zone),
       el('p',date(t.availableFrom)+' – '+date(t.availableUntil)),el('small',id));
+    const directions=el('a','Open service area in Maps');
+    directions.href='https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(t.zone);
+    directions.referrerPolicy='no-referrer';
+    row.append(el('p','Confirm the pickup address privately. Opening Maps leaves the desk.'),directions);
     if(slot?.volunteer){
       row.append(el('p',slot.volunteer+' · '+date(slot.at)+' – '+date(slot.until)));
       if(slot.until>now()) drafts(row,'CivicMesh Food pilot. Please confirm pickup in '+t.zone+' at '+date(slot.at)+' (local time), '+t.quantity+' '+t.unit+'.');
-      if(can('food-release')) row.append(button('Release assignment',()=>send({action:'food-release',id,slotId:slot.slotId}),'food-release'));
+      const stage=slot.stage??'assigned';
+      row.append(el('p','Status · '+stage));
+      const step=(stage,data={})=>send({action:'food-step',id,slotId:slot.slotId,stage,...data});
+      if(can('food-step')){
+        if(stage==='assigned') row.append(button('Accept pickup',()=>step('accepted'),'food-step'));
+        if(stage==='accepted') row.append(button('Confirm collection',()=>step('collected'),'food-step'));
+        if(stage==='collected'){
+          const form=el('form');
+          const received=field(form,'Received ('+t.unit+')','number',undefined,{min:1,max:t.quantity});
+          const minutes=field(form,'Volunteer minutes','number',undefined,{min:1,max:1440});
+          const shortage=field(form,'Units applied to a shortage','number',0,{min:0,max:t.quantity});
+          const diverted=field(form,'Would all of this have been discarded?',[['no','No or unknown'],['yes','Yes']]);
+          const done=el('button','Record delivery');done.dataset.permission='food-step';form.append(done);
+          form.onsubmit=e=>{
+            e.preventDefault();
+            step('delivered',{received:Number(received.value),minutes:Number(minutes.value),shortage:Number(shortage.value),diverted:diverted.value==='yes'});
+          };
+          row.append(form);
+        }
+      }
+      if(stage==='delivered') row.append(el('p','Reported '+slot.received+' '+t.unit+'. Verify receipt under Your handoffs before fulfillment.'));
+      if(can('food-release') && !['collected','delivered'].includes(stage)) row.append(button('Release assignment',()=>send({action:'food-release',id,slotId:slot.slotId}),'food-release'));
     } else if(slot) row.append(el('p','Claimed in the Food app.'));
     else if(can('food-assign')){
       const earliest=Math.ceil(Math.max(now()+60000,t.availableFrom)/60000)*60000;

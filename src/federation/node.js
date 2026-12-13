@@ -264,7 +264,7 @@ export class FederationNode {
   publishOffer(raw, expectedRevision) {
     const input = offerInputSchema.parse(raw);
     if (input.availableUntil <= this.clock()) throw new Error('Offer already expired');
-    return this.store.transaction(() => {
+    const publish = () => {
       this.expire(); const old = this.store.get('offers', input.id);
       if (expectedRevision !== undefined && ((old?.revision ?? 0) !== expectedRevision ||
           (old && old.source.provider !== 'local-operator'))) throw Error('Refresh local inventory');
@@ -273,7 +273,8 @@ export class FederationNode {
       const record = { ...input, owner: this.id, kind: 'offer', status: 'open', revision: (old?.revision || 0) + 1,
         reserved: 0, fulfilled: 0, observedAt: this.clock(), expiresAt: input.availableUntil, source: { provider: 'local-operator', recordId: input.id } };
       this.store.put('offers', record); this.audit('offer_published', input.id); return record;
-    });
+    };
+    return this.store.db.isTransaction ? publish() : this.store.transaction(publish);
   }
   flush() {
     return this.store.transaction(() => {

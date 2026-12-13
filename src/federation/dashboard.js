@@ -1,3 +1,4 @@
+import {intakeCommands} from './intake.js';
 import {foodCommands, foodState} from './food.js';
 import {staffCommands} from './staff.js';
 import { domains } from '../../apps/domains.js';
@@ -27,7 +28,8 @@ export function saveInventory(node, {offer, revision}) {
 const id = z.string().uuid();
 const action = name => z.object({ action: z.literal(name), id }).strict();
 export const dashboardCommand = z.discriminatedUnion('action', [
-  ...staffCommands, ...foodCommands,
+  ...staffCommands, ...foodCommands, ...intakeCommands,
+  z.object({action:z.literal('desk-invite')}).strict(),
   z.object({action:z.literal('publish'),revision:z.number().int().nonnegative(),
     offer:offerInputSchema.refine(o=>z.string().uuid().safeParse(o.id).success)}).strict(),
   z.object({action:z.literal('match-offers'),query:matchSchema}).strict(),
@@ -45,6 +47,7 @@ export const dashboardCommand = z.discriminatedUnion('action', [
 ]);
 
 const assets = new Map([
+  ['/pilot.js',['pilot.js','text/javascript; charset=utf-8']],
   ['/food.js',['food.js','text/javascript; charset=utf-8']],
   ['/workspace.js',['workspace.js','text/javascript; charset=utf-8']],
   ['/staff.js',['staff.js','text/javascript; charset=utf-8']],
@@ -61,6 +64,6 @@ export function dashboardAsset(path) {
 }
 export function dashboardState(node) {
   const state=node.state({ desk: true });
-  return { catalog, ...state, food:foodState(node,state), now: node.clock(), organization: { id: node.id, name: node.name },
+  return { catalog, ...state, profile:node.store.get('meta','desk-profile'), food:foodState(node,state), now: node.clock(), organization: { id: node.id, name: node.name },
     peerNames: Object.fromEntries(Object.entries(node.peers).map(([id, peer]) => [id, peer.name || organizations.find(o => o.id === id)?.name || id])) };
 }

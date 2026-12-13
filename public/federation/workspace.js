@@ -1,3 +1,4 @@
+import {renderProfile} from './pilot.js';
 import {stockStatus, shortages, renderFood} from './food.js';
 const title = id => id[0].toUpperCase()+id.slice(1);
 const localTime = time => new Date(time-new Date(time).getTimezoneOffset()*60000).toISOString().slice(0,16);
@@ -20,7 +21,7 @@ export function schedule(state, now) {
     if (o.remaining>0 && o.availableUntil>now) add(o.availableUntil,'Stock expires · '+o.category+' · '+o.remaining+' '+o.unit);
   }
   for(const gap of shortages(state,now)) add(0,'Short by '+gap.missing+' '+gap.unit+' · '+gap.category+' · '+gap.zone);
-  for(const slot of state.food?.pickups??[]) if(slot.volunteer)
+  for(const slot of state.food?.pickups??[]) if(slot.volunteer && slot.stage!=='delivered')
     add(slot.at,'Food pickup · '+slot.volunteer+' · '+(slot.until<=now?'Check completion':'15 minutes'));
   return events.sort((a,b)=>a.at-b.at);
 }
@@ -101,6 +102,7 @@ export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,sel
   }
   const quantity=(form,label,value)=>field(form,label,'number',value,{min:1,max:100000});
   const area=(form,value)=>field(form,'Service area','text',value,{pattern:'[A-Za-z][A-Za-z0-9_:\\-]{0,79}'});
+  renderProfile(root,state,{el,button,field,can,send});
   const resources=profile.resources.map(r=>[r.category,r.label+' ('+r.unit+')']);
   if(activeApp==='food'){
     stock.sort((a,b)=>a.availableUntil-b.availableUntil);
@@ -109,7 +111,11 @@ export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,sel
   }
   for(const o of stock){
     const row=el('div',undefined,'offer');
-    if(activeApp==='food') row.append(el('span',stockStatus(o,state.connections,now()),'badge'));
+    if(activeApp==='food'){
+      row.append(el('span',stockStatus(o,state.connections,now()),'badge'));
+      const donation=state.food?.donations?.find(d=>d.offerId===o.id);
+      if(donation) row.append(el('p',donation.id+' · '+donation.storage+' · Confirm storage requirements privately before handoff.'));
+    }
     row.append(el('strong',o.remaining+' of '+o.quantity+' '+o.unit+' · '+o.category+' · '+o.zone),
       el('p',date(o.availableFrom)+' – '+date(o.availableUntil)+' · '+(o.availableUntil<=now()?'Expired':o.visibility==='private'?'Private':'Shared with '+(o.audience?.peers.join(', ')||'network'))));
     if(can('publish') && o.source.provider==='local-operator' && /^[0-9a-f-]{36}$/i.test(o.id)
@@ -120,6 +126,12 @@ export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,sel
       const update=changes=>send({action:'publish',revision:o.revision,
         offer:{id,category,unit,zone,availableFrom,availableUntil,visibility,audience,quantity:o.quantity,...changes}});
       form.onsubmit=e=>{e.preventDefault();update({quantity:Number(amount.value)});};
+      if(visibility==='private' && peers.length){
+        const peer=field(form,'Share with',[['','Choose partner'],...peers.map(p=>[p,p])],'',{required:false});
+        form.append(button('Share current lot',()=>{
+          if(peer.value) update({visibility:'network',audience:{peers:[peer.value],groups:[]}});
+        },'publish'));
+      }
       if(visibility==='network') form.append(button('Make private',()=>update({visibility:'private',audience:undefined}),'publish'));
       row.append(form);
     }
@@ -129,7 +141,7 @@ export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,sel
     const details=el('details'), form=el('form');
     details.append(el('summary','Add inventory'),form);root.append(details);
     const category=field(form,'Resource',resources);
-    const amount=quantity(form,'Quantity',1),zone=area(form,'Alameda');
+    const amount=quantity(form,'Quantity',1),zone=area(form,state.profile?.areas[0]??'Alameda');
     const start=field(form,'Available from','datetime-local',localTime(now()));
     const end=field(form,'Available until','datetime-local',localTime(now()+14400000));
     const peer=field(form,'Visibility',[['','Private'],...peers.map(p=>[p,'Share with '+p])],'',{required:false});
@@ -152,7 +164,7 @@ export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,sel
   const extras=catalog.filter(p=>p!==profile).flatMap(p=>p.resources.map(r=>[r.category,title(p.id)+' · '+r.label+' ('+r.unit+')']));
   const first=field(form,'Resource',resources,plan.first), count=quantity(form,'Quantity',plan.count??1);
   const second=field(form,'Pair with',[['','No second resource'],...extras],plan.second??(activeApp==='food'?'mobility:delivery':''),{required:false});
-  const other=quantity(form,'Second quantity',plan.other??1), zone=area(form,plan.zone??'Alameda');
+  const other=quantity(form,'Second quantity',plan.other??1), zone=area(form,plan.zone??state.profile?.areas[0]??'Alameda');
   const start=field(form,'Needed from','datetime-local',plan.start??localTime(now()));
   const end=field(form,'Needed until','datetime-local',plan.end??localTime(now()+14400000));
   const search=el('button','Find matches');form.append(search);
