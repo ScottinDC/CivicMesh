@@ -34,9 +34,9 @@ export function volunteerLinks(node){
     authorizeStaff(node,owner,'pickup-link');
     const {slot,terms}=active(id,slotId);
     const cmd=z.object({stage:z.enum(['check','declined','accepted','collected','delivered']),
-      received:z.number().int().positive().optional(),minutes:z.number().int().positive().optional()}).strict().parse(raw);
+      collected:z.number().int().positive().optional(),received:z.number().int().positive().optional(),minutes:z.number().int().positive().optional()}).strict().parse(raw);
     if(cmd.stage==='check') return {stage:slot.stage??'assigned',at:slot.at,until:slot.until,
-      zone:terms.zone,supplier:terms.supplier,quantity:terms.quantity,unit:terms.unit,category:terms.category};
+      zone:terms.zone,supplier:terms.supplier,quantity:slot.collected??terms.quantity,unit:terms.unit,category:terms.category};
     node.actorContext.run({type:'volunteer',id:slotId,name:'Pickup volunteer',role:'volunteer'},
       ()=>foodAction(node,cmd.stage==='declined'?{action:'food-release',id,slotId}:{...cmd,action:'food-step',id,slotId}));
     if(['declined','delivered'].includes(cmd.stage)) links.delete(token);

@@ -164,6 +164,17 @@ export class FederationNode {
     }
   }
   async sync(peer) {
+    if(!Object.hasOwn(this.peers,peer))throw Error('Untrusted peer');
+    let ok=false;
+    try{
+      const result=await this.refreshAvailability(peer);
+      ok=true;
+      return result;
+    }finally{
+      this.store.put('sync_health',{id:peer,at:this.clock(),ok});
+    }
+  }
+  async refreshAvailability(peer) {
     const { result, proof } = await this.exchange(peer, 'availability', {});
     const snapshot = availabilitySchema.parse(result);
     if (snapshot.owner !== peer || snapshot.validUntil <= this.clock() || snapshot.issuedAt > this.clock() + 5000 || snapshot.validUntil - snapshot.issuedAt > TTL || snapshot.validUntil <= snapshot.issuedAt) throw new Error('Invalid availability lifetime or owner');

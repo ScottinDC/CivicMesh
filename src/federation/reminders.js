@@ -39,14 +39,17 @@ export function sendDigest(address,items){
 }
 
 export function notifier(address,deliver=sendDigest){
-  let last='',pending=false;
+  let last='',pending=false,sentAt=-Infinity;
   return async state=>{
-    const items=reminders(state);
+    const prefs=state.food.preferences??{stock:true,pickups:true,interval:0,start:0,end:0};
+    const items=reminders(state).filter(item=>/^(Review weekly|Shortage|Partner surplus|Expires)/.test(item)?prefs.stock:prefs.pickups);
+    const hour=new Date(state.now).getUTCHours();
+    const quiet=prefs.start<=prefs.end?hour>=prefs.start&&hour<prefs.end:hour>=prefs.start||hour<prefs.end;
     const key=fingerprint(items);
     if(!items.length)last='';
-    if(address&&items.length&&key!==last&&!pending){
+    if(address&&!quiet&&state.now-sentAt>=prefs.interval*60000&&items.length&&key!==last&&!pending){
       pending=true;
-      try{await deliver(address,items);last=key;}finally{pending=false;}
+      try{await deliver(address,items);last=key;sentAt=state.now;}finally{pending=false;}
     }
     return items;
   };

@@ -101,6 +101,9 @@ test('desk launches all profiles, pairs Food with Mobility and clears data on lo
    buttons().find(b=>b.textContent.toLowerCase()===p.id).onclick();
    assert.ok(root.textContent.includes(p.resources[0].label));
  }
+ assert.match(root.textContent,/Today ·/);
+ assert.match(root.textContent,/Setup and partner health/);
+ assert.match(root.textContent,/Pilot performance and feedback/);
  assert.match(root.textContent,/Pilot readiness/);
  assert.match(root.textContent,/Short by 20/);
  assert.match(root.textContent,/Organization setup/);

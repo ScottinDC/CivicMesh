@@ -27,6 +27,7 @@ export function partnerAction(node,command){
     node.store.transaction(()=>{
       node.store.delete('accepted_partners',id);
       node.store.delete('cache',id);
+      node.store.delete('sync_health',id);
       node.audit('partner_removed',id);
     });
     delete node.peers[id];delete node.keys[id];

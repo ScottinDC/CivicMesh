@@ -1,3 +1,4 @@
+import {rotateBackups} from './recovery.js';
 import {remoteOrigin,startRemote} from './remote.js';
 import { loadConfig, configPath } from './config.js';
 import { createNodeServer } from './http.js';
@@ -20,9 +21,20 @@ server.listen(config.port, '127.0.0.1', () => {
   if (process.send) process.send({ ready: true, port: config.port, node: config.id });
 });
 server.on('error', error => { console.error(error.message);process.exitCode=1;stop(); });
+let rotation;
+if(process.env.CIVICMESH_BACKUP_DIR){
+  const check=()=>{
+    try{rotateBackups(config,process.env.CIVICMESH_BACKUP_DIR);}
+    catch{console.error('Automatic backup check failed. Inspect backup storage and run recovery verify.');}
+  };
+  check();
+  rotation=setInterval(check,3600000);
+  rotation.unref();
+}
 let stopping = false;
 function stop() {
   if (stopping) return; stopping = true;
+  clearInterval(rotation);
   const listeners=secure?[server,secure]:[server];
   let remaining=listeners.length;
   for(const listener of listeners){

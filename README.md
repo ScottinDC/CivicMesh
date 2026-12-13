@@ -8,6 +8,8 @@ This is a local synthetic pilot, not a production service. The six example organ
 
 ## Applications
 
+[Rehearse a Food rescue](docs/connected-food.md#rehearse-the-complete-rescue) with `npm run pilot:food`. The two-organization exercise uses disposable local HTTPS endpoints and synthetic inventory.
+
 [**Try CivicMesh Food in your browser**](https://scottindc.github.io/CivicMesh/) · Practice a donation as a donor, pantry and volunteer. Choose produce, pantry boxes or prepared meals. The demo saves synthetic progress in this browser. Shared practice links start independent copies.
 
 [**CivicMesh Food**](https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/food-pilot.md) is the flagship pilot. Try a handoff between a pantry, a supplier and a delivery partner. [Set up the Food pilot](docs/food-operations.md) with `npm run setup:food` on Node 24. [Connect pilot partners](docs/connected-food.md) and review inventory.

@@ -59,6 +59,7 @@ export const dashboardCommand = z.discriminatedUnion('action', [
 const assets = new Map([
   ['/pickup',['pickup.html','text/html; charset=utf-8']],
   ['/pickup.js',['pickup.js','text/javascript; charset=utf-8']],
+  ['/daily.js',['daily.js','text/javascript; charset=utf-8']],
   ['/network.js',['network.js','text/javascript; charset=utf-8']],
   ['/pilot-map.svg',['../../design/alameda-map/alameda-island.svg','image/svg+xml']],
   ['/pilot-pins.css',['../../design/alameda-map/map-positions.css','text/css']],
@@ -80,7 +81,7 @@ export function dashboardAsset(path) {
 }
 export function dashboardState(node) {
   const state=node.state({ desk: true });
-  return { catalog, ...state, deliveries:deliveries(node), profile:node.store.get('meta','desk-profile'), food:foodState(node,state), now: node.clock(), organization: { id: node.id, name: node.name },
+  return { catalog, ...state, syncHealth:state.peers.map(id=>node.store.get('sync_health',id)).filter(Boolean), deliveries:deliveries(node), profile:node.store.get('meta','desk-profile'), food:foodState(node,state), now: node.clock(), organization: { id: node.id, name: node.name },
     directoryPeers:Object.keys(node.peers).filter(id=>node.peers[id].explicitOnly),
     peerNames: Object.fromEntries(Object.entries(node.peers).map(([id, peer]) => [id, peer.name || organizations.find(o => o.id === id)?.name || id])) };
 }

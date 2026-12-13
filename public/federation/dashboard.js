@@ -54,7 +54,12 @@ async function run(command){
   const card=id&&Array.from(document.querySelectorAll('[data-record-id]')).find(n=>n.dataset.recordId===id);
   focus(card||$(command.action==='sync'?'peers':command.action==='flush'?'outcomes':'notice'));
   return result;
- }catch(e){if(g===generation){notice(e.message,true);focus($('notice'));}}
+ }catch(e){
+  if(g===generation&&command.action==='sync'&&state){
+    try{await refresh(g);}catch{}
+  }
+  if(g===generation){notice(e.message,true);focus($('notice'));}
+ }
  finally{if(g===generation){busy=false;expireButtons();enforcePermissions();}}
 }
 function button(label, fn,permission){const b=el('button',label);b.type='button';if(permission)b.dataset.permission=permission;b.addEventListener('click',fn);return b;}

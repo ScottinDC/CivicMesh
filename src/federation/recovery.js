@@ -1,7 +1,7 @@
 import { appendEvent } from './ledger.js';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync, chmodSync, rmSync } from 'node:fs';
+import { readdirSync, mkdirSync, readFileSync, writeFileSync, chmodSync, rmSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { NodeStore } from './store.js';
@@ -97,4 +97,25 @@ export function reconcileNode(config, receipt) {
       return record;
     });
   } finally { store.close(); }
+}
+
+// Only rotate snapshots created in this node's dedicated automatic namespace.
+export function rotateBackups(config,root,now=Date.now()){
+  const dir=resolve(root,config.id,'automatic');
+  mkdirSync(dir,{recursive:true,mode:0o700});
+  const names=readdirSync(dir,{withFileTypes:true})
+    .filter(e=>e.isDirectory()&&/^day-\d{4}-\d{2}-\d{2}$/.test(e.name)).map(e=>e.name).sort();
+  const today='day-'+new Date(now).toISOString().slice(0,10);
+  if(!names.includes(today)){
+    backupNode(config,join(dir,today));
+    names.push(today);
+  }
+  verifyBackup(config,join(dir,today));
+  for(const old of names.filter(name=>name<today).slice(0,-6)){
+    const path=join(dir,old);
+    verifyBackup(config,path);
+    if(readdirSync(path).sort().join(',')==='manifest.json,node.sqlite')
+      rmSync(path,{recursive:true});
+  }
+  return today;
 }

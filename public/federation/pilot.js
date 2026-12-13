@@ -63,14 +63,16 @@ export function renderIntake(root,state,{el,button,field,area,resources,now,loca
   const zone=area(form,state.profile?.areas[0]??'Alameda');
   const expires=field(form,'Expires','datetime-local',localTime(now()+86400000));
   const storage=field(form,'Storage',[['ambient','Ambient'],['chilled','Chilled'],['frozen','Frozen']]);
+  const allergens=field(form,'Reported allergens (unknown if blank)','text','',{required:false,maxLength:120});
+  const restrictions=field(form,'Receiving restrictions','text','',{required:false,maxLength:120});
   const repeat=field(form,'Repeat',[['no','Once'],['yes','Weekly template']]);
   const save=el('button','Receive donation');save.dataset.permission='food-intake';form.append(save);
   form.onsubmit=e=>{
     e.preventDefault();
     send({action:'food-intake',rows:[{reference:ref.value,category:category.value,quantity:Number(amount.value),
-      zone:zone.value,expires:Date.parse(expires.value),storage:storage.value,weekly:repeat.value==='yes'}]});
+      zone:zone.value,expires:Date.parse(expires.value),storage:storage.value,allergens:allergens.value,restrictions:restrictions.value,weekly:repeat.value==='yes'}]});
   };
-  const fields={ref,category,amount,zone,expires,storage,repeat};
+  const fields={ref,category,amount,zone,expires,storage,repeat,allergens,restrictions};
   const draft=donationDraft(state);
   const info=el('p','','muted');
   box.append(info);
@@ -79,7 +81,7 @@ export function renderIntake(root,state,{el,button,field,area,resources,now,loca
   if(saved){
     info.textContent='A draft from this tab is available for up to 8 hours.';
     controls.append(button('Restore draft',()=>{
-      for(const [key,input] of Object.entries(fields))input.value=saved[key];
+      for(const [key,input] of Object.entries(fields))input.value=saved[key]??'';
       info.textContent='Review the expiry and reference before submitting.';
     }),button('Discard draft',()=>{
       draft.clear();controls.replaceChildren();form.reset();info.textContent='Draft discarded.';
@@ -91,12 +93,18 @@ export function renderIntake(root,state,{el,button,field,area,resources,now,loca
     info.textContent=draft.save(Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value])))?
       'Draft saved in this tab. Refresh to recover.':'Draft storage unavailable. Keep this tab open.';
   };
-  for(const {d,lot,key,due} of weeklyTemplates(state)){
+  for(const {d,lot,key,due} of weeklyTemplates(state,true)){
+    const schedule=el('form');
+    const when=field(schedule,'Next review','datetime-local',localTime(due));
+    const mode=field(schedule,'Weekly reminder',[['active','Active'],['paused','Paused']],d.paused?'paused':'active');
+    const apply=el('button','Update schedule');apply.dataset.permission='food-schedule';schedule.append(apply);
+    schedule.onsubmit=e=>{e.preventDefault();send({action:'food-schedule',reference:d.id,due,version:d.version??0,nextDue:Date.parse(when.value),paused:mode.value==='paused'});};
+    if(d.paused){box.append(el('p',d.id+' · Paused · '+key),schedule);continue;}
     box.append(el('p',(due<=now()?'Due for review · ':'Next review · ')+new Date(due).toLocaleString()),
       button('Repeat '+d.id+' · '+key,()=>{
         ref.value='';category.value=lot.category;amount.value=lot.quantity;zone.value=lot.zone;
-        storage.value=d.storage;repeat.value='yes';expires.value='';form.oninput();ref.focus();
-      }),button('Skip this review',()=>send({action:'food-skip',reference:d.id,due}),'food-skip'));
+        allergens.value='';restrictions.value='';storage.value=d.storage;repeat.value='yes';expires.value='';form.oninput();ref.focus();
+      }),button('Skip this review',()=>send({action:'food-skip',reference:d.id,due}),'food-skip'),schedule);
   }
   const csv=el('textarea'),preview=el('pre');
   csv.placeholder=header;csv.setAttribute('aria-label','Donation CSV');
@@ -141,7 +149,7 @@ export function donationDraft(state,storage){
   }};
 }
 
-export function weeklyTemplates(state){
+export function weeklyTemplates(state,includePaused=false){
   const lots=new Map(state.ownOffers.map(o=>[o.id,o]));
   const templates=new Map();
   for(const d of state.food?.donations??[]){
@@ -149,9 +157,9 @@ export function weeklyTemplates(state){
     if(!d.weekly||!lot)continue;
     const key=[lot.category,lot.zone,d.storage].join('/');
     const due=d.nextDue??(d.receivedAt??lot.availableFrom)+7*86400000;
-    if(!templates.has(key)||templates.get(key).due<=due)templates.set(key,{key,d,lot,due});
+    if(!templates.has(key)||(templates.get(key).d.receivedAt??templates.get(key).lot.availableFrom)<=(d.receivedAt??lot.availableFrom))templates.set(key,{key,d,lot,due});
   }
-  return [...templates.values()].sort((a,b)=>a.due-b.due);
+  return [...templates.values()].filter(t=>includePaused||!t.d.paused).sort((a,b)=>a.due-b.due);
 }
 
 export function previousMonth(key){

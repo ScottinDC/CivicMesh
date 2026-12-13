@@ -1,3 +1,4 @@
+import {matches} from './daily.js';
 import {correctionForms} from './operations.js';
 import {download,renderIntake,renderReport,recommendations} from './pilot.js';
 const day=86400000;
@@ -143,10 +144,16 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
       const step=(stage,data={})=>send({action:'food-step',id,slotId:slot.slotId,stage,...data});
       if(can('food-step')&&!missed(slot,now())){
         if(stage==='assigned') row.append(button('Accept pickup',()=>step('accepted'),'food-step'));
-        if(stage==='accepted') row.append(button('Confirm collection',()=>step('collected'),'food-step'));
+        if(stage==='accepted'){
+          const form=el('form');
+          const collected=field(form,'Collected ('+t.unit+')','number',t.quantity,{min:1,max:t.quantity});
+          const confirm=el('button','Confirm collection');confirm.dataset.permission='food-step';form.append(confirm);
+          form.onsubmit=e=>{e.preventDefault();step('collected',{collected:Number(collected.value)});};
+          row.append(form);
+        }
         if(stage==='collected'){
           const form=el('form');
-          const received=field(form,'Received ('+t.unit+')','number',undefined,{min:1,max:t.quantity});
+          const received=field(form,'Received ('+t.unit+')','number',undefined,{min:1,max:slot.collected??t.quantity});
           const minutes=field(form,'Volunteer minutes','number',undefined,{min:1,max:1440});
           const shortage=field(form,'Units applied to a shortage','number',0,{min:0,max:t.quantity});
           const diverted=field(form,'Would all of this have been discarded?',[['no','No or unknown'],['yes','Yes']]);
@@ -170,6 +177,14 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
         const volunteer=field(form,'Volunteer code','text','',{pattern:'V-[0-9]{3,6}',placeholder:'V-001'});
         const at=field(form,'Pickup start (15 min)','datetime-local',localTime(earliest),
           {min:localTime(earliest),max:localTime(t.availableUntil-900000)});
+        const options=el('div');
+        const suggest=()=>{
+          options.replaceChildren();
+          const candidates=matches(state,t,Date.parse(at.value),1,id);
+          for(const shift of candidates)options.append(button('Use '+shift.volunteer+' · '+shift.capacity+' '+shift.unit,()=>{volunteer.value=shift.volunteer;}));
+          if(!candidates.length)options.append(el('small','No matching shift at this time. Verify availability before assigning manually.'));
+        };
+        at.onchange=suggest;suggest();form.append(options);
         const assign=el('button',replace?'Replace assignment':'Assign pickup');assign.dataset.permission='food-assign';form.append(assign);
         form.onsubmit=e=>{
           e.preventDefault();

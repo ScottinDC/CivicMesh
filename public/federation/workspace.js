@@ -1,3 +1,4 @@
+import {renderDaily} from './daily.js';
 import {renderNetwork} from './network.js';
 import {renderProfile,weeklyTemplates} from './pilot.js';
 import {stockStatus, shortages, renderFood} from './food.js';
@@ -22,6 +23,9 @@ export function schedule(state, now) {
     if (o.remaining>0 && o.availableUntil>now) add(o.availableUntil,'Stock expires · '+o.category+' · '+o.remaining+' '+o.unit);
   }
   for(const {d,due} of weeklyTemplates(state))add(due,'Review weekly donation · '+d.id);
+  for(const snapshot of state.availability??[]){
+    if(snapshot.trusted&&snapshot.validUntil<=now)add(0,'Refresh expired partner stock · '+snapshot.owner);
+  }
   for(const gap of shortages(state,now)) add(0,'Short by '+gap.missing+' '+gap.unit+' · '+gap.category+' · '+gap.zone);
   for(const slot of state.food?.pickups??[]) if(slot.volunteer && slot.stage!=='delivered')
     add(slot.at,'Food pickup · '+slot.volunteer+' · '+(slot.until<=now?'Check completion':'15 minutes'));
@@ -107,6 +111,7 @@ export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,sel
   renderProfile(root,state,{el,button,field,can,send});
   const resources=profile.resources.map(r=>[r.category,r.label+' ('+r.unit+')']);
   if(activeApp==='food'){
+    if(state.food)renderDaily(root,state,{el,field,area,button,can,send,now,date,localTime},shortages(state,now()));
     if(state.directoryPeers) renderNetwork(root,state,{el,button,field,can,api,send,now});
     stock.sort((a,b)=>a.availableUntil-b.availableUntil);
     if(state.food) renderFood(root,state,{field,resources,area,el,button,can,send,date,localTime,now});
@@ -117,7 +122,7 @@ export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,sel
     if(activeApp==='food'){
       row.append(el('span',stockStatus(o,state.connections,now()),'badge'));
       const donation=state.food?.donations?.find(d=>d.offerId===o.id);
-      if(donation) row.append(el('p',donation.id+' · '+donation.storage+' · Confirm storage requirements privately before handoff.'));
+      if(donation) row.append(el('p',donation.id+' · '+donation.storage+' · Reported allergens · '+(donation.allergens||'unknown')+' · Receiving · '+(donation.restrictions||'unspecified')+' · Confirm storage requirements privately before handoff.'));
     }
     row.append(el('strong',o.remaining+' of '+o.quantity+' '+o.unit+' · '+o.category+' · '+o.zone),
       el('p',date(o.availableFrom)+' – '+date(o.availableUntil)+' · '+(o.availableUntil<=now()?'Expired':o.visibility==='private'?'Private':'Shared with '+(o.audience?.peers.join(', ')||'network'))));

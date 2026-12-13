@@ -8,10 +8,13 @@ const donation = z.object({
   category:z.enum(food.resources.map(r=>r.category)),
   quantity:z.number().int().positive().max(100000), zone,
   expires:z.number().int().positive().max(8640000000000000),
+  allergens:z.string().trim().max(120).optional(),restrictions:z.string().trim().max(120).optional(),
   storage:z.enum(['ambient','chilled','frozen']), weekly:z.boolean()
 }).strict();
 
 export const intakeCommands=[
+  z.object({action:z.literal('food-schedule'),reference:donation.shape.reference,due:z.number().int().positive(),
+    nextDue:z.number().int().positive().max(8640000000000000),paused:z.boolean(),version:z.number().int().nonnegative()}).strict(),
   z.object({action:z.literal('food-skip'),reference:donation.shape.reference,due:z.number().int().positive()}).strict(),
   z.object({action:z.literal('desk-profile'),areas:z.array(zone).min(1).max(20),
     hours:z.string().trim().min(1).max(100)}).strict(),
@@ -28,11 +31,18 @@ export function intake(node,raw){
       return profile;
     }
     const now=node.clock();
-    if(command.action==='food-skip'){
+    if(['food-schedule','food-skip'].includes(command.action)){
       const d=node.store.get('donations',command.reference);
       const first=d?.receivedAt??node.store.get('offers',d?.offerId??'')?.availableFrom;
       const week=7*86400000;
       if(!d?.weekly||(d.nextDue??first+week)!==command.due)throw Error('Refresh the weekly template');
+      if(command.action==='food-schedule'){
+        if(command.version!==(d.version??0)||(!command.paused&&command.nextDue<=now))throw Error('Refresh or choose a future review');
+        node.store.put('donations',{...d,nextDue:command.nextDue,paused:command.paused,version:command.version+1});
+        node.audit('weekly_schedule_changed',d.offerId);
+        return {nextDue:command.nextDue};
+      }
+      if(d.paused)throw Error('Review paused');
       const nextDue=command.due+week*Math.max(1,Math.floor((now-command.due)/week)+1);
       node.store.put('donations',{...d,nextDue});
       node.audit('weekly_review_skipped',d.offerId);
@@ -45,7 +55,7 @@ export function intake(node,raw){
       const unit=food.resources.find(r=>r.category===category).unit;
       const id=randomUUID();
       node.publishOffer({id,category,quantity,unit,zone,availableFrom:now,availableUntil:expires,visibility:'private'},0);
-      node.store.put('donations',{id:reference,offerId:id,storage,weekly,receivedAt:now});
+      node.store.put('donations',{id:reference,offerId:id,storage,weekly,receivedAt:now,allergens:row.allergens,restrictions:row.restrictions,originalQuantity:quantity});
       node.audit('donation_received',id);
     }
     return {count:command.rows.length};
@@ -54,11 +64,14 @@ export function intake(node,raw){
 
 export function foodReports(node) {
   const empty=()=>({deliveries:0,minutes:0,received:{},diverted:{},shortageUnits:{}});
-  const report=empty(), months={};
+  const report=empty(), months={}, outcomes={completed:0,total:0};
   for(const slot of node.store.all('pickup_slots')){
-    if(slot.stage!=='delivered') continue;
+    if(!slot.volunteer&&slot.stage!=='delivered') continue;
     const {status,terms}=node.store.get('intents',slot.id)??{};
-    if(status!=='fulfilled'||!terms||!food.resources.some(r=>r.category===terms.category && r.unit===terms.unit)) continue;
+    if(!terms||!food.resources.some(r=>r.category===terms.category && r.unit===terms.unit)) continue;
+    if(slot.volunteer)outcomes.total++;
+    if(slot.stage!=='delivered'||status!=='fulfilled')continue;
+    if(slot.volunteer&&slot.received>0)outcomes.completed++;
     const period=Number.isFinite(slot.deliveredAt)?new Date(slot.deliveredAt).toISOString().slice(0,7):'undated';
     months[period]??=empty();
     for(const totals of [report,months[period]]){
@@ -70,7 +83,7 @@ export function foodReports(node) {
       if(slot.shortage) add(totals.shortageUnits,Math.min(slot.shortage,slot.received));
     }
   }
-  return {report,months};
+  return {report,months,outcomes};
 }
 
 export function foodReport(node){return foodReports(node).report;}

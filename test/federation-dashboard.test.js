@@ -34,7 +34,7 @@ test('dashboard access, two-party approval, lost commit response and same-ID rec
  const target={action:'food-target',category:'produce',zone:'Alameda',minimum:12};
  const observer={Authorization:'Bearer '+viewer.credential};
  const profile={action:'desk-profile',areas:['Alameda','Oakland'],hours:'Mon–Fri 9am–4pm'};
- for(const command of [{action:'live-review'},{action:'partner-accept'},{action:'partner-remove'},{action:'food-alerts'},{action:'sheet-preview'},{action:'food-correct'},{action:'pickup-link'},profile,{action:'desk-invite'},{action:'food-intake'}])
+ for(const command of [{action:'food-shift'},{action:'food-schedule'},{action:'food-preferences'},{action:'food-feedback'},{action:'live-review'},{action:'partner-accept'},{action:'partner-remove'},{action:'food-alerts'},{action:'sheet-preview'},{action:'food-correct'},{action:'pickup-link'},profile,{action:'desk-invite'},{action:'food-intake'}])
    assert.equal((await post('garden',command,observer)).status,403);
  assert.equal((await post('garden',profile)).status,200);
  assert.deepEqual((await post('garden',{action:'state'})).result.profile.areas,profile.areas);

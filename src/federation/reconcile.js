@@ -12,7 +12,7 @@ export function reconcile(node,raw){
     const slot=node.store.get('pickup_slots',id);
     const intent=node.store.get('intents',id);
     if(slot?.stage!=='delivered'||!['committed','fulfilled'].includes(intent?.status) ||
-        (slot.version??0)!==version||received>intent.terms.quantity||shortage>received)
+        (slot.version??0)!==version||received>(slot.collected??intent.terms.quantity)||shortage>received)
       throw Error('Refresh and check the reported quantity and shortage');
     const correction={id:id+':'+(version+1),before:slot.received,received,shortage,diverted,reason};
     node.store.put('food_corrections',correction);
@@ -34,6 +34,6 @@ export function deliveries(node){
     if(!intent?.terms||!['committed','fulfilled'].includes(intent.status))return null;
     const {unit,quantity,supplier}=intent.terms;
     return {id:s.id,version:s.version??0,received:s.received,shortage:s.shortage??0,diverted:s.diverted,
-      history:history.get(s.id)??[],status:intent.status,quantity,unit,supplier};
+      collected:s.collected,acceptedAt:s.acceptedAt,assignedAt:s.assignedAt,history:history.get(s.id)??[],status:intent.status,quantity,unit,supplier};
   }).filter(Boolean).reverse();
 }

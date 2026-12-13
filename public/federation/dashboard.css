@@ -26,3 +26,8 @@
   body:has(.impact-print) *:has(.impact-print) { display:block; border:0; padding:0; box-shadow:none }
   .impact-print { color:black; background:white }
 }
+.mobile-pickup{max-width:32rem;margin:auto;padding:1rem}
+.mobile-pickup form{display:block}
+.mobile-pickup button,.mobile-pickup input{width:100%;font-size:1.05rem;min-height:48px;margin-block:.5rem}
+.mobile-pickup [hidden]{display:none}
+.mobile-pickup #details{font-size:1.15rem;line-height:1.5}
