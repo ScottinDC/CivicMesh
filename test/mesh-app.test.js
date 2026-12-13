@@ -58,7 +58,7 @@ test('three nodes enforce group access, recover a lost commit and reconcile sign
   const visible = await rides.sync('supplier');
   assert.deepEqual(visible.offers.map(o=>o.id),['trip']);
   assert.doesNotMatch(JSON.stringify(visible),/partners|audience|privateCaseNote/);
-  const {call} = grant(food,['sync','draft','search','coordinate','report','slot']);
+  const {call} = grant(food,['sync','draft','search','coordinate','report','slot','activity']);
   await call('sync','supplier');
   const [m] = await call('search',query);
   const draft = {peer:m.owner,offerId:m.offerId,key:randomUUID(),quantity:40,window:{from:m.from,until:m.until}};
@@ -81,6 +81,9 @@ test('three nodes enforce group access, recover a lost commit and reconcile sign
   const received = {...report,eventId:randomUUID(),outcome:'received',quantity:38,reason:'shortage'};
   const receipt = await call('report',received);
   assert.deepEqual(await call('report',received),receipt);
+  const [pickupStatus] = await call('activity');
+  assert.equal(pickupStatus.claimed,true);
+  assert.deepEqual(pickupStatus.report,{eventId:received.eventId,outcome:'received',quantity:38});
   recordReceipt(supplier,receipt,true);
   const resolution = await call('report',{...received,eventId:randomUUID(),corrects:received.eventId,outcome:'resolved'});
   recordReceipt(supplier,resolution,true);
@@ -110,6 +113,7 @@ test('scoped MCP preview rejects personal fields, cannot approve or publish and 
     revokeApp(pantry,a.id);
     await assert.rejects(a.call('check'));
     const b = grant(housing,['search']);
+    await assert.rejects(b.call('activity'));
     await assert.rejects(b.call('search',query));
     advance(86400001);
     await assert.rejects(b.call('check'));
@@ -146,13 +150,14 @@ test('housing clients compete for one bed with separate grants and human approva
   const item = {...offer,category:'housing:emergency_bed',unit:'bed',quantity:1};
   supplier.publishOffer(item);
   await pantry.sync('supplier');
-  const scopes = ['search','draft','coordinate','report'];
+  const scopes = ['search','draft','coordinate','report','activity'];
   const first = grant(housing,scopes), second = grant(housing,scopes);
   const [m] = await first.call('search',{...query,category:item.category,unit:item.unit,quantity:1});
   const request = {peer:m.owner,offerId:m.offerId,key:randomUUID(),quantity:1,window:{from:m.from,until:m.until}};
   const {id} = await first.call('draft',request);
   const other = await second.call('draft',request);
   assert.notEqual(id,other.id);
+  assert.deepEqual((await second.call('activity')).map(i=>i.id),[other.id]);
   for (const [client,key] of [[first,id],[second,other.id]]) {
     pantry.approveIntent(key);
     await client.call('coordinate',key);
@@ -162,5 +167,8 @@ test('housing clients compete for one bed with separate grants and human approva
   await assert.rejects(second.call('coordinate',id));
   assert.equal((await first.call('coordinate',id)).status,'committed');
   const ack = await first.call('report',{reservationId:id,eventId:randomUUID(),unit:'bed',quantity:1,outcome:'accepted'});
+  const [referral] = await first.call('activity');
+  assert.equal(referral.status,'committed');
+  assert.equal(referral.report.outcome,'accepted');
   assert.equal(recordReceipt(supplier,ack,true).outcome,'accepted');
 });

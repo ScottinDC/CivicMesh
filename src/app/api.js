@@ -5,8 +5,8 @@ import { matchOffers } from '../federation/logistics.js';
 import { recordReceipt, observation } from '../federation/ledger.js';
 import { appOffer, appRequest, profileSchema } from './contract.js';
 
-const scopes = ['search','sync','draft','coordinate','report','preview','slot'];
-const grantSchema = z.object({ profile: profileSchema, scopes: z.array(z.enum(scopes)).min(1).max(6),
+const scopes = ['search','sync','draft','coordinate','report','preview','slot','activity'];
+const grantSchema = z.object({ profile: profileSchema, scopes: z.array(z.enum(scopes)).min(1).max(scopes.length),
   peers: z.array(nodeId).max(100), days: z.number().int().min(1).max(30).default(7) }).strict();
 
 export function issueApp(node, raw) {
@@ -38,8 +38,21 @@ export const draftSchema = z.object({ peer: nodeId, offerId: recordId, quantity:
 export async function appAction(node, grant, raw) {
   const { action, input } = z.object({action:z.enum([...scopes,'check']),input:z.unknown()}).strict().parse(raw);
   const { profile, peers, scopes: allowed } = grant;
-  if (action === 'check') return { node: node.id, profile: profile.id, version: profile.version, scopes: allowed, expiresAt: grant.expiresAt };
+  if (action === 'check') return { node: node.id, peers, resources: profile.resources, profile: profile.id, version: profile.version, scopes: allowed, expiresAt: grant.expiresAt };
   if (!allowed.includes(action)) throw new Error('Scope denied');
+  if (action === 'activity') {
+    const owned = new Set(node.store.all('app_requests').filter(r => r.app === grant.id).map(r => r.id));
+    const reports = new Map();
+    for (const {receipt} of node.store.all('receipts')) {
+      if (receipt.issuer === node.id && owned.has(receipt.reservationId))
+        reports.set(receipt.reservationId, { outcome:receipt.outcome, quantity:receipt.quantity, eventId:receipt.eventId });
+    }
+    return node.store.all('intents').reverse().filter(i => owned.has(i.id)).map(({id,status,terms,approved}) => ({
+      id,status,approved:Boolean(approved),peer:terms.supplier,category:terms.category,quantity:terms.quantity,
+      unit:terms.unit,zone:terms.zone,from:terms.availableFrom,until:terms.availableUntil,
+      claimed:Boolean(node.store.get('pickup_slots',id)),report:reports.get(id) ?? null
+    }));
+  }
   if (action === 'preview') {
     // Return a review artifact only. The host never receives a publication permission.
     const offer = appOffer(profile, input).offer;

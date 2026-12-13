@@ -17,6 +17,8 @@
     "federation:demo": "node src/federation/walkthrough.js",
     "node": "node src/federation/server.js",
     "federation": "node src/federation/cli.js",
+    "food": "node apps/server.js food",
+    "housing": "node apps/server.js housing",
     "mcp:app": "node src/app/mcp.js",
     "app:check": "node --test --test-concurrency=1 test/app-contract.test.js test/mesh-app.test.js",
     "app:schemas": "node scripts/build-app-schemas.js",

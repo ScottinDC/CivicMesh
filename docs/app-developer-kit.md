@@ -1,6 +1,6 @@
 # App developer kit: food and housing starters
 
-**Status:** local alpha. This branch supplies a versioned app contract, two small CLI apps, example resource profiles, JSON Schemas and cross-node conformance tests. It does not provide a production app account system, remote app API, public peer discovery or a live housing placement service.
+**Status:** local alpha. This branch supplies a versioned app contract, [Food and Housing browser apps](companion-apps.md), two small CLI apps, example resource profiles, JSON Schemas and cross-node conformance tests. It does not provide a production app account system, remote app API, public peer discovery or a live housing placement service.
 
 ## Boundaries
 
@@ -29,7 +29,8 @@ For housing substitute housing.json and omit slot. On supplier use pantry as the
 
 | Action | Input and effect |
 | --- | --- |
-| check | Returns grant metadata. Requires a valid token. |
+| check | Returns node ID, permitted peers, resources, profile, version, scopes and expiry. Requires a valid token. |
+| activity | Empty object. Lists only this grant’s requests, approval and reservation status, pickup claim state and latest local report summary. |
 | preview | One offer. Returns a review file and fingerprint without writing capacity. |
 | sync | Pinned peer ID. Returns owner and expiry only. |
 | search | Request fields from the profile. Returns matching offers within the grant. |
