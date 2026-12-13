@@ -53,6 +53,7 @@ export function restoreNode(config, backup, destination) {
       store.transaction(() => {
         store.put('meta', { id: 'recovery', status: 'quarantined', sourceHash: manifest.sha256, restoredAt: Date.now() });
         // Never resurrect credentials or trust stale role assignments.
+        for (const partner of store.all('accepted_partners')) store.delete('accepted_partners',partner.id);
         for (const grant of store.all('apps')) store.delete('apps', grant.id);
         for (const staff of store.all('staff')) store.put('staff', { ...staff, active: false, credentialHash: '', credentialVersion: (staff.credentialVersion || 0)+1 });
       });

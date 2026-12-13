@@ -46,7 +46,7 @@ export function renderProfile(root,state,{el,button,field,can,send}){
   box.append(button('Download partner invitation',async()=>{
     const card=await send({action:'desk-invite'});
     if(card) download('partner.json',JSON.stringify(card,null,2),'application/json');
-  },'desk-invite'),el('p','Signed local invitation · valid for one day. Verify the fingerprint separately before trusting a partner.','muted'));
+  },'desk-invite'),el('p','Signed invitation · valid for one day. Verify the fingerprint separately before trusting a partner.','muted'));
   root.append(box);
 }
 

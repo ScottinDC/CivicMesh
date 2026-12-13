@@ -1,3 +1,6 @@
+import {remoteAllowed} from './remote.js';
+import {partnerAction,restorePartners} from './partners.js';
+import {googleRows,liveReview} from './live.js';
 import {volunteerLinks} from './volunteer.js';
 import {notifier} from './reminders.js';
 import {sheet} from './sheet.js';
@@ -31,19 +34,22 @@ export function httpTransport(peers, { timeout = 1500 } = {}) {
     return readBounded(response.body);
   };
 }
-export function createNodeServer(config, { node = new FederationNode(config, { transport: httpTransport(config.peers) }), oauth = loadOAuth(config) } = {}) {
+export function createNodeServer(config, { node = new FederationNode(config, { transport: httpTransport(config.peers) }), oauth = loadOAuth(config), remote=null } = {}) {
+  restorePartners(node);
   const links=volunteerLinks(node);
   const notify=notifier(process.env.CIVICMESH_FOOD_REMINDER_EMAIL);
   const oauthStaff = new Map();
-  const server = createServer(async (req, res) => {
+  const handler=async (req, res) => {
     const send = (status, value) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(value)); };
     res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     const port = server.address()?.port || config.port;
-    if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host)) return send(403, { error: 'Local host required' });
-    const origin = `http://${req.headers.host}`;
+    if(req.socket.encrypted){
+      if(!remoteAllowed(req,remote)) return send(404,{});
+    }else if (![`127.0.0.1:${port}`, `localhost:${port}`].includes(req.headers.host)) return send(403, { error: 'Local host required' });
+    const origin = req.socket.encrypted?remote.origin:`http://${req.headers.host}`;
     let requestUrl;
     try { requestUrl = new URL(req.url, origin); } catch { return send(400,{error:'Invalid request target'}); }
     if (req.method === 'GET' && requestUrl.pathname === callbackPath) {
@@ -108,11 +114,20 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
       if (payload.action.startsWith('staff-')) return send(200,{result:staffAction(node,payload)});
       if (browserApi) {
         const command = dashboardCommand.parse(payload);
-        if(command.action==='pickup-link')return send(200,{result:links.issue(principal,command)});
+        if(command.action.startsWith('partner-'))return send(200,{result:partnerAction(node,command)});
+        if(command.action==='live-review'){
+          let rows;
+          try{
+            rows=command.provider==='google'?await googleRows(process.env):(await oauth.preview()).rows;
+          }catch{throw Error('Read failed. Check provider settings, permissions and sheet format.');}
+          authorizeStaff(node,principal,command.action);
+          return send(200,{result:liveReview(node,command.provider,rows,command.review)});
+        }
+        if(command.action==='pickup-link')return send(200,{result:{...links.issue(principal,command),origin:remote?.origin}});
         if(command.action==='sheet-preview'||command.action==='sheet-apply')return send(200,{result:sheet(node,config,command.review)});
         if(command.action==='food-correct')return send(200,{result:reconcile(node,command)});
         if(command.action==='food-alerts')return send(200,{result:await notify(dashboardState(node))});
-        if (command.action==='desk-invite') return send(200,{result:createPeerCard(config,node.clock())});
+        if (command.action==='desk-invite') return send(200,{result:createPeerCard(config,node.clock(),86400000,remote?remote.origin+'/peer':undefined)});
         if (['desk-profile','food-intake'].includes(command.action)) return send(200,{result:intake(node,command)});
         if (command.action.startsWith('food-')) return send(200,{result:foodAction(node,command)});
         if (command.action === 'publish') return send(200,{result:saveInventory(node,command)});
@@ -122,14 +137,15 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
           if(command.action==='airtable-connect'){for(const [key,value] of oauthStaff)if(value.expiresAt<=node.clock())oauthStaff.delete(key);if(oauthStaff.size>=100)throw new Error('Too many pending authorizations');const started=oauth.start(origin);oauthStaff.set(new URL(started.url).searchParams.get('state'),{principal,expiresAt:node.clock()+600000});node.audit('airtable_connect_started',node.id);res.setHeader('Set-Cookie',started.cookie);return send(200,{result:{url:started.url}});}
           const result=await airtableAction(oauth,command);node.audit(command.action,node.id);return send(200,{result});
         }
-        return send(200, { result: command.action === 'state' ? {...dashboardState(node),staff:principal,permissions:permissions[principal.role]} : await localAction(node, command) });
+        return send(200, { result: command.action === 'state' ? {...dashboardState(node),remote:remote?.origin,staff:principal,permissions:permissions[principal.role]} : await localAction(node, command) });
       }
       return send(200, { result: await localAction(node, payload) });
       });
     } catch (error) { return send(400, { error: error.message.slice(0, 1000) }); }
-  });
+  };
+  const server=createServer(handler);
   server.requestTimeout = 5000; server.headersTimeout = 5000;
-  return { server, node };
+  return { server, node, handler };
 }
 export async function localAction(node, a) {
   switch (a.action) {

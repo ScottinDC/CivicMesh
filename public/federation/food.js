@@ -104,10 +104,10 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
           const result=await send({action:'pickup-link',id,slotId:slot.slotId});
           if(result){
             const link=el('input');
-            link.readOnly=true;link.value=location.origin+'/pickup#'+result.token;
+            link.readOnly=true;link.value=(result.origin||location.origin)+'/pickup#'+result.token;
             link.setAttribute('aria-label','Private pickup link');
             root.prepend(link);
-            root.prepend(el('p','Copy privately · local only · expires '+date(result.expires)+'. Replaces the previous link.'));
+            root.prepend(el('p','Copy privately · '+(result.origin?'HTTPS':'local only')+' · expires '+date(result.expires)+'. Replaces the previous link.'));
             link.focus();link.select();
           }
         },'pickup-link'));

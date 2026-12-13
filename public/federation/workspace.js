@@ -1,3 +1,4 @@
+import {renderNetwork} from './network.js';
 import {renderProfile} from './pilot.js';
 import {stockStatus, shortages, renderFood} from './food.js';
 const title = id => id[0].toUpperCase()+id.slice(1);
@@ -75,7 +76,7 @@ export function areaMatches(availability,primary,secondary,now,start,end) {
   return matches;
 }
 
-export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,select,send,plan}) {
+export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,select,send,plan,api}) {
   const {catalog,ownOffers,peers}=state;
   const profile=catalog.find(p=>p.id===activeApp);
   const belongs=(p,o)=>p.resources.some(r=>r.category===o.category && r.unit===o.unit);
@@ -105,6 +106,7 @@ export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,sel
   renderProfile(root,state,{el,button,field,can,send});
   const resources=profile.resources.map(r=>[r.category,r.label+' ('+r.unit+')']);
   if(activeApp==='food'){
+    if(state.directoryPeers) renderNetwork(root,state,{el,button,field,can,api,send,now});
     stock.sort((a,b)=>a.availableUntil-b.availableUntil);
     if(state.food) renderFood(root,state,{field,resources,area,el,button,can,send,date,localTime,now});
     root.append(el('h3','Lots by expiration'));

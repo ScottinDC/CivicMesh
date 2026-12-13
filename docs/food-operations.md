@@ -2,6 +2,8 @@
 
 Use Node 24 and synthetic data on a local computer. These features ship on the `codex/portable-apps` branch. Each organization keeps its own database.
 
+See the [connected Food guide](connected-food.md) for optional HTTPS, partner invitations, the Alameda map, live provider review and readiness simulation.
+
 ## First run
 
 From the project root, run `npm run setup:food`. This installs locked dependencies and prints a private setup URL. Open it on this computer within ten minutes. Choose a new organization ID, name, administrator and unused port. For an existing node skip setup and run `npm start -- ORG_ID`.
@@ -22,7 +24,7 @@ Use up to 100 rows and 64 KiB. The modification time is the source revision. An 
 
 ## Self-service pickup
 
-On the requesting desk assign a volunteer code and time to a confirmed food pickup. Choose **Create private pickup link**. The link works only on the node computer in this loopback pilot. Give access only to the assigned volunteer. The link exposes one assignment and lets its holder accept it, confirm collection during the slot and report actual quantity and minutes. It grants no staff access. Reissuing replaces the link. Releasing the assignment, revoking the issuer, restarting the node or reporting delivery ends access. Links expire at the earlier of 24 hours and the reservation window end. Keep the original link for reopening because the page removes it from the address bar.
+On the requesting desk assign a volunteer code and time to a confirmed food pickup. Choose **Create private pickup link**. By default the link works only on the node computer. A configured HTTPS listener supports remote pickup devices. Give access only to the assigned volunteer. The link exposes one assignment and lets its holder accept it, confirm collection during the slot and report actual quantity and minutes. It grants no staff access. Reissuing replaces the link. Releasing the assignment, revoking the issuer, restarting the node or reporting delivery ends access. Links expire at the earlier of 24 hours and the reservation window end. Keep the original link for reopening because the page removes it from the address bar.
 
 ## Reminders
 

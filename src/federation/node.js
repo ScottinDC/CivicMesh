@@ -56,6 +56,7 @@ export class FederationNode {
   canShare(offer, peer) {
     if (offer.visibility !== 'network') return false;
     const a = offer.audience;
+    if(this.peers[peer]?.explicitOnly) return Boolean(a?.peers.includes(peer));
     return !a || a.peers.includes(peer) || a.groups.some(g => Object.hasOwn(this.groups,g) && this.groups[g].includes(peer));
   }
   available(peer) {

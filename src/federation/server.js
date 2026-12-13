@@ -1,3 +1,4 @@
+import {remoteOrigin,startRemote} from './remote.js';
 import { loadConfig, configPath } from './config.js';
 import { createNodeServer } from './http.js';
 
@@ -10,16 +11,23 @@ try {
     : 'Cannot load node configuration. Check the selected node and its configuration.');
   process.exit(1);
 }
-const { server, node } = createNodeServer(config);
+const remote=remoteOrigin(process.env);
+const {server,node,handler}=createNodeServer(config,{remote});
+const secure=remote?startRemote(remote,handler,process.env):null;
+secure?.on('error',error=>{console.error(error.message);process.exitCode=1;stop();});
 server.listen(config.port, '127.0.0.1', () => {
   console.log(`${config.id} federation node listening on 127.0.0.1:${config.port}. Own database and key; mock providers only.`);
   if (process.send) process.send({ ready: true, port: config.port, node: config.id });
 });
-server.on('error', error => { console.error(error.message); node.close(); process.exitCode = 1; });
+server.on('error', error => { console.error(error.message);process.exitCode=1;stop(); });
 let stopping = false;
 function stop() {
   if (stopping) return; stopping = true;
-  server.close(() => { node.close(); process.exit(0); });
-  server.closeAllConnections();
+  const listeners=secure?[server,secure]:[server];
+  let remaining=listeners.length;
+  for(const listener of listeners){
+    listener.close(()=>{if(--remaining===0)node.close();});
+    listener.closeAllConnections();
+  }
 }
 process.on('SIGINT', stop); process.on('SIGTERM', stop);

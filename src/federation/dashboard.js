@@ -30,6 +30,10 @@ const id = z.string().uuid();
 const action = name => z.object({ action: z.literal(name), id }).strict();
 export const dashboardCommand = z.discriminatedUnion('action', [
   reconcileCommand,
+  z.object({action:z.literal('partner-inspect'),card:z.string().max(8192)}).strict(),
+  z.object({action:z.literal('partner-accept'),card:z.string().max(8192),fingerprint:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),
+  z.object({action:z.literal('partner-remove'),id:z.string().regex(/^[a-z][a-z0-9-]{0,39}$/)}).strict(),
+  z.object({action:z.literal('live-review'),provider:z.enum(['google','airtable']),review:z.string().regex(/^[a-f0-9]{64}$/).optional()}).strict(),
   z.object({action:z.literal('pickup-link'),id,slotId:id}).strict(),
   z.object({action:z.literal('sheet-preview')}).strict(),
   z.object({action:z.literal('sheet-apply'),review:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),
@@ -55,6 +59,9 @@ export const dashboardCommand = z.discriminatedUnion('action', [
 const assets = new Map([
   ['/pickup',['pickup.html','text/html; charset=utf-8']],
   ['/pickup.js',['pickup.js','text/javascript; charset=utf-8']],
+  ['/network.js',['network.js','text/javascript; charset=utf-8']],
+  ['/pilot-map.svg',['../../design/alameda-map/alameda-island.svg','image/svg+xml']],
+  ['/pilot-pins.css',['../../design/alameda-map/map-positions.css','text/css']],
   ['/operations.js',['operations.js','text/javascript; charset=utf-8']],
   ['/pilot.js',['pilot.js','text/javascript; charset=utf-8']],
   ['/food.js',['food.js','text/javascript; charset=utf-8']],
@@ -74,5 +81,6 @@ export function dashboardAsset(path) {
 export function dashboardState(node) {
   const state=node.state({ desk: true });
   return { catalog, ...state, deliveries:deliveries(node), profile:node.store.get('meta','desk-profile'), food:foodState(node,state), now: node.clock(), organization: { id: node.id, name: node.name },
+    directoryPeers:Object.keys(node.peers).filter(id=>node.peers[id].explicitOnly),
     peerNames: Object.fromEntries(Object.entries(node.peers).map(([id, peer]) => [id, peer.name || organizations.find(o => o.id === id)?.name || id])) };
 }

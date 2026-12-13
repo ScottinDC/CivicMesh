@@ -60,7 +60,7 @@ function peerCard(peer){const card=el('article',undefined,'card');const snapshot
 function render(){if(!state)return;$('login').hidden=true;$('desk').hidden=false;$('lock').hidden=false;$('identity').textContent=`${state.organization?.name||state.node} · ${state.staff.name} (${state.staff.role})`;$('flush').dataset.permission='flush';$('refresh').dataset.permission='state';
  if(state.catalog){
    const g=generation;
-   renderWorkspace($('workspace'),state,{el,button,now,can,date,activeApp,plan,
+   renderWorkspace($('workspace'),state,{el,button,now,can,date,activeApp,plan,api:c=>api(c,g),
      select:id=>{if(g===generation&&!busy){activeApp=id;plan={};render();enforcePermissions();}},
      send:command=>{if(g===generation)return run(command);}});
    if(can('sheet-preview')){
