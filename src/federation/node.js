@@ -61,7 +61,8 @@ export class FederationNode {
   available(peer) {
     const seq = (this.store.get('meta', 'sequence')?.value || 0) + 1;
     this.store.put('meta', { id: 'sequence', value: seq });
-    return { owner: this.id, sequence: seq, issuedAt: this.clock(), validUntil: this.clock() + TTL,
+    const issuedAt = this.clock();
+    return { owner: this.id, sequence: seq, issuedAt, validUntil: issuedAt + TTL,
       offers: this.store.all('offers').filter(o => this.canShare(o, peer) && o.expiresAt > this.clock() && this.clock() - o.observedAt <= 7 * 86400000 && (o.source.provider !== 'mock-airtable' || this.store.get('connections', 'airtable').state === 'connected')).map(o => ({
         id: o.id, owner: this.id, category: o.category, unit: o.unit, zone: o.zone,
         remaining: Math.max(0, o.quantity - this.used(o.id)), availableFrom: o.availableFrom, availableUntil: o.availableUntil,

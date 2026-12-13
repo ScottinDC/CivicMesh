@@ -97,6 +97,14 @@ test('desk state omits audit payloads and bounds completed history without hidin
   assert.equal(Object.hasOwn(desk, 'audit'), false);
   assert.ok(Buffer.byteLength(JSON.stringify(desk)) < Buffer.byteLength(JSON.stringify(full)));
 });
+test('federation: signed availability keeps its exact lifetime as the supplier clock advances', async t => {
+  const { harbor, garden, now } = network(t);
+  let tick = now();
+  garden.clock = () => tick++;
+  const snapshot = await harbor.sync('garden');
+  assert.equal(snapshot.validUntil - snapshot.issuedAt, TTL);
+});
+
 test('federation: signed availability omits private/expired records and private provider fields', async t => {
   const n = network(t); const s = await n.harbor.sync('garden');
   assert.deepEqual(s.offers.map(o => o.id), ['offer-garden']);
