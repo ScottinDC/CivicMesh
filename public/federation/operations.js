@@ -60,6 +60,7 @@ export function correctionForms(root,state,{el,field,send}){
   for(const row of state.deliveries){
     const form=el('form');
     box.append(el('p',row.supplier+' · '+row.received+' of '+row.quantity+' '+row.unit+' · '+row.status+' · '+row.id),form);
+    for(const entry of row.history??[])box.append(el('p','Revision '+entry.version+' · '+entry.before+' → '+entry.received+' '+row.unit+' · '+entry.reason,'muted'));
     const received=field(form,'Received','number',row.received,{min:0,max:row.quantity});
     const shortage=field(form,'Applied to shortage','number',row.shortage,{min:0,max:row.quantity});
     const diverted=field(form,'Diverted from waste',[['no','No or unknown'],['yes','Yes']],row.diverted?'yes':'no');

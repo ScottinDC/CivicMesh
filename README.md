@@ -8,6 +8,8 @@ This is a local synthetic pilot, not a production service. The six example organ
 
 ## Applications
 
+[**Try CivicMesh Food in your browser**](https://scottindc.github.io/CivicMesh/) · Practice a donation as a donor, pantry and volunteer. Choose produce, pantry boxes or prepared meals. The demo saves synthetic progress in this browser. Shared practice links start independent copies.
+
 [**CivicMesh Food**](https://github.com/ScottinDC/CivicMesh/blob/codex/portable-apps/docs/food-pilot.md) is the flagship pilot. Try a handoff between a pantry, a supplier and a delivery partner. [Set up the Food pilot](docs/food-operations.md) with `npm run setup:food` on Node 24. [Connect pilot partners](docs/connected-food.md) and review inventory.
 
 Choose an app for its local demo instructions and source code. All ten use synthetic data and run from the [portable apps branch](https://github.com/ScottinDC/CivicMesh/tree/codex/portable-apps).

@@ -2,9 +2,11 @@ const token=location.hash.slice(1);
 history.replaceState(null,'','/pickup');
 const form=document.querySelector('form'),status=document.querySelector('[role=status]');
 const panel=document.querySelector('section'),button=form.querySelector('button');
+const decline=document.querySelector('#decline');
+decline.onclick=()=>{if(confirm('Release this pickup for another volunteer?'))update({stage:'declined'});};
 let next;
 async function update(command){
-  button.disabled=true;
+  decline.disabled=button.disabled=true;
   try{
     const response=await fetch('/pickup',{method:'POST',headers:{Authorization:'Bearer '+token},body:JSON.stringify(command)});
     if(!response.ok) throw Error();
@@ -16,6 +18,10 @@ async function update(command){
       form.elements.received.max=result.quantity;
       panel.hidden=false;
     }
+    decline.hidden=!['assigned','accepted'].includes(result.stage);
+    if(result.stage==='declined'){
+      panel.remove();status.textContent='Pickup released for reassignment.';return;
+    }
     if(result.stage==='delivered'){
       panel.remove();status.textContent='Delivery reported. Staff will verify receipt.';return;
     }
@@ -25,7 +31,7 @@ async function update(command){
     form.querySelector('div').hidden=next!=='delivered';
     for(const input of form.querySelectorAll('input')) input.required=next==='delivered';
   }catch{status.textContent='Check the link, time window and quantities. Reopen the original link to check status or contact your coordinator.';}
-  finally{button.disabled=false;}
+  finally{decline.disabled=button.disabled=false;}
 }
 form.onsubmit=e=>{
   e.preventDefault();

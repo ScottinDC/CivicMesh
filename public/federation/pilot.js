@@ -1,5 +1,6 @@
 const header='reference,category,quantity,zone,expires,storage,weekly';
-export function readDonations(text){
+export function readDonations(text,existing=[]){
+  const seen=new Set(existing.map(d=>d.id));
   const [first,...lines]=text.trim().split(/\r?\n/);
   if(first!==header || !lines.length || lines.length>50) throw Error('Use the exact header and 1–50 rows.');
   return lines.map((line,i)=>{
@@ -7,6 +8,9 @@ export function readDonations(text){
     const [reference,category,count,zone,iso,storage,weekly]=parts;
     if(parts.length!==7 || !/^\d+$/.test(count) || !/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?Z$/.test(iso) ||
        !Number.isFinite(Date.parse(iso)) || !['yes','no'].includes(weekly)) throw Error('Check CSV line '+(i+2));
+    if(!/^[A-Za-z0-9_-]{1,48}$/.test(reference)||seen.has(reference))
+      throw Error('Invalid or duplicate reference on line '+(i+2));
+    seen.add(reference);
     return {reference,category,quantity:Number(count),zone,expires:Date.parse(iso),storage,weekly:weekly==='yes'};
   });
 }
@@ -92,7 +96,7 @@ export function renderIntake(root,state,{el,button,field,area,resources,now,loca
       button('Repeat '+d.id+' · '+key,()=>{
         ref.value='';category.value=lot.category;amount.value=lot.quantity;zone.value=lot.zone;
         storage.value=d.storage;repeat.value='yes';expires.value='';form.oninput();ref.focus();
-      }));
+      }),button('Skip this review',()=>send({action:'food-skip',reference:d.id,due}),'food-skip'));
   }
   const csv=el('textarea'),preview=el('pre');
   csv.placeholder=header;csv.setAttribute('aria-label','Donation CSV');
@@ -100,9 +104,10 @@ export function renderIntake(root,state,{el,button,field,area,resources,now,loca
   let rows=[];
   csv.oninput=()=>{rows=[];commit.hidden=true;preview.textContent='';};
   commit.hidden=true;
-  box.append(el('h3','Paste CSV · up to 50 donations'),el('code',header),csv,button('Preview rows',()=>{
+  box.append(el('h3','Paste CSV · up to 50 donations'),el('code',header),
+    button('Download CSV template',()=>download('food-intake.csv',header+'\r\n','text/csv')),csv,button('Preview rows',()=>{
     try{
-      rows=readDonations(csv.value);
+      rows=readDonations(csv.value,state.food.donations);
       preview.textContent=rows.map(r=>[r.reference,r.quantity,r.category,r.zone,new Date(r.expires).toISOString(),r.storage,r.weekly?'weekly':'once'].join(' · ')).join('\n');
       commit.hidden=false;
     }catch(error){commit.hidden=true;preview.textContent=error.message;}
@@ -143,10 +148,17 @@ export function weeklyTemplates(state){
     const lot=lots.get(d.offerId);
     if(!d.weekly||!lot)continue;
     const key=[lot.category,lot.zone,d.storage].join('/');
-    const due=(d.receivedAt??lot.availableFrom)+7*86400000;
+    const due=d.nextDue??(d.receivedAt??lot.availableFrom)+7*86400000;
     if(!templates.has(key)||templates.get(key).due<=due)templates.set(key,{key,d,lot,due});
   }
   return [...templates.values()].sort((a,b)=>a.due-b.due);
+}
+
+export function previousMonth(key){
+  if(!/^\d{4}-\d{2}$/.test(key))return;
+  const date=new Date(key+'-01T00:00:00Z');
+  date.setUTCMonth(date.getUTCMonth()-1);
+  return date.toISOString().slice(0,7);
 }
 
 export function renderReport(root,report,{el,button,field},months={}){
@@ -162,6 +174,12 @@ export function renderReport(root,report,{el,button,field},months={}){
       el('p',current.deliveries+' verified volunteer deliveries. Diversion and shortage relief are self-reported.'));
     const labels={received:'Received',diverted:'Diverted from waste',shortageUnits:'Applied to shortages',volunteer_time:'Volunteer time'};
     for(const [metric,unit,value] of rows.slice(2)) output.append(el('p',labels[metric]+' · '+value+' '+unit));
+    const previous=previousMonth(key);
+    if(previous){
+      const count=months[previous]?.deliveries??0;
+      output.append(el('p',previous+' · '+count+' verified deliveries. Change this month · '+(current.deliveries-count)));
+      rows.push(['previous_month_deliveries','count',count],['delivery_change','count',current.deliveries-count]);
+    }
     if(Number(rate.value)>0&&rate.checkValidity()){
       const usd=((current.received.kg??0)*Number(rate.value)).toFixed(2);
       rows.push(['estimate_rate','USD/kg',Number(rate.value)],['estimated_value','USD',usd]);

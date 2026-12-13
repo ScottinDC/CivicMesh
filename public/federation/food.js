@@ -1,5 +1,5 @@
 import {correctionForms} from './operations.js';
-import {renderIntake,renderReport,recommendations} from './pilot.js';
+import {download,renderIntake,renderReport,recommendations} from './pilot.js';
 const day=86400000;
 export function stockStatus(o,connections,now) {
   const end=Math.min(o.availableUntil,o.expiresAt??Infinity);
@@ -29,6 +29,17 @@ export function draftLinks(message) {
   return [['Draft email','mailto:?subject=CivicMesh%20Food&body='+body],['Draft SMS','sms:?body='+body]];
 }
 
+export function pickupCalendar(slot,now){
+  const stamp=t=>new Date(t).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+  return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//CivicMesh//Food//EN','BEGIN:VEVENT',
+    'UID:'+slot.slotId+'@civicmesh','DTSTAMP:'+stamp(now),'DTSTART:'+stamp(slot.at),'DTEND:'+stamp(slot.until),
+    'SUMMARY:CivicMesh Food pickup','END:VEVENT','END:VCALENDAR',''].join('\r\n');
+}
+
+export function missed(slot,now){
+  return !!slot?.volunteer&&slot.until<=now&&!['collected','delivered'].includes(slot.stage);
+}
+
 export function renderFood(root,state,{field,resources,area,el,button,can,send,date,localTime,now}) {
   const drafts=(row,message)=>{
     const actions=el('div',undefined,'actions');
@@ -40,6 +51,15 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
   if(can('food-intake')) renderIntake(root,state,{el,button,field,area,resources,now,localTime,send});
   if(state.food.report) renderReport(root,state.food.report,{el,button,field},state.food.months);
   if(can('food-correct')) correctionForms(root,state,{el,field,send});
+  const ending=o=>Math.min(o.availableUntil,o.expiresAt??Infinity);
+  const expiring=state.ownOffers.filter(o=>resources.some(([id])=>id===o.category)&&
+    stockStatus(o,state.connections,now())==='Expires within 24 hours').sort((a,b)=>ending(a)-ending(b));
+  if(expiring.length){
+    const list=el('details');
+    list.append(el('summary','Use within 24 hours · '+expiring.length+' lots'));
+    for(const o of expiring)list.append(el('p',date(ending(o))+' · '+o.zone+' · '+o.remaining+' '+o.unit+' · '+o.category+' · '+o.id));
+    root.append(list);
+  }
   const targets=state.food.targets;
   const summary=el('details');
   summary.open=targets.length>0;
@@ -86,9 +106,12 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
   const confirmed=state.intents.filter(i=>i.status==='committed' && resources.some(([id])=>id===i.terms.category));
   root.append(el('h3','Volunteer pickups · '+confirmed.length),
     el('p','Draft links open your messaging app. Verify details and choose a recipient before sending. Use synthetic data only.','muted'));
+  const slots=new Map(state.food.pickups.map(s=>[s.id,s]));
+  const overdue=i=>Number(missed(slots.get(i.id),state.now));
+  confirmed.sort((a,b)=>overdue(b)-overdue(a)||a.terms.availableUntil-b.terms.availableUntil);
   for(const {id,terms:t} of confirmed){
     const row=el('div',undefined,'offer pickup');
-    const slot=state.food.pickups.find(s=>s.id===id);
+    const slot=slots.get(id);
     row.append(el('strong',t.supplier+' · '+t.quantity+' '+t.unit+' · '+t.zone),
       el('p',date(t.availableFrom)+' – '+date(t.availableUntil)),el('small',id));
     const directions=el('a','Open service area in Maps');
@@ -99,7 +122,11 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
       row.append(el('p',slot.volunteer+' · '+date(slot.at)+' – '+date(slot.until)));
       if(slot.until>now()) drafts(row,'CivicMesh Food pilot. Please confirm pickup in '+t.zone+' at '+date(slot.at)+' (local time), '+t.quantity+' '+t.unit+'.');
       const stage=slot.stage??'assigned';
+      if(missed(slot,now()))row.append(el('p','Missed pickup window · confirm with the volunteer before reassigning.','warning'));
+      if(slot.until>now()&&['assigned','accepted'].includes(stage))
+        row.append(button('Download calendar event',()=>download('pickup.ics',pickupCalendar(slot,now()),'text/calendar')));
       if(can('pickup-link')&&stage!=='delivered'){
+        row.append(button('Revoke private link',()=>send({action:'pickup-link',id,slotId:slot.slotId,revoke:true}),'pickup-link'));
         row.append(button('Create private pickup link',async()=>{
           const result=await send({action:'pickup-link',id,slotId:slot.slotId});
           if(result){
@@ -114,7 +141,7 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
       }
       row.append(el('p','Status · '+stage));
       const step=(stage,data={})=>send({action:'food-step',id,slotId:slot.slotId,stage,...data});
-      if(can('food-step')){
+      if(can('food-step')&&!missed(slot,now())){
         if(stage==='assigned') row.append(button('Accept pickup',()=>step('accepted'),'food-step'));
         if(stage==='accepted') row.append(button('Confirm collection',()=>step('collected'),'food-step'));
         if(stage==='collected'){

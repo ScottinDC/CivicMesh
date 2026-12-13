@@ -37,3 +37,22 @@ Email is off by default. Only for an approved test mailbox, configure the node p
 Use **Reconcile reported deliveries** to compare expected and reported counts. Enter the confirmed quantities, shortage contribution, diversion status and reason. The node records the prior count and audits the correction. Concurrent edits require a refresh. Only fulfilled handoffs contribute to the impact CSV. A zero correction removes the delivery from the count while retaining reported volunteer time. Corrections leave supplier inventory and signed receipts intact. Reconcile those with the supplier separately. For cancellations, release an uncollected assignment and follow the reservation controls in **Your handoffs**. After a lost reply check the same reservation ID before taking further action.
 
 Run `npm run pilot:food` for disposable checks. Run `npm run verify` for the wider suite, including cancellation and recovery. Before piloting with people, practice the [two-staff interruption drill](coordinator-drill.md) and [staged restore](node-recovery.md) with synthetic records.
+
+## Practice and daily operations
+
+[Try the public Food demo](https://scottindc.github.io/CivicMesh/). Three synthetic routes run entirely in your browser. A shared practice link starts a separate volunteer exercise. It cannot open a private pickup or update another person's route.
+
+On the private desk, single donation forms save in tab session storage under the organization and staff ID. Reopen the same tab and unlock the same account within eight hours to restore or discard a draft. Storage may be unavailable. Closing the tab can erase it. Use synthetic references only. The desk never replays a write after reconnecting. Refresh and check the original reference before retrying.
+
+1. Download the intake CSV header to start a batch of up to 50 donations.
+2. Preview checks references against the batch and existing records. The node rechecks every row before committing.
+3. Weekly templates group matching category, area and storage. Skip a review to move to the following week. Reminders never create stock. Confirm a new reference and expiry for each arrival.
+4. Review lots expiring within 24 hours in expiry order. Shortage suggestions prioritize urgent lots before checking transport overlap.
+5. Missed windows rise to the top on refresh. Check with the volunteer before replacing the assignment. A conflict leaves the original assignment intact.
+6. Download a calendar event for an upcoming pickup. The file omits links and names. Delete outdated calendar entries manually after rescheduling.
+7. Volunteers can decline before collection. The food commitment remains available for reassignment.
+8. Revoke a private link to end access while retaining the assignment.
+9. Review earlier counts and reasons alongside delivery corrections.
+10. Choose a UTC delivery month to compare verified deliveries with the preceding month. Only months with records appear. Older undated reports stay separate. Enter an optional USD per kilogram estimate for that report, then print or export CSV. Meals and boxes stay in their original units.
+
+Every new backup is rechecked against its saved manifest. Run `npm run recovery -- verify CONFIG BACKUP_DIR` to check identity, checksum and age without restoring. Exit codes are 0 for a recent backup, 2 for one at least 24 hours old and 1 for an error. This does not schedule backups or replace a restore drill.

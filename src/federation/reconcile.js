@@ -23,11 +23,17 @@ export function reconcile(node,raw){
 }
 
 export function deliveries(node){
+  const history=new Map();
+  for(const change of node.store.all('food_corrections')){
+    const [id,version]=change.id.split(':');
+    if(!history.has(id))history.set(id,[]);
+    history.get(id).push({version:Number(version),before:change.before,received:change.received,reason:change.reason});
+  }
   return node.store.all('pickup_slots').filter(s=>s.stage==='delivered').map(s=>{
     const intent=node.store.get('intents',s.id);
     if(!intent?.terms||!['committed','fulfilled'].includes(intent.status))return null;
     const {unit,quantity,supplier}=intent.terms;
     return {id:s.id,version:s.version??0,received:s.received,shortage:s.shortage??0,diverted:s.diverted,
-      status:intent.status,quantity,unit,supplier};
+      history:history.get(s.id)??[],status:intent.status,quantity,unit,supplier};
   }).filter(Boolean).reverse();
 }

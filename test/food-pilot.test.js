@@ -1,6 +1,6 @@
 import {reconcile} from '../src/federation/reconcile.js';
 import {intake} from '../src/federation/intake.js';
-import {weeklyTemplates,donationDraft,readDonations,recommendations,reportRows} from '../public/federation/pilot.js';
+import {previousMonth,weeklyTemplates,donationDraft,readDonations,recommendations,reportRows} from '../public/federation/pilot.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -11,7 +11,7 @@ import {initializeOne,loadConfig} from '../src/federation/config.js';
 import {FederationNode} from '../src/federation/node.js';
 import {dashboardState} from '../src/federation/dashboard.js';
 import {foodAction} from '../src/federation/food.js';
-import {draftLinks,shortages,stockStatus} from '../public/federation/food.js';
+import {missed,pickupCalendar,draftLinks,shortages,stockStatus} from '../public/federation/food.js';
 import {areaMatches,schedule} from '../public/federation/workspace.js';
 
 test('Food pilot · pantry, supplier and delivery partner coordinate two handoffs',async t=>{
@@ -104,6 +104,11 @@ test('Food pilot · pantry, supplier and delivery partner coordinate two handoff
   assert.throws(()=>reconcile(pantry,correction),/Refresh/);
   assert.equal(dashboardState(pantry).food.report.received.box,4);
   assert.equal(pantry.store.all('food_corrections')[0].before,5);
+  assert.deepEqual(dashboardState(pantry).deliveries[0].history,[{version:1,before:5,received:4,reason:'measurement'}]);
+  const saved=pantry.store.get('pickup_slots',second);
+  delete saved.deliveredAt;
+  pantry.store.put('pickup_slots',saved);
+  assert.equal(dashboardState(pantry).food.months.undated.received.box,4);
   assert.equal(farm.used('boxes'),12);
   assert.equal(rides.used('delivery'),1);
   assert.doesNotMatch(JSON.stringify(farm.state()),/V-001/);
@@ -154,6 +159,12 @@ test('Food pilot · donation batch rollback, private inventory and duplicate pro
   assert.equal(weeklyTemplates(state)[0].due,state.food.donations[0].receivedAt+7*86400000);
   assert.equal(state.food.donations[0].storage,'chilled');
   assert.equal(node.available('pantry').offers.length,0);
+  const skip={action:'food-skip',reference:'A1',due:weeklyTemplates(state)[0].due};
+  assert.equal(intake(node,skip).nextDue,skip.due+7*86400000);
+  assert.throws(()=>intake(node,skip),/Refresh/);
+  assert.equal(node.state().ownOffers.length,1);
+  assert.throws(()=>readDonations([header,line,line].join('\n')),/duplicate.*3/);
+  assert.throws(()=>readDonations([header,line].join('\n'),state.food.donations),/duplicate.*2/);
 });
 
 test('intake recovery stays scoped to one staff account and excludes recorded donations',()=>{
@@ -167,4 +178,28 @@ test('intake recovery stays scoped to one staff account and excludes recorded do
   state.food.donations.push({id:'ABC'});
   assert.equal(draft.read(),undefined);
   assert.equal(data.size,0);
+});
+
+test('pickup calendar uses UTC without volunteer details and missed status ends on collection',()=>{
+  const slot={slotId:randomUUID(),at:0,until:900000,volunteer:'V-111',stage:'accepted'};
+  const event=pickupCalendar(slot,0);
+  assert.ok(event.includes('DTSTART:19700101T000000Z\r\nDTEND:19700101T001500Z'));
+  assert.ok(!event.includes(slot.volunteer));
+  assert.equal(missed(slot,900000),true);
+  assert.equal(missed({...slot,stage:'collected'},900000),false);
+  assert.equal(missed(slot,899999),false);
+});
+
+test('calendar comparison handles January and undated records',()=>{
+  assert.equal(previousMonth('2026-01'),'2025-12');
+  assert.equal(previousMonth('undated'),undefined);
+});
+
+test('urgent food ranks ahead of later stock with an overlapping ride',()=>{
+  const gap={category:'produce',unit:'kg',zone:'Alameda',missing:4};
+  const lot={...gap,remaining:3,availableFrom:0,availableUntil:90000000};
+  const offers=[lot,{...lot,availableUntil:5000},{...lot,availableFrom:6000,category:'mobility:delivery',unit:'parcel'}];
+  const result=recommendations({availability:[{owner:'farm',trusted:true,validUntil:1000,offers}]},gap,10);
+  assert.equal(result[0].availableUntil,5000);
+  assert.equal(result[1].trip.peer,'farm');
 });

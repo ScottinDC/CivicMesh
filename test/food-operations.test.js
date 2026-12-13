@@ -99,6 +99,18 @@ test('volunteer link is scoped, replaceable, time limited and cannot authorize t
   t.after(()=>{server.close();node.close();});
   const post=(path,token,body)=>fetch(url+path,{method:'POST',headers:{origin:url,authorization:'Bearer '+token},body:JSON.stringify(body)});
   const issue=async()=> (await (await post('/dashboard/api',credential,{action:'pickup-link',id,slotId})).json()).result.token;
+  const revoked=await issue();
+  const revoke={action:'pickup-link',id,slotId,revoke:true};
+  assert.equal((await post('/dashboard/api',credential,revoke)).status,200);
+  assert.equal((await post('/pickup',revoked,{stage:'check'})).status,403);
+  const original=node.store.get('pickup_slots',id);
+  const declined=await issue();
+  assert.equal((await post('/pickup',declined,{stage:'accepted'})).status,200);
+  assert.equal((await post('/pickup',declined,{stage:'declined'})).status,200);
+  assert.equal(node.store.get('pickup_slots',id),undefined);
+  assert.equal(node.store.get('intents',id).status,'committed');
+  node.store.put('pickup_slots',original);
+  assert.equal((await post('/pickup',declined,{stage:'accepted'})).status,403);
   const old=await issue(),token=await issue();
   const call=(stage,extra={})=>post('/pickup',token,{stage,...extra});
   assert.equal((await post('/pickup',old,{stage:'check'})).status,403);
@@ -109,6 +121,7 @@ test('volunteer link is scoped, replaceable, time limited and cannot authorize t
   assert.equal((await call('accepted',{id})).status,403);
   assert.equal((await call('accepted')).status,200);
   assert.equal((await call('collected')).status,200);
+  assert.equal((await call('declined')).status,403);
   now+=1800001;
   assert.equal((await call('delivered',{minutes:20,received:7})).status,403);
 });

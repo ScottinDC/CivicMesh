@@ -13,12 +13,16 @@ export function volunteerLinks(node){
         intent?.status!=='committed'||intent.terms.availableUntil<=node.clock()) throw Error('Inactive pickup');
     return {slot,terms:intent.terms};
   }
-  function issue(owner,{id,slotId}){
+  function issue(owner,{id,slotId,revoke}){
     authorizeStaff(node,owner,'pickup-link');
     const {terms}=active(id,slotId);
     const token=randomBytes(32).toString('base64url');
     const expires=Math.min(terms.availableUntil,node.clock()+86400000);
     for(const [key,link] of links) if(link.id===id||link.expires<=node.clock())links.delete(key);
+    if(revoke){
+      node.audit('pickup_link_revoked',id);
+      return {revoked:true};
+    }
     links.set(token,{owner,id,slotId,expires});
     node.audit('pickup_link_issued',id);
     return {token,expires};
@@ -29,13 +33,13 @@ export function volunteerLinks(node){
     const {id,slotId,owner}=link;
     authorizeStaff(node,owner,'pickup-link');
     const {slot,terms}=active(id,slotId);
-    const cmd=z.object({stage:z.enum(['check','accepted','collected','delivered']),
+    const cmd=z.object({stage:z.enum(['check','declined','accepted','collected','delivered']),
       received:z.number().int().positive().optional(),minutes:z.number().int().positive().optional()}).strict().parse(raw);
     if(cmd.stage==='check') return {stage:slot.stage??'assigned',at:slot.at,until:slot.until,
       zone:terms.zone,supplier:terms.supplier,quantity:terms.quantity,unit:terms.unit,category:terms.category};
     node.actorContext.run({type:'volunteer',id:slotId,name:'Pickup volunteer',role:'volunteer'},
-      ()=>foodAction(node,{...cmd,action:'food-step',id,slotId}));
-    if(cmd.stage==='delivered') links.delete(token);
+      ()=>foodAction(node,cmd.stage==='declined'?{action:'food-release',id,slotId}:{...cmd,action:'food-step',id,slotId}));
+    if(['declined','delivered'].includes(cmd.stage)) links.delete(token);
     return {stage:cmd.stage};
   }
   return {issue,call};

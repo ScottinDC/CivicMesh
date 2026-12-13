@@ -34,7 +34,7 @@ export const dashboardCommand = z.discriminatedUnion('action', [
   z.object({action:z.literal('partner-accept'),card:z.string().max(8192),fingerprint:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),
   z.object({action:z.literal('partner-remove'),id:z.string().regex(/^[a-z][a-z0-9-]{0,39}$/)}).strict(),
   z.object({action:z.literal('live-review'),provider:z.enum(['google','airtable']),review:z.string().regex(/^[a-f0-9]{64}$/).optional()}).strict(),
-  z.object({action:z.literal('pickup-link'),id,slotId:id}).strict(),
+  z.object({action:z.literal('pickup-link'),id,slotId:id,revoke:z.boolean().optional()}).strict(),
   z.object({action:z.literal('sheet-preview')}).strict(),
   z.object({action:z.literal('sheet-apply'),review:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),
   z.object({action:z.literal('food-alerts')}).strict(),

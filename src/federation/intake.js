@@ -12,6 +12,7 @@ const donation = z.object({
 }).strict();
 
 export const intakeCommands=[
+  z.object({action:z.literal('food-skip'),reference:donation.shape.reference,due:z.number().int().positive()}).strict(),
   z.object({action:z.literal('desk-profile'),areas:z.array(zone).min(1).max(20),
     hours:z.string().trim().min(1).max(100)}).strict(),
   z.object({action:z.literal('food-intake'),rows:z.array(donation).min(1).max(50)}).strict()
@@ -27,6 +28,16 @@ export function intake(node,raw){
       return profile;
     }
     const now=node.clock();
+    if(command.action==='food-skip'){
+      const d=node.store.get('donations',command.reference);
+      const first=d?.receivedAt??node.store.get('offers',d?.offerId??'')?.availableFrom;
+      const week=7*86400000;
+      if(!d?.weekly||(d.nextDue??first+week)!==command.due)throw Error('Refresh the weekly template');
+      const nextDue=command.due+week*Math.max(1,Math.floor((now-command.due)/week)+1);
+      node.store.put('donations',{...d,nextDue});
+      node.audit('weekly_review_skipped',d.offerId);
+      return {nextDue};
+    }
     for(const row of command.rows){
       if(row.expires<=now) throw Error('Donation has expired');
       if(node.store.get('donations',row.reference)) throw Error('Already recorded · '+row.reference);

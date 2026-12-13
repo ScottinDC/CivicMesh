@@ -128,7 +128,7 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
         if(command.action==='food-correct')return send(200,{result:reconcile(node,command)});
         if(command.action==='food-alerts')return send(200,{result:await notify(dashboardState(node))});
         if (command.action==='desk-invite') return send(200,{result:createPeerCard(config,node.clock(),86400000,remote?remote.origin+'/peer':undefined)});
-        if (['desk-profile','food-intake'].includes(command.action)) return send(200,{result:intake(node,command)});
+        if (['desk-profile','food-intake','food-skip'].includes(command.action)) return send(200,{result:intake(node,command)});
         if (command.action.startsWith('food-')) return send(200,{result:foodAction(node,command)});
         if (command.action === 'publish') return send(200,{result:saveInventory(node,command)});
         if(command.action.startsWith('airtable-')) {
