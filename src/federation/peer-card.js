@@ -32,3 +32,17 @@ export function inspectPeerCard(raw, now = Date.now()) {
   return { id: card.id, name: card.name, publicKey: card.publicKey, url: card.url,
     keyFingerprint: fingerprint(card.publicKey), expiresAt: card.expiresAt, trusted: false };
 }
+
+// Forward intact cards by file. Relays have no authority to change local pins.
+export function inspectIntroductions(raw, now = Date.now()) {
+  const cards = z.array(cardSchema).min(1).max(50).parse(raw);
+  const seen = new Map();
+  for (const card of cards) {
+    const candidate = inspectPeerCard(card,now);
+    const old = seen.get(card.id);
+    if (old && (old.publicKey !== candidate.publicKey || old.url !== candidate.url))
+      throw new Error('Conflicting peer introduction');
+    seen.set(card.id,candidate);
+  }
+  return [...seen.values()];
+}

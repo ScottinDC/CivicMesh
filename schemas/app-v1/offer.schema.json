@@ -18,6 +18,32 @@
     "offer": {
       "type": "object",
       "properties": {
+        "audience": {
+          "type": "object",
+          "properties": {
+            "peers": {
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              }
+            },
+            "groups": {
+              "maxItems": 50,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]{0,39}$"
+              }
+            }
+          },
+          "required": [
+            "peers",
+            "groups"
+          ],
+          "additionalProperties": false
+        },
         "id": {
           "type": "string",
           "minLength": 1,

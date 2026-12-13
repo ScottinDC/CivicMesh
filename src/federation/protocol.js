@@ -18,6 +18,7 @@ export const validResource = (kind, measure) => Object.hasOwn(resourceUnits, kin
 export const reservationWindowSchema = z.object({ from: timestamp, until: timestamp }).strict()
   .refine(v => v.until > v.from, 'Invalid reservation window');
 export const offerInputSchema = z.object({
+  audience: z.object({ peers: z.array(nodeId).max(100), groups: z.array(nodeId).max(50) }).strict().optional(),
   id: recordId, category, unit, quantity: z.number().int().positive().max(100000), zone,
   availableFrom: timestamp, availableUntil: timestamp, visibility: z.enum(['network', 'private']).default('network')
 }).strict().refine(v => v.availableUntil > v.availableFrom && validResource(v.category, v.unit), 'Invalid time window or category/unit mapping');

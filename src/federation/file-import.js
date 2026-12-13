@@ -6,7 +6,7 @@ const fileExportSchema = z.object({
   format: z.literal('civicmesh-offers/1'),
   owner: nodeId,
   source: z.object({ system: sourceId, revision: z.number().int().positive(), observedAt: z.number().int().nonnegative() }).strict(),
-  offers: z.array(z.object({ sourceId, category: offerInputSchema.shape.category, unit: offerInputSchema.shape.unit,
+  offers: z.array(z.object({ sourceId, audience: offerInputSchema.shape.audience, category: offerInputSchema.shape.category, unit: offerInputSchema.shape.unit,
     quantity: offerInputSchema.shape.quantity, zone: offerInputSchema.shape.zone,
     availableFrom: offerInputSchema.shape.availableFrom, availableUntil: offerInputSchema.shape.availableUntil,
     visibility: z.enum(['network', 'private']) }).strict()).max(100)
@@ -35,14 +35,15 @@ function plan(node, raw) {
     if (!old && node.store.get('offers', id)) throw new Error('Offer ID belongs to another source');
     if (old && (old.source.recordId !== row.sourceId || old.owner !== node.id)) throw new Error('Source mapping conflict');
     seen.add(id);
-    const changed = !old || ['category', 'unit', 'quantity', 'zone', 'availableFrom', 'availableUntil', 'visibility'].some(key => old[key] !== input[key]);
+    const changed = !old || fingerprint(old.audience ?? null) !== fingerprint(input.audience ?? null) || ['category', 'unit', 'quantity', 'zone', 'availableFrom', 'availableUntil', 'visibility'].some(key => old[key] !== input[key]);
     const consumed = old ? node.used(id) : 0;
     const quarantine = Boolean(old && changed && consumed > 0);
     const next = quarantine ? { ...old, visibility: 'private', revision: old.revision + 1, sourceStatus: 'quarantined' } : {
-      ...(old || {}), ...input, owner: node.id, kind: 'offer', status: 'open', revision: (old?.revision || 0) + (changed ? 1 : 0),
+      ...(old || {}), ...input, audience: input.audience, owner: node.id, kind: 'offer', status: 'open', revision: (old?.revision || 0) + (changed ? 1 : 0),
       reserved: 0, fulfilled: 0, observedAt: snapshot.source.observedAt, expiresAt: input.availableUntil,
       source: { provider: 'file-export', system, recordId: row.sourceId, exportRevision: snapshot.source.revision }, sourceStatus: 'current'
     };
+    if (old?.audience && !input.audience) throw new Error('Explicit audience required for previously restricted offer');
     if (quarantine) next.source.exportRevision = snapshot.source.revision;
     changes.push({ id, sourceId: row.sourceId, action: quarantine ? 'quarantine' : !old ? 'create' : changed ? 'update' : 'refresh', next });
   }

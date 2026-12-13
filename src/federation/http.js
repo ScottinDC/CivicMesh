@@ -1,3 +1,5 @@
+import { issueApp, revokeApp, authenticateApp, appAction } from '../app/api.js';
+import { verifyHistory, recordReceipt } from './ledger.js';
 import {authenticateStaff,authorizeStaff,staffAction,permissions} from './staff.js';
 import {matchOffers,proposeRun,approveRun,pickupRun,deliverRun,cancelRun} from './logistics.js';
 import { loadOAuth, callbackPath } from '../connectors/airtable-oauth.js';
@@ -54,6 +56,17 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
         return res.end('<!doctype html><title>Airtable connected</title><h1>Airtable connected</h1><p>Return to your organization desk, unlock it, and select the inventory fields to preview.</p><a href="/">Return to organization desk</a>');
       } catch { return send(400,{error:'Airtable authorization failed or expired. Return to the desk and connect again.'}); }
     }
+    if (req.method === 'POST' && req.url === '/app/v1') {
+      if (req.headers.origin) return send(403,{error:'Local app required'});
+      try {
+        const raw = await readBounded(req);
+        const grant = authenticateApp(node, req.headers.authorization);
+        if (!grant || (raw.action !== 'check' && !grant.scopes.includes(raw.action))) return send(403,{error:'App permission denied'});
+        const actor = { type:'app', id:grant.id, name:grant.profile.id, role:'app' };
+        const result = await node.actorContext.run(actor, () => appAction(node, grant, raw));
+        return send(200,{result});
+      } catch { return send(400,{error:'Invalid or unavailable app request. Check profile, peer, window and approval.'}); }
+    }
     let principal;
     const browserApi = req.method === 'POST' && req.url === '/dashboard/api';
     if (browserApi) {
@@ -98,6 +111,11 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
 }
 export async function localAction(node, a) {
   switch (a.action) {
+    case 'app-issue': return issueApp(node,a.input);
+    case 'app-revoke': return revokeApp(node,a.id);
+    case 'ledger-check': return verifyHistory(node);
+    case 'receipt-sign': return recordReceipt(node,a.input);
+    case 'receipt-import': return recordReceipt(node,a.input,true);
     case 'match-offers': return matchOffers(node,a.query);
     case 'propose-run': return proposeRun(node,a.run);
     case 'approve-run': return approveRun(node,a.id);

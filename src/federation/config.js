@@ -52,6 +52,6 @@ export function loadConfig(path) {
   // Older node.json files may still contain the retired shared token. Ignore it
   // when loading so restore/export cannot carry it into a new configuration.
   const { adminToken: _retiredToken, ...config } = z.object({ id: nodeId, name: z.string().trim().min(2).max(80).optional(), port: z.number().int().min(1).max(65535), publicKey: z.string().max(2048),
-    adminToken: z.string().regex(/^[a-f0-9]{64}$/).optional(), peers: z.record(nodeId, z.object({ name: z.string().trim().min(2).max(80).optional(), publicKey: z.string().max(2048), url: z.string().url() }).strict()) }).strict().parse(raw);
+    groups: z.record(nodeId,z.array(nodeId).max(100)).optional(), adminToken: z.string().regex(/^[a-f0-9]{64}$/).optional(), peers: z.record(nodeId, z.object({ name: z.string().trim().min(2).max(80).optional(), publicKey: z.string().max(2048), url: z.string().url() }).strict()) }).strict().parse(raw);
   return { ...config, privateKey: readFileSync(join(dirname(path), 'private.pem'), 'utf8'), database: join(dirname(path), 'node.sqlite') };
 }

@@ -10,34 +10,80 @@ The app contract is `civicmesh-app/1`. Its [profile](../schemas/app-v1/profile.s
 
 The included [food](../profiles/food.json) and [housing](../profiles/housing.json) profiles are examples. The housing profile describes capacity for a bed or unit, not eligibility, an address, a resident identity, or a placement decision. Do not put resident records, diagnoses, exact private locations or case notes into offers or peer availability. Private operational information stays in the organization's own application.
 
-## Run an example app
+## Five engineering priorities
 
-Initialize a test node and bootstrap one named administrator as described in [node setup](federation.md#organization-owned-node-setup). The starter clients call the existing loopback `/admin` endpoint with that person's credential. They work only against a locally running node and do not store the credential. This is a developer example, not an app-specific production permission model.
+Run `npm run app:check` with Node 24 and the project dependencies installed. The tests create disposable nodes and use temporary loopback sockets. They simulate approvals and a lost reply. Use only synthetic data in this local alpha.
 
-Create fresh example data, review it, and publish it to the local node:
+### 1. Issue limited app access
 
-```sh
-node examples/apps/sample.js housing offer housing:emergency_bed Berkeley > /tmp/housing-offer.json
-node examples/apps/sample.js food offer pantry_boxes Alameda > /tmp/food-offer.json
-CIVICMESH_NODE_URL=http://127.0.0.1:8810 CIVICMESH_STAFF_TOKEN="$YOUR_STAFF_TOKEN" node examples/apps/housing.js publish /tmp/housing-offer.json
-```
-
-For a requester node with the supplier already pinned as a trusted peer, refresh availability and search:
+Follow [node setup](federation.md#organization-owned-node-setup) to start two nodes called supplier and pantry. Pin their public keys in both directions. Each administrator runs the following from the repository root with their own staff credential. For example, on pantry create a food grant for supplier.
 
 ```sh
-node examples/apps/sample.js housing request housing:emergency_bed Berkeley > /tmp/housing-request.json
-CIVICMESH_NODE_URL=http://127.0.0.1:8811 CIVICMESH_STAFF_TOKEN="$YOUR_STAFF_TOKEN" node examples/apps/housing.js sync supplier
-CIVICMESH_NODE_URL=http://127.0.0.1:8811 CIVICMESH_STAFF_TOKEN="$YOUR_STAFF_TOKEN" node examples/apps/housing.js search /tmp/housing-request.json
+node --input-type=module -e "import profile from './profiles/food.json' with {type:'json'}; console.log(JSON.stringify({profile,peers:['supplier'],scopes:['search','sync','draft','coordinate','report','slot'],days:7}))" > grant.json
+node src/federation/cli.js pantry app-issue grant.json
 ```
 
-`food.js` accepts the same `publish`, `sync` and `search` commands with the food profile. Search creates no reservation. Use the existing [handoff workflow](federation.md#wire-protocol-and-trust) for prepare, staff approval, owner approval, commit and fulfillment. The companion apps currently expose only the first two steps; they intentionally do not turn a match into an automatic placement or delivery.
+Save the returned ID for revocation. Give the app only the returned token as CIVICMESH_APP_TOKEN and the local URL, such as http://127.0.0.1:8811, as CIVICMESH_NODE_URL. Use a separate process without staff credentials or node files. Run `node examples/apps/food.js check`. To revoke, the administrator runs `node src/federation/cli.js pantry app-revoke ID`. Grants expire after 1–30 days and are cleared during restore. Revocation blocks subsequent requests. Staff retain responsibility for pending commitments.
+
+For housing substitute housing.json and omit slot. On supplier use pantry as the peer and give a separate grant just the preview scope. Each grant accepts one administrator-selected profile and peer list. To send a request directly, POST JSON `{"action":"check","input":{}}` to `/app/v1` with the app bearer token. Successful responses wrap the value in `result`. Use [scopedClient](../src/app/scoped.js) for this protocol. The older [staff client](../src/app/client.js) is privileged and intended for trusted operators only.
+
+| Action | Input and effect |
+| --- | --- |
+| check | Returns grant metadata. Requires a valid token. |
+| preview | One offer. Returns a review file and fingerprint without writing capacity. |
+| sync | Pinned peer ID. Returns owner and expiry only. |
+| search | Request fields from the profile. Returns matching offers within the grant. |
+| draft | peer, offerId, quantity, UUID key and window with from and until. Use the match interval. Reuse the key on retries. |
+| coordinate | ID of this app’s draft. Sends approved terms through the existing reservation workflow. |
+| slot | reservationId and opaque slotId UUID for one committed food pickup. |
+| report | Signed observation for this grant’s confirmed reservation. |
+
+### 2. Verify local history and exchange receipts
+
+Run `node src/federation/cli.js pantry ledger-check` as administrator to verify the signed chain and saved head. Older unsigned events are counted separately. Save the head externally if comparing backups. The chain cannot detect rollback of the entire database without independent evidence.
+
+A report uses a stable eventId UUID, reservationId UUID, outcome, integer quantity and the reserved unit. For example, a supplier signs 40 meals collected and the pantry reports 38 received with reason shortage. A correction uses a new eventId, corrects set to the earlier eventId from that issuer, and a reason. Reasons include shortage, damage, measurement, no_show, correction and other. A missed pickup uses zero and a reason.
+
+```sh
+node src/federation/cli.js supplier receipt-sign pickup.json > signed-pickup.json
+node src/federation/cli.js pantry receipt-import signed-pickup.json
+```
+
+Transfer only the signed file through an authorized channel. Each side verifies the issuer, recipient and terms. Receipts are evidence. They leave capacity and fulfillment unchanged. Use the [staff handoff](federation.md#wire-protocol-and-trust) for actual fulfillment.
+
+### 3. Limit sharing across groups
+
+Set `"groups":{"food":["pantry"],"regional":["pantry","rides"]}` in the supplier’s node.json and restart. Add `"audience":{"peers":[],"groups":["food"]}` to a network offer or reviewed allocation row. A pinned peer must appear directly or in a named group. Empty lists share with nobody. Omitting audience retains the legacy all-pinned-peers behavior. Private offers stay local. Use opaque IDs. Cached summaries can persist until their two-minute expiry. The owner rechecks access before holds and commits.
+
+Forward an array of signed cards by file and run `node examples/peer-card.js bundle cards.json`. Conflicting keys or endpoints within the bundle fail. Compare each candidate with existing pins and independently verify its fingerprint. Inspection grants no trust. No online relay is required.
+
+### 4. Run food and housing tools independently
+
+A supplier can preview a ready harvest allocation for one pantry. In a separate staff session, inspect the offer and pass the reviewed fingerprint to publish it. On the requester, refresh the supplier and search.
+
+```sh
+node examples/apps/sample.js food offer produce Berkeley pantry > offer.json
+node examples/apps/food.js preview offer.json > review.json
+node src/federation/cli.js supplier publish-reviewed review.json FINGERPRINT
+node examples/apps/food.js sync supplier
+node examples/apps/sample.js food request produce Berkeley > request.json
+node examples/apps/food.js search request.json
+```
+
+Use `draft draft.json`, local staff approval, `coordinate ID`, supplier approval and `coordinate ID` again. The food CLI accepts `claim slot.json` and collected, received, missed or resolved with a report file. Keep volunteer names in the scheduling tool. For housing use housing.js and housing:emergency_bed with the housing grant. Record accepted, declined or resolved as post-commit observations. A decline does not release a bed automatically. These command-line tools leave placement decisions, eligibility and personal records with providers.
+
+### 5. Connect an AI host
+
+Configure a local stdio server with command node, the absolute path to src/app/mcp.js as its argument, and the two app environment variables above through the host’s secret settings. Check with `npm run mcp:app` when using a host that supports npm commands (use --silent for stdio). The scoped server exposes only granted preview, sync, search and draft tools. Restart after replacing the credential. The original federation MCP process remains privileged.
+
+Connect Airtable separately in the host. From an approved Airtable view or spreadsheet, map allocation code to id, resource to category, measure to unit, set-aside count to quantity, service area to zone and UTC milliseconds to availableFrom and availableUntil. Set visibility and explicit peer audience locally. Pass just these fields as input to civicmesh_preview. A file source can use the same offer inside the CLI envelope above. Compare the reviewed result with the original allocation before publication. The fingerprint binds the selected content and cannot authenticate the source. No live Airtable account is needed for tests.
 
 ## Peer introductions
 
 `node examples/peer-card.js issue /path/to/node.json [https://public.example/peer]` prints a one-day, self-signed card containing the node's public key and endpoint. `node examples/peer-card.js inspect /path/to/card.json` verifies its signature and expiry and prints a key fingerprint. A self-signed card proves control of the included key, **not** the organization's identity. Verify that fingerprint through an independent channel before adding the peer to each node's configuration. Inspection never changes a trust list. The example uses a loopback URL by default; non-loopback URLs require HTTPS.
 
-Optional relays and broader peer introductions remain a [separate experiment](peer-discovery-experiment.md). A relay may help deliver a signed message but must not gain the power to alter reservations or become the only way to find a node. The current peer protocol still uses manually pinned keys and direct signed HTTP. Short-lived availability contains only network-visible offers for configured peers; it does not replicate local databases. Public discovery and per-peer offer audiences are not implemented.
+Optional relays and broader peer introductions remain a [separate experiment](peer-discovery-experiment.md). A relay may help deliver a signed message but must not gain the power to alter reservations or become the only way to find a node. The current peer protocol still uses manually pinned keys and direct signed HTTP. Short-lived availability contains only network-visible offers for configured peers; it does not replicate local databases. Public discovery remains deferred.
 
 ## Conformance
 
-Run `node --test test/app-contract.test.js`. It uses two independent test databases to publish a food offer and a housing offer, exchange signed availability, commit with both human approvals, and fulfill each reservation. It also checks profile unit mismatches, unknown fields, peer-card tampering and local app-client boundaries. Run `npm run verify` for the full repository suite.
+Run `npm run app:check`. It uses two independent test databases to publish a food offer and a housing offer, exchange signed availability, commit with both human approvals, and fulfill each reservation. It also checks profile unit mismatches, unknown fields, peer-card tampering and local app-client boundaries. Run `npm run verify` for the full repository suite.

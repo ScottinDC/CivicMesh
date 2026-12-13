@@ -1,3 +1,4 @@
+import { appendEvent } from './ledger.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID, createPublicKey } from 'node:crypto';
 import { z } from 'zod';
@@ -16,7 +17,8 @@ function deskRecords(records, active) {
 }
 
 export class FederationNode {
-  constructor({ id, name, privateKey, publicKey, peers, database }, { clock = Date.now, transport, initialize = false, seedSynthetic = false } = {}) {
+  constructor({ id, name, privateKey, publicKey, peers, groups = {}, database }, { clock = Date.now, transport, initialize = false, seedSynthetic = false } = {}) {
+    this.publicKey = publicKey; this.groups = groups;
     this.actorContext = new AsyncLocalStorage();
     this.id = id; this.name = name || organizations.find(o => o.id === id)?.name || id; this.clock = clock; this.peers = peers; this.identity = { id, privateKey };
     const derived = createPublicKey(privateKey).export({ type: 'spki', format: 'pem' }).toString();
@@ -42,7 +44,7 @@ export class FederationNode {
     }); } catch (error) { this.store.close(); throw error; }
   }
   close() { this.store.close(); }
-  audit(action, entity) { this.store.put('audit', { id: randomUUID(), action, entity, at: this.clock(), actor: this.actorContext.getStore() ? {type:'staff',id:this.actorContext.getStore().id,name:this.actorContext.getStore().name,role:this.actorContext.getStore().role,node:this.id} : {type:'system',node:this.id} }); }
+  audit(action, entity) { appendEvent(this.store, this.identity, { id: randomUUID(), action, entity, at: this.clock(), actor: this.actorContext.getStore() ? {type:this.actorContext.getStore().type || 'staff',id:this.actorContext.getStore().id,name:this.actorContext.getStore().name,role:this.actorContext.getStore().role,node:this.id} : {type:'system',node:this.id} }); }
   expire() {
     for (const r of this.store.all('reservations')) {
       if ((r.status === 'held' && r.holdUntil <= this.clock()) || (r.status === 'proposed' && r.terms.requestUntil <= this.clock())) {
@@ -51,11 +53,16 @@ export class FederationNode {
     }
   }
   used(offerId, excludingReservationId) { return this.store.all('reservations').filter(r => r.id !== excludingReservationId && r.terms.offerId === offerId && ['held', 'committed', 'fulfilled'].includes(r.status)).reduce((n, r) => n + r.terms.quantity, 0); }
-  available() {
+  canShare(offer, peer) {
+    if (offer.visibility !== 'network') return false;
+    const a = offer.audience;
+    return !a || a.peers.includes(peer) || a.groups.some(g => Object.hasOwn(this.groups,g) && this.groups[g].includes(peer));
+  }
+  available(peer) {
     const seq = (this.store.get('meta', 'sequence')?.value || 0) + 1;
     this.store.put('meta', { id: 'sequence', value: seq });
     return { owner: this.id, sequence: seq, issuedAt: this.clock(), validUntil: this.clock() + TTL,
-      offers: this.store.all('offers').filter(o => o.visibility === 'network' && o.expiresAt > this.clock() && this.clock() - o.observedAt <= 7 * 86400000 && (o.source.provider !== 'mock-airtable' || this.store.get('connections', 'airtable').state === 'connected')).map(o => ({
+      offers: this.store.all('offers').filter(o => this.canShare(o, peer) && o.expiresAt > this.clock() && this.clock() - o.observedAt <= 7 * 86400000 && (o.source.provider !== 'mock-airtable' || this.store.get('connections', 'airtable').state === 'connected')).map(o => ({
         id: o.id, owner: this.id, category: o.category, unit: o.unit, zone: o.zone,
         remaining: Math.max(0, o.quantity - this.used(o.id)), availableFrom: o.availableFrom, availableUntil: o.availableUntil,
         revision: o.revision, observedAt: o.observedAt
@@ -63,7 +70,7 @@ export class FederationNode {
   }
   eligibility(t, excludingReservationId) {
     const offer = this.store.get('offers', t.offerId);
-    if (!offer || offer.visibility !== 'network' || offer.owner !== this.id) return 'Offer unavailable';
+    if (!offer || !this.canShare(offer, t.requester) || offer.owner !== this.id) return 'Offer unavailable';
     if (offer.source.provider === 'mock-airtable' && this.store.get('connections', 'airtable').state !== 'connected') return 'Source connection unavailable';
     if (offer.revision !== t.offerRevision) return 'Source revision changed';
     if (offer.expiresAt <= this.clock() || this.clock() - offer.observedAt > 7 * 86400000) return 'Expired or stale source';
@@ -84,7 +91,7 @@ export class FederationNode {
     });
   }
   dispatch(e) {
-    if (e.operation === 'availability') { empty.parse(e.payload); return this.available(); }
+    if (e.operation === 'availability') { empty.parse(e.payload); return this.available(e.issuer); }
     if (e.operation === 'reserve') {
       const t = termsSchema.parse(e.payload);
       if (t.requester !== e.issuer || t.supplier !== this.id) throw new Error('Reservation identity mismatch');
@@ -171,7 +178,9 @@ export class FederationNode {
     if (!Object.hasOwn(this.peers, peer)) throw new Error('Untrusted peer');
     return this.store.transaction(() => {
       // Preserve fingerprints for existing callers/records that omit a window.
-      const payload = { peer, offerId, quantity, ...(window === undefined ? {} : { window }) }, prev = this.store.get('prepare_keys', requestKey);
+      const actor = this.actorContext.getStore();
+      const bucket = actor?.type === 'app' ? 'app_keys:' + actor.id : 'prepare_keys';
+      const payload = { peer, offerId, quantity, ...(window === undefined ? {} : { window }) }, prev = this.store.get(bucket, requestKey);
       if (prev) { if (prev.fingerprint !== fingerprint(payload)) throw new Error('Request key reused with different terms'); return this.store.get('intents', prev.intentId); }
       const cache = this.store.get('cache', peer);
       if (!cache || cache.snapshot.validUntil <= this.clock()) throw new Error('Refresh signed availability first');
@@ -182,7 +191,8 @@ export class FederationNode {
         category: offer.category, unit: offer.unit, zone: offer.zone, availableFrom: window?.from ?? Math.max(this.clock(), offer.availableFrom),
         availableUntil: window?.until ?? offer.availableUntil, offerRevision: offer.revision, requestUntil: this.clock() + REQUEST_MS });
       const intent = { id: terms.id, terms, approved: false, status: 'draft', remote: null, proof: null, pendingAction: null, lastError: null };
-      this.store.put('intents', intent); this.store.put('prepare_keys', { id: requestKey, fingerprint: fingerprint(payload), intentId: terms.id }); this.audit('intent_prepared', terms.id); return intent;
+      if (actor?.type === 'app') this.store.put('app_requests', {id:intent.id,app:actor.id});
+      this.store.put('intents', intent); this.store.put(bucket, { id: requestKey, fingerprint: fingerprint(payload), intentId: terms.id }); this.audit('intent_prepared', terms.id); return intent;
     });
   }
   // Local operator action only, never registered as an MCP tool or peer operation.
@@ -248,13 +258,14 @@ export class FederationNode {
   }
   setVisibility(offerId, visibility) {
     z.enum(['network', 'private']).parse(visibility);
-    return this.store.transaction(() => { const o = this.store.get('offers', offerId); if (!o) throw new Error('Unknown local offer'); o.visibility = visibility; o.revision++; this.store.put('offers', o); return o; });
+    return this.store.transaction(() => { const o = this.store.get('offers', offerId); if (!o) throw new Error('Unknown local offer'); o.visibility = visibility; o.revision++; this.store.put('offers', o); this.audit('visibility_changed', offerId); return o; });
   }
   publishOffer(raw) {
     const input = offerInputSchema.parse(raw);
     if (input.availableUntil <= this.clock()) throw new Error('Offer already expired');
     return this.store.transaction(() => {
       this.expire(); const old = this.store.get('offers', input.id);
+      if (old?.source.provider === 'file-export') throw new Error('Use the reviewed import to update this offer');
       if (this.used(input.id) > 0) throw new Error('Cannot change terms of allocated stock; publish a new offer');
       const record = { ...input, owner: this.id, kind: 'offer', status: 'open', revision: (old?.revision || 0) + 1,
         reserved: 0, fulfilled: 0, observedAt: this.clock(), expiresAt: input.availableUntil, source: { provider: 'local-operator', recordId: input.id } };

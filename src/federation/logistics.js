@@ -20,7 +20,7 @@ export function proposeRun(node,raw){
   if(terms.pickupAt<=node.clock())throw new Error('Pickup must be in the future');
   const items=intents(node,terms),transport=items.filter(i=>i.terms.category==='transport');
   if(transport.length!==1||transport[0].terms.quantity!==1)throw new Error('Exactly one reserved transport trip required');
-  if(items.some(i=>['storage','dining_seats','transport'].includes(i.terms.category)&&i!==transport[0]))throw new Error('Only food and one transport trip can be grouped');
+  if(items.some(i=>!['pantry_boxes','prepared_meals','produce','meal_batch'].includes(i.terms.category)&&i!==transport[0]))throw new Error('Only food and one transport trip can be grouped');
   if(new Set(items.map(i=>i.terms.zone)).size!==1)throw new Error('Run must stay within one service zone');
   if(items.some(i=>i.terms.availableFrom>terms.pickupAt||i.terms.availableUntil<terms.deliverBy))throw new Error('Run outside reservation windows');
   const r={id:randomUUID(),terms,status:'proposed',approved:false,createdAt:node.clock()};node.store.put('delivery_runs',r);node.audit('delivery_proposed',r.id);return r;

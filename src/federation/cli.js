@@ -1,3 +1,4 @@
+import { fingerprint } from './protocol.js';
 import {FederationNode} from './node.js';
 import {bootstrapStaff,recoverStaff} from './staff.js';
 import { randomUUID } from 'node:crypto';
@@ -18,6 +19,8 @@ Change:     npm run federation -- harbor staff-update STAFF_ID coordinator true
 Rotate:     npm run federation -- harbor staff-rotate STAFF_ID
 Recovery:   npm run federation -- harbor staff-recover ADMIN_ID --confirm  (local OS admin)
 Credentials: set CIVICMESH_STAFF_TOKEN for HTTP commands; never use shared node.json tokens.
+App access: npm run federation -- harbor app-issue GRANT.json | app-revoke ID
+Evidence:   npm run federation -- harbor ledger-check | receipt-sign REPORT.json | receipt-import RECEIPT.json
 Inspect:    npm run federation -- harbor state
 Discover:   npm run federation -- harbor sync garden
 Prepare:    npm run federation -- harbor prepare garden offer-garden 40 my-request
@@ -55,7 +58,9 @@ For an automated walkthrough with cleanup: npm run federation:demo`);
     const credential=process.env.CIVICMESH_STAFF_TOKEN;
     if(!credential)throw new Error('Set CIVICMESH_STAFF_TOKEN to your individual staff credential; node.json adminToken is no longer accepted');
     let command = { action };
-    if (action==='staff-create')command={action,name:args[0],role:args[1]};
+    if (['app-issue','receipt-sign','receipt-import'].includes(action)) command.input=JSON.parse(readFileSync(args[0],'utf8'));
+    else if (action==='app-revoke') command.id=args[0];
+    else if (action==='staff-create')command={action,name:args[0],role:args[1]};
     else if(action==='staff-update') {if(!['true','false'].includes(args[2]))throw new Error('Active must be true or false');command={action,id:args[0],role:args[1],active:args[2]==='true'};}
     else if(action==='staff-rotate')command={action,id:args[0]};
     else if (['match-offers','propose-run'].includes(action)) command={action,[action==='match-offers'?'query':'run']:JSON.parse(readFileSync(args[0],'utf8'))};
@@ -65,13 +70,18 @@ For an automated walkthrough with cleanup: npm run federation:demo`);
     else if (['approve-intent', 'approve-reservation', 'coordinate', 'status', 'cancel', 'fulfill'].includes(action)) command.id = args[0];
     else if (action === 'connection') command = { action, provider: args[0], state: args[1] };
     else if (action === 'visibility') command = { action, offerId: args[0], visibility: args[1] };
+    else if (action === 'publish-reviewed') {
+      const review = JSON.parse(readFileSync(args[0],'utf8'));
+      if (!review.offer || fingerprint(review.offer) !== args[1] || review.fingerprint !== args[1]) throw new Error('Review fingerprint mismatch');
+      command = { action:'publish', offer:review.offer };
+    }
     else if (action === 'publish') command = { action, offer: JSON.parse(readFileSync(args[0], 'utf8')) };
     else if (['import-preview', 'import-apply'].includes(action)) {
       const raw = readFileSync(args[0]);
       if (raw.length > 256 * 1024) throw new Error('Export exceeds 256 KiB');
       command = { action, export: JSON.parse(raw.toString('utf8')), ...(action === 'import-apply' ? { fingerprint: args[1] } : {}) };
     }
-    else if (!['state', 'flush','staff-list'].includes(action)) throw new Error('Usage: node cli.js ORG state|sync PEER|prepare PEER OFFER QTY [KEY [FROM_MS UNTIL_MS]]|approve-intent ID|approve-reservation ID|coordinate ID|status ID|cancel ID|fulfill ID|flush|connection PROVIDER STATE|visibility OFFER network|private');
+    else if (!['state', 'flush','staff-list','ledger-check'].includes(action)) throw new Error('Usage: node cli.js ORG state|sync PEER|prepare PEER OFFER QTY [KEY [FROM_MS UNTIL_MS]]|approve-intent ID|approve-reservation ID|coordinate ID|status ID|cancel ID|fulfill ID|flush|connection PROVIDER STATE|visibility OFFER network|private');
     const response = await fetch(`http://127.0.0.1:${config.port}/admin`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${credential}` }, body: JSON.stringify(command), signal: AbortSignal.timeout(6000) });
     const body = await response.json(); if (!response.ok) throw new Error(body.error); console.log(JSON.stringify(body.result, null, 2));
   }

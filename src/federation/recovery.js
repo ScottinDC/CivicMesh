@@ -1,3 +1,4 @@
+import { appendEvent } from './ledger.js';
 import { DatabaseSync } from 'node:sqlite';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync, chmodSync, rmSync } from 'node:fs';
@@ -52,6 +53,7 @@ export function restoreNode(config, backup, destination) {
       store.transaction(() => {
         store.put('meta', { id: 'recovery', status: 'quarantined', sourceHash: manifest.sha256, restoredAt: Date.now() });
         // Never resurrect credentials or trust stale role assignments.
+        for (const grant of store.all('apps')) store.delete('apps', grant.id);
         for (const staff of store.all('staff')) store.put('staff', { ...staff, active: false, credentialHash: '', credentialVersion: (staff.credentialVersion || 0)+1 });
       });
     } finally { store.close(); }
@@ -72,10 +74,11 @@ export function reconcileNode(config, receipt) {
       const recovery = store.get('meta', 'recovery');
       if (recovery?.status !== 'quarantined' || !recovery.sourceHash || receipt.sourceHash !== recovery.sourceHash) throw new Error('Receipt must match this staged restore');
       // Reviewers may inspect/repair state offline; invalidate all access again at release.
-      for (const staff of store.all('staff')) store.put('staff', { ...staff, active: false, credentialHash: '', credentialVersion: (staff.credentialVersion || 0)+1 });
+      for (const grant of store.all('apps')) store.delete('apps', grant.id);
+        for (const staff of store.all('staff')) store.put('staff', { ...staff, active: false, credentialHash: '', credentialVersion: (staff.credentialVersion || 0)+1 });
       const record = { ...recovery, status: 'reconciled', reconciledAt: Date.now(), operator: receipt.operator, evidence: receipt.evidence, checks };
       store.put('meta', record);
-      store.put('audit', { id: randomUUID(), action: 'restore_reconciled', at: record.reconciledAt, actor: { type: 'local-operator', name: receipt.operator }, entity: recovery.sourceHash });
+      appendEvent(store, config, { id: randomUUID(), action: 'restore_reconciled', at: record.reconciledAt, actor: { type: 'local-operator', name: receipt.operator }, entity: recovery.sourceHash });
       return record;
     });
   } finally { store.close(); }
