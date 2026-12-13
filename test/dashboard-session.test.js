@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {renderWorkspace,renderAgenda} from '../public/federation/workspace.js';
+import {domains} from '../apps/domains.js';
 import vm from 'node:vm';
 import {requestActions,offerUsable} from '../public/federation/dashboard-view.js';
 const source=readFileSync(new URL('../public/federation/dashboard.js',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
@@ -23,7 +25,7 @@ function setup(fetcher,{airtable=async()=>{},staff=async()=>{}}={}){
  }};
  const calls=[];
  let keyNumber=0;
- const context=vm.createContext({document,crypto:{randomUUID:()=> `synthetic-key-${++keyNumber}`},Date,console,setInterval:()=>0,requestActions,offerUsable,createNeighborhood:()=>({clear(){},update(){},tick(){}}),renderAirtable:airtable,renderStaff:staff,fetch:async(url,options)=>{const command=JSON.parse(options.body);calls.push({command,credential:options.headers.Authorization});return fetcher(command,options);}});
+ const context=vm.createContext({document,crypto:{randomUUID:()=> `synthetic-key-${++keyNumber}`},Date,console,renderWorkspace,renderAgenda,setInterval:()=>0,requestActions,offerUsable,createNeighborhood:()=>({clear(){},update(){},tick(){}}),renderAirtable:airtable,renderStaff:staff,fetch:async(url,options)=>{const command=JSON.parse(options.body);calls.push({command,credential:options.headers.Authorization});return fetcher(command,options);}});
  vm.runInContext(source+'\nthis.audit={run,lock,api,refresh,renderRuns,read:()=>({busy,generation,token,state})};',context);
  const login=async credential=>{get('token').value=credential;await get('unlock').onsubmit({preventDefault(){}});};
  return {get,all,document,calls,login,...context.audit};
@@ -80,4 +82,30 @@ test('a completed draft allows another same-quantity attempt while a failed resp
  await submit();await submit();await submit();
  const keys=app.calls.filter(c=>c.command.action==='prepare').map(c=>c.command.key);
  assert.equal(keys.length,3);assert.equal(keys[0],keys[1]);assert.notEqual(keys[1],keys[2]);
+});
+
+test('desk launches all profiles, pairs Food with Mobility and clears data on lock',async()=>{
+ const s=stateFor('Admin',['state','prepare','publish']);
+ s.catalog=[...domains.keys()].map(id=>JSON.parse(readFileSync(new URL('../profiles/'+id+'.json',import.meta.url))));
+ const offers=['pantry_boxes','mobility:delivery'].map(category=>({
+   ...s.catalog.flatMap(p=>p.resources).find(r=>r.category===category),id:category,
+   zone:'Alameda',remaining:5,availableFrom:s.now,availableUntil:s.now+3600000}));
+ s.availability=[{owner:'garden',trusted:true,issuedAt:s.now,validUntil:s.now+120000,offers}];
+ const app=setup(async c=>response(c.action==='state'?s:{}));
+ await app.login('credential');
+ const root=app.get('workspace');
+ const buttons=()=>app.all(root).filter(n=>n.tagName==='BUTTON');
+ for(const p of [...s.catalog].reverse()){
+   buttons().find(b=>b.textContent.toLowerCase()===p.id).onclick();
+   assert.ok(root.textContent.includes(p.resources[0].label));
+ }
+ const form=app.all(root).filter(n=>n.tagName==='FORM').at(-1);
+ app.all(form).find(n=>n.tagName==='SELECT').value='pantry_boxes';
+ form.onsubmit({preventDefault(){}});
+ assert.ok(buttons().some(b=>b.textContent==='Draft Shared delivery'));
+ await buttons().find(b=>b.textContent==='Draft Pantry box').onclick();
+ assert.equal(app.calls.find(c=>c.command.action==='prepare').command.offerId,'pantry_boxes');
+ app.lock();
+ assert.equal(root.textContent,'');
+ assert.equal(app.get('agenda').textContent,'');
 });

@@ -261,11 +261,13 @@ export class FederationNode {
     z.enum(['network', 'private']).parse(visibility);
     return this.store.transaction(() => { const o = this.store.get('offers', offerId); if (!o) throw new Error('Unknown local offer'); o.visibility = visibility; o.revision++; this.store.put('offers', o); this.audit('visibility_changed', offerId); return o; });
   }
-  publishOffer(raw) {
+  publishOffer(raw, expectedRevision) {
     const input = offerInputSchema.parse(raw);
     if (input.availableUntil <= this.clock()) throw new Error('Offer already expired');
     return this.store.transaction(() => {
       this.expire(); const old = this.store.get('offers', input.id);
+      if (expectedRevision !== undefined && ((old?.revision ?? 0) !== expectedRevision ||
+          (old && old.source.provider !== 'local-operator'))) throw Error('Refresh local inventory');
       if (old?.source.provider === 'file-export') throw new Error('Use the reviewed import to update this offer');
       if (this.used(input.id) > 0) throw new Error('Cannot change terms of allocated stock; publish a new offer');
       const record = { ...input, owner: this.id, kind: 'offer', status: 'open', revision: (old?.revision || 0) + 1,

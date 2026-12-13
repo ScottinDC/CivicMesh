@@ -1,3 +1,4 @@
+import { register } from './register.js';
 import { fingerprint } from './protocol.js';
 import {FederationNode} from './node.js';
 import {bootstrapStaff,recoverStaff} from './staff.js';
@@ -10,6 +11,7 @@ try {
   if (!org || ['help', '--help'].includes(org)) console.log(`CivicMesh federation operator CLI (synthetic local nodes)
 
 Initialize: npm run federation:init
+Register:   npm run federation -- register ORG_ID "Organization name" PORT "Administrator name"
 One node:   npm run federation -- init-one ORG_ID "Organization name" PORT
 Start:      npm start -- harbor     (another terminal: npm run node -- garden)
 Bootstrap:  npm run federation -- harbor staff-bootstrap "Administrator name"  (local first-time setup)
@@ -46,6 +48,12 @@ Optional prepare window: append FROM_MS UNTIL_MS after the request key (UTC epoc
 After a timeout, retry the SAME reservation ID. Do not create a replacement.
 For an automated walkthrough with cleanup: npm run federation:demo`);
   else if (org === 'init') console.log(JSON.stringify(initialize(undefined, Number(process.env.CIVICMESH_BASE_PORT || 8800)), null, 2));
+  else if (org === 'register') {
+    if (args.length !== 3) throw Error('Supply organization ID, name, port and administrator name');
+    const result = register(undefined, action, args[0], Number(args[1]), args[2]);
+    console.error('Save this individual credential privately. It is shown only once.');
+    console.log(JSON.stringify(result, null, 2));
+  }
   else if (org === 'init-one') console.log(JSON.stringify(initializeOne(undefined, action, args[0], Number(args[1])), null, 2));
   else {
     const config = loadConfig(configPath(org));

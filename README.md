@@ -6,6 +6,8 @@ CivicMesh helps organizations coordinate community resources through their own n
 
 This is a local synthetic pilot, not a production service. The six example organizations demonstrate resources including meals, goods, transport and storage; the framework is intended for community needs broadly. Building illustrations do not define which services a hub offers.
 
+Start with the [Food pilot and unified staff desk](docs/food-pilot.md) to register a local organization, manage inventory and match resources across all ten applications on one node.
+
 Try the [ten CivicMesh browser apps](docs/companion-apps.md) with Node 24 after `npm ci`. Run `npm run food -- --demo` or `npm run housing -- --demo` and open the printed address. Each app runs independently with disposable practice data.
 
 ## 1. Try the disposable walkthrough

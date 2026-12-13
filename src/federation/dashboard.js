@@ -1,14 +1,34 @@
 import {staffCommands} from './staff.js';
-import { reservationWindowSchema } from './protocol.js';
+import { domains } from '../../apps/domains.js';
+import { profileSchema } from '../app/contract.js';
+import { offerInputSchema, reservationWindowSchema } from './protocol.js';
 import {matchSchema,runSchema} from './logistics.js';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { organizations } from '../fixtures.js';
 
+const catalog = [...domains.keys()].map(id => {
+  const file = new URL('../../profiles/' + id + '.json', import.meta.url);
+  const profile = profileSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
+  if (profile.id !== id) throw Error('Unexpected app profile');
+  return profile;
+});
+
+export function saveInventory(node, {offer, revision}) {
+  if (!catalog.some(p => p.resources.some(r => r.category === offer.category && r.unit === offer.unit)))
+    throw Error('Unknown app resource');
+  if (offer.visibility === 'network' && (offer.audience?.peers.length !== 1 ||
+      offer.audience.groups.length || !Object.hasOwn(node.peers, offer.audience.peers[0])))
+    throw Error('Choose one trusted peer');
+  return node.publishOffer(offer, revision);
+}
+
 const id = z.string().uuid();
 const action = name => z.object({ action: z.literal(name), id }).strict();
 export const dashboardCommand = z.discriminatedUnion('action', [
   ...staffCommands,
+  z.object({action:z.literal('publish'),revision:z.number().int().nonnegative(),
+    offer:offerInputSchema.refine(o=>z.string().uuid().safeParse(o.id).success)}).strict(),
   z.object({action:z.literal('match-offers'),query:matchSchema}).strict(),
   z.object({action:z.literal('propose-run'),run:runSchema}).strict(),
   ...['approve-run','pickup-run','deliver-run','cancel-run'].map(action),
@@ -24,6 +44,7 @@ export const dashboardCommand = z.discriminatedUnion('action', [
 ]);
 
 const assets = new Map([
+  ['/workspace.js',['workspace.js','text/javascript; charset=utf-8']],
   ['/staff.js',['staff.js','text/javascript; charset=utf-8']],
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/airtable.js', ['airtable.js', 'text/javascript; charset=utf-8']],
@@ -37,6 +58,6 @@ export function dashboardAsset(path) {
   return { type: asset[1], body: readFileSync(new URL(`../../public/federation/${asset[0]}`, import.meta.url), 'utf8') };
 }
 export function dashboardState(node) {
-  return { ...node.state({ desk: true }), now: node.clock(), organization: { id: node.id, name: node.name },
+  return { catalog, ...node.state({ desk: true }), now: node.clock(), organization: { id: node.id, name: node.name },
     peerNames: Object.fromEntries(Object.entries(node.peers).map(([id, peer]) => [id, peer.name || organizations.find(o => o.id === id)?.name || id])) };
 }

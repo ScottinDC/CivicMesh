@@ -8,6 +8,7 @@ const approve=['approve-intent','approve-reservation','approve-run'];
 const administer=['app-issue','app-revoke','ledger-check','receipt-sign','receipt-import','staff-list','staff-create','staff-update','staff-rotate','connection','visibility','publish','import-preview','import-apply','airtable-connect','airtable-disconnect','airtable-bases','airtable-tables','airtable-configure','airtable-preview'];
 export const permissions=Object.freeze({viewer:read,coordinator:[...read,...coordinate],approver:[...read,...coordinate,...approve],administrator:[...read,...coordinate,...approve,...administer]});
 const name=z.string().trim().min(2).max(80).regex(/^[^\u0000-\u001f\u007f]+$/);
+export { name as staffName };
 export const staffCommands=[
  z.object({action:z.literal('staff-list')}).strict(),
  z.object({action:z.literal('staff-create'),name,role:z.enum(roles)}).strict(),

@@ -6,7 +6,7 @@ import { loadOAuth, callbackPath } from '../connectors/airtable-oauth.js';
 import { previewFileImport, applyFileImport } from './file-import.js';
 import { createServer } from 'node:http';
 import { FederationNode } from './node.js';
-import { dashboardAsset, dashboardCommand, dashboardState } from './dashboard.js';
+import { saveInventory, dashboardAsset, dashboardCommand, dashboardState } from './dashboard.js';
 
 const MAX_BYTES = 256 * 1024;
 async function readBounded(stream) {
@@ -94,6 +94,7 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
       if (payload.action.startsWith('staff-')) return send(200,{result:staffAction(node,payload)});
       if (browserApi) {
         const command = dashboardCommand.parse(payload);
+        if (command.action === 'publish') return send(200,{result:saveInventory(node,command)});
         if(command.action.startsWith('airtable-')) {
           if(command.action==='airtable-status') return send(200,{result:oauth?oauth.state():{configured:false,connected:false,status:'setup-required'}});
           if(!oauth)throw new Error('Node administrator must register Airtable OAuth first');
