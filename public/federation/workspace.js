@@ -1,3 +1,4 @@
+import {renderBoard} from './board.js';
 import {renderDaily} from './daily.js';
 import {renderNetwork} from './network.js';
 import {renderProfile,weeklyTemplates} from './pilot.js';
@@ -112,6 +113,7 @@ export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,sel
   const resources=profile.resources.map(r=>[r.category,r.label+' ('+r.unit+')']);
   if(activeApp==='food'){
     if(state.food)renderDaily(root,state,{el,field,area,button,can,send,now,date,localTime},shortages(state,now()));
+    if(state.board)renderBoard(root,state,{el,field,button,send,can,date,now,localTime,resources,gaps:shortages(state,now())});
     if(state.directoryPeers) renderNetwork(root,state,{el,button,field,can,api,send,now});
     stock.sort((a,b)=>a.availableUntil-b.availableUntil);
     if(state.food) renderFood(root,state,{field,resources,area,el,button,can,send,date,localTime,now});

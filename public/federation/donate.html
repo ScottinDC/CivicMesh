@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offer food · CivicMesh</title><link rel="stylesheet" href="/dashboard.css">
+<main class="mobile-pickup"><p class="eyebrow">CIVICMESH FOOD · SYNTHETIC PILOT</p><h1>Offer surplus food</h1>
+<p>Use example quantities only. Staff review offers locally. Arrange delivery directly with the organization. No contact details are collected.</p>
+<form><label>Food and unit<select name="category"><option value="produce">Produce (kg)</option><option value="pantry_boxes">Pantry boxes</option><option value="prepared_meals">Prepared meals</option></select></label>
+<label>Quantity<input required type="number" inputmode="numeric" min="1" max="100000" name="quantity"></label>
+<label>Service area code from your partner<input required name="zone" maxlength="80" placeholder="Alameda"></label>
+<label>Storage<select name="storage"><option>ambient</option><option>chilled</option><option>frozen</option></select></label>
+<label>Expires (local time, within 30 days)<input required type="datetime-local" name="expires"></label>
+<button>Submit for review</button></form><p role="status"></p></main><script type="module" src="/donate.js"></script></html>

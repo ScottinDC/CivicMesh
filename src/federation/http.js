@@ -1,3 +1,5 @@
+import {boardAction,boardState,cleanBoard,submitGuest,accepting} from './board.js';
+import {staffInvites} from './staff.js';
 import {remoteAllowed} from './remote.js';
 import {partnerAction,restorePartners} from './partners.js';
 import {googleRows,liveReview} from './live.js';
@@ -19,9 +21,9 @@ import { FederationNode } from './node.js';
 import { saveInventory, dashboardAsset, dashboardCommand, dashboardState } from './dashboard.js';
 
 const MAX_BYTES = 256 * 1024;
-async function readBounded(stream) {
+async function readBounded(stream,limit=MAX_BYTES) {
   const chunks = []; let size = 0;
-  for await (const chunk of stream) { size += chunk.length; if (size > MAX_BYTES) throw new Error('Message too large'); chunks.push(Buffer.from(chunk)); }
+  for await (const chunk of stream) { size += chunk.length; if (size > limit) throw new Error('Message too large'); chunks.push(Buffer.from(chunk)); }
   return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
 export function httpTransport(peers, { timeout = 1500 } = {}) {
@@ -34,9 +36,12 @@ export function httpTransport(peers, { timeout = 1500 } = {}) {
     return readBounded(response.body);
   };
 }
-export function createNodeServer(config, { node = new FederationNode(config, { transport: httpTransport(config.peers) }), oauth = loadOAuth(config), remote=null } = {}) {
+export function createNodeServer(config, { node = new FederationNode(config, { transport: httpTransport(config.peers) }), oauth = loadOAuth(config), remote=null,localPilot=false } = {}) {
   restorePartners(node);
   const links=volunteerLinks(node);
+  const invites=staffInvites(node);
+  cleanBoard(node);
+
   const notify=notifier(process.env.CIVICMESH_FOOD_REMINDER_EMAIL);
   const oauthStaff = new Map();
   const handler=async (req, res) => {
@@ -82,6 +87,18 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
         return send(200,{result});
       } catch { return send(400,{error:'Invalid or unavailable app request. Check profile, peer, window and approval.'}); }
     }
+    if(req.url==='/activate'&&req.method==='POST'){
+      if(req.headers.origin!==origin)return send(403,{});
+      try{return send(200,invites.activate(req.headers.authorization));}catch{return send(403,{});}
+    }
+    if(req.url==='/donate'){
+      if(!accepting(node))return send(404,{});
+      if(req.method==='POST'){
+        if(req.headers.origin!==origin)return send(403,{});
+        try{submitGuest(node,await readBounded(req,2048));return send(202,{queued:true});}
+        catch{return send(400,{error:'Check the area, expiry and amount or try later.'});}
+      }
+    }
     if(req.method==='POST'&&req.url==='/pickup'){
       if(req.headers.origin!==origin || !/^Bearer [A-Za-z0-9_-]{43}$/.test(req.headers.authorization||'')) return send(403,{});
       try{return send(200,links.call(req.headers.authorization.slice(7),await readBounded(req)));}
@@ -111,9 +128,12 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
       if (req.url === '/peer') return send(200, node.receive(payload));
       try { principal=authorizeStaff(node,principal,payload.action); } catch { return send(403,{error:'Staff permission denied'}); }
       return await node.actorContext.run(principal,async()=>{
+      if(browserApi&&['staff-invite','staff-revoke-invite'].includes(payload.action))
+        return send(200,{result:invites.manage(principal,dashboardCommand.parse(payload))});
       if (payload.action.startsWith('staff-')) return send(200,{result:staffAction(node,payload)});
       if (browserApi) {
         const command = dashboardCommand.parse(payload);
+        if(command.action.startsWith('board-'))return send(200,{result:await boardAction(node,command)});
         if(command.action.startsWith('partner-'))return send(200,{result:partnerAction(node,command)});
         if(command.action==='live-review'){
           let rows;
@@ -123,7 +143,7 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
           authorizeStaff(node,principal,command.action);
           return send(200,{result:liveReview(node,command.provider,rows,command.review)});
         }
-        if(command.action==='pickup-link')return send(200,{result:{...links.issue(principal,command),origin:remote?.origin}});
+        if(command.action==='pickup-link')return send(200,{result:{...links.issue(principal,command),origin:localPilot?undefined:remote?.origin}});
         if(command.action==='sheet-preview'||command.action==='sheet-apply')return send(200,{result:sheet(node,config,command.review)});
         if(command.action==='food-correct')return send(200,{result:reconcile(node,command)});
         if(command.action==='food-alerts')return send(200,{result:await notify(dashboardState(node))});
@@ -137,13 +157,18 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
           if(command.action==='airtable-connect'){for(const [key,value] of oauthStaff)if(value.expiresAt<=node.clock())oauthStaff.delete(key);if(oauthStaff.size>=100)throw new Error('Too many pending authorizations');const started=oauth.start(origin);oauthStaff.set(new URL(started.url).searchParams.get('state'),{principal,expiresAt:node.clock()+600000});node.audit('airtable_connect_started',node.id);res.setHeader('Set-Cookie',started.cookie);return send(200,{result:{url:started.url}});}
           const result=await airtableAction(oauth,command);node.audit(command.action,node.id);return send(200,{result});
         }
-        return send(200, { result: command.action === 'state' ? {...dashboardState(node),remote:remote?.origin,staff:principal,permissions:permissions[principal.role]} : await localAction(node, command) });
+        return send(200, { result: command.action === 'state' ? {...dashboardState(node),board:boardState(node,principal.role==='administrator'),invites:principal.role==='administrator'?invites.list():[],remote:localPilot?undefined:remote?.origin,staff:principal,permissions:permissions[principal.role]} : await localAction(node, command) });
       }
       return send(200, { result: await localAction(node, payload) });
       });
     } catch (error) { return send(400, { error: error.message.slice(0, 1000) }); }
   };
   const server=createServer(handler);
+  server.once('listening',()=>{
+    const cleanup=setInterval(()=>{try{cleanBoard(node);}catch{console.error('Pilot retention check failed');}},3600000);
+    cleanup.unref();
+    server.once('close',()=>clearInterval(cleanup));
+  });
   server.requestTimeout = 5000; server.headersTimeout = 5000;
   return { server, node, handler };
 }

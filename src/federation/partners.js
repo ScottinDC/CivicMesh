@@ -28,6 +28,8 @@ export function partnerAction(node,command){
       node.store.delete('accepted_partners',id);
       node.store.delete('cache',id);
       node.store.delete('sync_health',id);
+      node.store.delete('food_feeds',id);
+      for(const need of node.store.all('food_needs'))if(need.peer===id)node.store.delete('food_needs',need.id);
       node.audit('partner_removed',id);
     });
     delete node.peers[id];delete node.keys[id];

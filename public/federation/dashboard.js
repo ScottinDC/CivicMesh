@@ -40,7 +40,7 @@ async function refresh(g=generation){
  if(can('airtable-connect'))await renderAirtable({api:sessionApi,notice:sessionNotice,isCurrent:()=>g===generation});
  else for(const id of ['airtable-controls','airtable-mapping','airtable-preview'])$(id).replaceChildren();
  if(g!==generation)return;
- await renderStaff({api:sessionApi,notice:sessionNotice,isCurrent:()=>g===generation,allowed:can('staff-list'),onCredential:result=>{if(g!==generation||result.account?.id!==state.staff.id)return false;if(result.credential)token=result.credential;return true;}});
+ await renderStaff({invites:state.invites,api:sessionApi,notice:sessionNotice,isCurrent:()=>g===generation,allowed:can('staff-list'),onCredential:result=>{if(g!==generation||result.account?.id!==state.staff.id)return false;if(result.credential)token=result.credential;return true;}});
  if(g===generation)enforcePermissions();
 }
 async function run(command){

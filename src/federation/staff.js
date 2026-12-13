@@ -3,13 +3,15 @@ import {z} from 'zod';
 
 export const roles=['viewer','coordinator','approver','administrator'];
 const read=['state','match-offers','airtable-status'];
-const coordinate=['food-shift','food-feedback','pickup-link','food-step','food-assign','food-release','sync','prepare','propose-run','coordinate','status','cancel','flush','pickup-run','deliver-run','cancel-run','fulfill'];
-const approve=['approve-intent','approve-reservation','approve-run'];
-const administer=['food-preferences','food-schedule','live-review','partner-inspect','partner-accept','partner-remove','sheet-preview','sheet-apply','food-correct','food-alerts','desk-profile','desk-invite','food-intake','food-skip','food-target','app-issue','app-revoke','ledger-check','receipt-sign','receipt-import','staff-list','staff-create','staff-update','staff-rotate','connection','visibility','publish','import-preview','import-apply','airtable-connect','airtable-disconnect','airtable-bases','airtable-tables','airtable-configure','airtable-preview'];
+const coordinate=['board-fetch','food-shift','food-feedback','pickup-link','food-step','food-assign','food-release','sync','prepare','propose-run','coordinate','status','cancel','flush','pickup-run','deliver-run','cancel-run','fulfill'];
+const approve=['board-send','board-decide','approve-intent','approve-reservation','approve-run'];
+const administer=['board-review','board-delete','board-export','board-public','board-need','board-close','staff-invite','staff-revoke-invite','food-preferences','food-schedule','live-review','partner-inspect','partner-accept','partner-remove','sheet-preview','sheet-apply','food-correct','food-alerts','desk-profile','desk-invite','food-intake','food-skip','food-target','app-issue','app-revoke','ledger-check','receipt-sign','receipt-import','staff-list','staff-create','staff-update','staff-rotate','connection','visibility','publish','import-preview','import-apply','airtable-connect','airtable-disconnect','airtable-bases','airtable-tables','airtable-configure','airtable-preview'];
 export const permissions=Object.freeze({viewer:read,coordinator:[...read,...coordinate],approver:[...read,...coordinate,...approve],administrator:[...read,...coordinate,...approve,...administer]});
 const name=z.string().trim().min(2).max(80).regex(/^[^\u0000-\u001f\u007f]+$/);
 export { name as staffName };
 export const staffCommands=[
+ z.object({action:z.literal('staff-invite'),name,role:z.enum(['viewer','coordinator','approver'])}).strict(),
+ z.object({action:z.literal('staff-revoke-invite'),id:z.string().uuid()}).strict(),
  z.object({action:z.literal('staff-list')}).strict(),
  z.object({action:z.literal('staff-create'),name,role:z.enum(roles)}).strict(),
  z.object({action:z.literal('staff-update'),id:z.string().uuid(),role:z.enum(roles),active:z.boolean()}).strict(),
@@ -54,6 +56,7 @@ export function staffAction(node,raw){
  // Never accept a caller-supplied actor; the HTTP handler installs the principal.
  authorizeStaff(node,node.actorContext.getStore(),c.action);
  return node.store.transaction(()=>{
+  if(c.action==='staff-invite'||c.action==='staff-revoke-invite')throw Error('Use the local desk');
   if(c.action==='staff-list')return node.store.all('staff').map(publicStaff);
   if(c.action==='staff-create'){
    if(node.store.all('staff').length>=200)throw new Error('Staff account limit reached');
@@ -77,4 +80,31 @@ export function recoverStaff(node,id){
   if(!record||record.role!=='administrator')throw new Error('Existing administrator required');
   record.active=true;const result=issue(node,record);node.audit('staff_local_recovery',id);return result;
  });
+}
+
+// Invitations live only on this desk. Activation rechecks the issuing administrator.
+export function staffInvites(node){
+ const pending=new Map();
+ return {
+  list(){
+   return [...pending.values()].filter(v=>v.expires>node.clock()).map(({id,name,expires})=>({id,name,expires}));
+  },
+  manage(owner,c){
+   authorizeStaff(node,owner,c.action);
+   for(const [key,v] of pending)if(v.expires<=node.clock()||v.id===c.id)pending.delete(key);
+   if(c.action==='staff-revoke-invite'){node.audit('invite_revoked',c.id);return {revoked:true};}
+   if(pending.size>=50)throw Error('Too many pending invitations');
+   const token=randomBytes(32).toString('base64url'),id=randomUUID(),expires=node.clock()+3600000;
+   pending.set(digest(node.id,token),{id,expires,owner,name:c.name,role:c.role});
+   node.audit('invite_created',id);
+   return {token,id,expires};
+  },
+  activate(header){
+   if(!/^Bearer [A-Za-z0-9_-]{43}$/.test(header))throw Error('Invalid invitation');
+   const key=digest(node.id,header.slice(7)),v=pending.get(key);
+   if(!v||v.expires<=node.clock())throw Error('Expired invitation');
+   pending.delete(key);
+   return node.actorContext.run(v.owner,()=>staffAction(node,{action:'staff-create',name:v.name,role:v.role}));
+  }
+ };
 }

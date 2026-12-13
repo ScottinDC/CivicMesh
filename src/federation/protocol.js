@@ -22,7 +22,7 @@ export const offerInputSchema = z.object({
   id: recordId, category, unit, quantity: z.number().int().positive().max(100000), zone,
   availableFrom: timestamp, availableUntil: timestamp, visibility: z.enum(['network', 'private']).default('network')
 }).strict().refine(v => v.availableUntil > v.availableFrom && validResource(v.category, v.unit), 'Invalid time window or category/unit mapping');
-export const operationSchema = z.enum(['availability', 'reserve', 'status', 'commit', 'cancel', 'fulfill']);
+export const operationSchema = z.enum(['food-board','food-receipt','availability', 'reserve', 'status', 'commit', 'cancel', 'fulfill']);
 export const termsSchema = z.object({
   id: z.string().uuid(), requester: nodeId, supplier: nodeId, offerId: recordId,
   quantity: z.number().int().positive().max(100000), category, unit,

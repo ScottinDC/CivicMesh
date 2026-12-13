@@ -1,3 +1,4 @@
+import {boardPeer} from './board.js';
 import { appendEvent } from './ledger.js';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID, createPublicKey } from 'node:crypto';
@@ -93,6 +94,7 @@ export class FederationNode {
     });
   }
   dispatch(e) {
+    if(['food-board','food-receipt'].includes(e.operation))return boardPeer(this,e);
     if (e.operation === 'availability') { empty.parse(e.payload); return this.available(e.issuer); }
     if (e.operation === 'reserve') {
       const t = termsSchema.parse(e.payload);

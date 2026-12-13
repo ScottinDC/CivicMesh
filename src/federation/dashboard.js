@@ -1,3 +1,4 @@
+import {boardCommands} from './board.js';
 import {reconcileCommand,deliveries} from './reconcile.js';
 import {intakeCommands} from './intake.js';
 import {foodCommands, foodState} from './food.js';
@@ -38,7 +39,7 @@ export const dashboardCommand = z.discriminatedUnion('action', [
   z.object({action:z.literal('sheet-preview')}).strict(),
   z.object({action:z.literal('sheet-apply'),review:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),
   z.object({action:z.literal('food-alerts')}).strict(),
-  ...staffCommands, ...foodCommands, ...intakeCommands,
+  ...boardCommands,...staffCommands, ...foodCommands, ...intakeCommands,
   z.object({action:z.literal('desk-invite')}).strict(),
   z.object({action:z.literal('publish'),revision:z.number().int().nonnegative(),
     offer:offerInputSchema.refine(o=>z.string().uuid().safeParse(o.id).success)}).strict(),
@@ -57,6 +58,11 @@ export const dashboardCommand = z.discriminatedUnion('action', [
 ]);
 
 const assets = new Map([
+  ['/donate',['donate.html','text/html; charset=utf-8']],
+  ['/donate.js',['donate.js','text/javascript; charset=utf-8']],
+  ['/activate',['activate.html','text/html; charset=utf-8']],
+  ['/activate.js',['activate.js','text/javascript; charset=utf-8']],
+  ['/board.js',['board.js','text/javascript; charset=utf-8']],
   ['/pickup',['pickup.html','text/html; charset=utf-8']],
   ['/pickup.js',['pickup.js','text/javascript; charset=utf-8']],
   ['/daily.js',['daily.js','text/javascript; charset=utf-8']],

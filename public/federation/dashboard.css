@@ -31,3 +31,8 @@
 .mobile-pickup button,.mobile-pickup input{width:100%;font-size:1.05rem;min-height:48px;margin-block:.5rem}
 .mobile-pickup [hidden]{display:none}
 .mobile-pickup #details{font-size:1.15rem;line-height:1.5}
+.mobile-pickup select{width:100%;min-height:48px;font:inherit;margin-block:.5rem}
+.mobile-pickup label{display:block;min-width:0}
+.mobile-pickup input{min-width:0;max-width:100%}
+.mobile-pickup [role=status],#workspace article{overflow-wrap:anywhere}
+:focus-visible{outline:3px solid var(--focus);outline-offset:3px}

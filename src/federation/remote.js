@@ -1,7 +1,7 @@
 import {readFileSync} from 'node:fs';
 import {createServer} from 'node:https';
 
-const routes=new Set(['GET /pickup','GET /pickup.js','GET /dashboard.css','POST /pickup','POST /peer']);
+const routes=new Set(['GET /donate','GET /donate.js','POST /donate','GET /pickup','GET /pickup.js','GET /dashboard.css','POST /pickup','POST /peer']);
 export function remoteOrigin(env){
   const origin=env.CIVICMESH_PUBLIC_ORIGIN;
   if(!origin)return null;

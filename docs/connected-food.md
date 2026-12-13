@@ -15,7 +15,7 @@ Keep the organization desk on loopback. The optional second listener handles sig
 
 Run `npm start -- pantry` with your own node ID. The origin must have no trailing slash or path and must use a different port from the desk. Omit the public origin for local-only operation. The SSH or desktop session used to administer the host must keep the desk private. Do not forward the staff port publicly.
 
-Test the configured origin with a second device before distributing invitations. The only remote paths are GET and POST on `/pickup`, GET on `/pickup.js` and `/dashboard.css`, and POST on `/peer`. The pickup token is in a private URL fragment. It expires on completion, reassignment, server restart or at the earlier of 24 hours and the window end. The map and staff tools remain on the desk. Certificate renewal, hosting and device testing are operator responsibilities.
+Test the configured origin with a second device before distributing invitations. The remote listener allows GET and POST on `/pickup`, GET on `/pickup.js`, `/donate.js` and `/dashboard.css`, and POST on `/peer`. GET and POST on `/donate` require opt-in [community intake](food-network.md). The pickup token is in a private URL fragment. It expires on completion, reassignment, server restart or at the earlier of 24 hours and the window end. The map and staff tools remain on the desk. Certificate renewal, hosting and device testing are operator responsibilities.
 
 ## Connect two organizations
 

@@ -64,14 +64,26 @@ export function intake(node,raw){
 
 export function foodReports(node) {
   const empty=()=>({deliveries:0,minutes:0,received:{},diverted:{},shortageUnits:{}});
+  const volunteers=new Set(),since=node.clock()-30*86400000;
+  const rolling={assigned:0,verified:0,volunteers:0,received:{},issues:0};
   const report=empty(), months={}, outcomes={completed:0,total:0};
   for(const slot of node.store.all('pickup_slots')){
     if(!slot.volunteer&&slot.stage!=='delivered') continue;
     const {status,terms}=node.store.get('intents',slot.id)??{};
     if(!terms||!food.resources.some(r=>r.category===terms.category && r.unit===terms.unit)) continue;
     if(slot.volunteer)outcomes.total++;
+    if(slot.volunteer&&slot.at>=since&&slot.at<=node.clock()){
+      rolling.assigned++;
+      if(status==='fulfilled'&&slot.stage==='delivered'&&slot.received>0)rolling.verified++;
+      if((slot.until<=node.clock()&&['assigned','accepted'].includes(slot.stage))||
+        (slot.stage==='delivered'&&slot.received!==terms.quantity))rolling.issues++;
+    }
     if(slot.stage!=='delivered'||status!=='fulfilled')continue;
     if(slot.volunteer&&slot.received>0)outcomes.completed++;
+    if(slot.deliveredAt>=since&&slot.deliveredAt<=node.clock()&&slot.received>0){
+      if(slot.volunteer)volunteers.add(slot.volunteer);
+      rolling.received[terms.unit]=(rolling.received[terms.unit]??0)+slot.received;
+    }
     const period=Number.isFinite(slot.deliveredAt)?new Date(slot.deliveredAt).toISOString().slice(0,7):'undated';
     months[period]??=empty();
     for(const totals of [report,months[period]]){
@@ -83,7 +95,9 @@ export function foodReports(node) {
       if(slot.shortage) add(totals.shortageUnits,Math.min(slot.shortage,slot.received));
     }
   }
-  return {report,months,outcomes};
+  rolling.volunteers=volunteers.size;
+  rolling.missed=node.store.all('food_missed').filter(s=>s.until>=since).length;
+  return {report,months,outcomes,rolling};
 }
 
 export function foodReport(node){return foodReports(node).report;}

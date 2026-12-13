@@ -33,13 +33,13 @@ export function foodAction(node,raw) {
     if(action==='food-shift'){
       if(cmd.until<=Math.max(now,cmd.from)||cmd.until-cmd.from<900000||cmd.until-cmd.from>86400000)
         throw Error('Choose a shift of 15 minutes to 24 hours');
-      node.store.put('food_shifts',{...values,id:cmd.volunteer});
+      node.store.put('food_shifts',{...values,id:cmd.volunteer,purgeAt:cmd.until+86400000});
       node.audit('food_shift_saved',cmd.volunteer);
       return {id:cmd.volunteer};
     }
     if(action==='food-feedback'){
       const id=crypto.randomUUID();
-      node.store.put('food_feedback',{...values,id,at:now});
+      node.store.put('food_feedback',{...values,id,at:now,purgeAt:now+30*86400000});
       node.audit('food_feedback_recorded',id);
       return {id};
     }
