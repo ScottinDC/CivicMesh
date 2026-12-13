@@ -1,3 +1,4 @@
+import {correctionForms} from './operations.js';
 import {renderIntake,renderReport,recommendations} from './pilot.js';
 const day=86400000;
 export function stockStatus(o,connections,now) {
@@ -38,6 +39,7 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
   };
   if(can('food-intake')) renderIntake(root,state,{el,button,field,area,resources,now,localTime,send});
   if(state.food.report) renderReport(root,state.food.report,{el,button});
+  if(can('food-correct')) correctionForms(root,state,{el,field,send});
   const targets=state.food.targets;
   const summary=el('details');
   summary.open=targets.length>0;
@@ -97,6 +99,19 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
       row.append(el('p',slot.volunteer+' · '+date(slot.at)+' – '+date(slot.until)));
       if(slot.until>now()) drafts(row,'CivicMesh Food pilot. Please confirm pickup in '+t.zone+' at '+date(slot.at)+' (local time), '+t.quantity+' '+t.unit+'.');
       const stage=slot.stage??'assigned';
+      if(can('pickup-link')&&stage!=='delivered'){
+        row.append(button('Create private pickup link',async()=>{
+          const result=await send({action:'pickup-link',id,slotId:slot.slotId});
+          if(result){
+            const link=el('input');
+            link.readOnly=true;link.value=location.origin+'/pickup#'+result.token;
+            link.setAttribute('aria-label','Private pickup link');
+            root.prepend(link);
+            root.prepend(el('p','Copy privately · local only · expires '+date(result.expires)+'. Replaces the previous link.'));
+            link.focus();link.select();
+          }
+        },'pickup-link'));
+      }
       row.append(el('p','Status · '+stage));
       const step=(stage,data={})=>send({action:'food-step',id,slotId:slot.slotId,stage,...data});
       if(can('food-step')){

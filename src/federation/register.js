@@ -2,9 +2,9 @@ import { initializeOne, loadConfig } from './config.js';
 import { FederationNode } from './node.js';
 import { bootstrapStaff, staffName } from './staff.js';
 
-export function register(root, id, name, port, administrator) {
+export function register(root, id, name, port, administrator, partner) {
   const displayName = staffName.parse(administrator);
-  const org = initializeOne(root, id, name, port);
+  const org = initializeOne(root, id, name, port, partner);
   const node = new FederationNode(loadConfig(org.config));
   try {
     const { credential } = bootstrapStaff(node, displayName);

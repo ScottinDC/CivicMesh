@@ -1,3 +1,7 @@
+import {volunteerLinks} from './volunteer.js';
+import {notifier} from './reminders.js';
+import {sheet} from './sheet.js';
+import {reconcile} from './reconcile.js';
 import { intake } from './intake.js';
 import { createPeerCard } from './peer-card.js';
 import { foodAction } from './food.js';
@@ -28,6 +32,8 @@ export function httpTransport(peers, { timeout = 1500 } = {}) {
   };
 }
 export function createNodeServer(config, { node = new FederationNode(config, { transport: httpTransport(config.peers) }), oauth = loadOAuth(config) } = {}) {
+  const links=volunteerLinks(node);
+  const notify=notifier(process.env.CIVICMESH_FOOD_REMINDER_EMAIL);
   const oauthStaff = new Map();
   const server = createServer(async (req, res) => {
     const send = (status, value) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' }); res.end(JSON.stringify(value)); };
@@ -70,6 +76,11 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
         return send(200,{result});
       } catch { return send(400,{error:'Invalid or unavailable app request. Check profile, peer, window and approval.'}); }
     }
+    if(req.method==='POST'&&req.url==='/pickup'){
+      if(req.headers.origin!==origin || !/^Bearer [A-Za-z0-9_-]{43}$/.test(req.headers.authorization||'')) return send(403,{});
+      try{return send(200,links.call(req.headers.authorization.slice(7),await readBounded(req)));}
+      catch{return send(403,{error:'Pickup unavailable'});}
+    }
     let principal;
     const browserApi = req.method === 'POST' && req.url === '/dashboard/api';
     if (browserApi) {
@@ -97,6 +108,10 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
       if (payload.action.startsWith('staff-')) return send(200,{result:staffAction(node,payload)});
       if (browserApi) {
         const command = dashboardCommand.parse(payload);
+        if(command.action==='pickup-link')return send(200,{result:links.issue(principal,command)});
+        if(command.action==='sheet-preview'||command.action==='sheet-apply')return send(200,{result:sheet(node,config,command.review)});
+        if(command.action==='food-correct')return send(200,{result:reconcile(node,command)});
+        if(command.action==='food-alerts')return send(200,{result:await notify(dashboardState(node))});
         if (command.action==='desk-invite') return send(200,{result:createPeerCard(config,node.clock())});
         if (['desk-profile','food-intake'].includes(command.action)) return send(200,{result:intake(node,command)});
         if (command.action.startsWith('food-')) return send(200,{result:foodAction(node,command)});

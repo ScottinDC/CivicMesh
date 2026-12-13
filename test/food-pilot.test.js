@@ -1,3 +1,4 @@
+import {reconcile} from '../src/federation/reconcile.js';
 import {intake} from '../src/federation/intake.js';
 import {readDonations,recommendations,reportRows} from '../public/federation/pilot.js';
 import {test} from 'node:test';
@@ -91,6 +92,11 @@ test('Food pilot · pantry, supplier and delivery partner coordinate two handoff
   const report=dashboardState(pantry).food.report;
   assert.deepEqual(report,{deliveries:1,minutes:30,received:{box:5},shortageUnits:{box:3},diverted:{box:5}});
   assert.deepEqual(reportRows(report)[2],['volunteer_time','hours','0.50']);
+  const correction={action:'food-correct',id:second,version:0,received:4,shortage:2,diverted:false,reason:'measurement'};
+  reconcile(pantry,correction);
+  assert.throws(()=>reconcile(pantry,correction),/Refresh/);
+  assert.equal(dashboardState(pantry).food.report.received.box,4);
+  assert.equal(pantry.store.all('food_corrections')[0].before,5);
   assert.equal(farm.used('boxes'),12);
   assert.equal(rides.used('delivery'),1);
   assert.doesNotMatch(JSON.stringify(farm.state()),/V-001/);

@@ -14,3 +14,5 @@
 #apps code,#apps pre{white-space:pre-wrap;overflow-wrap:anywhere}
 #apps .pickup{border-left:4px solid var(--ink)}
 @media(max-width:600px){#apps .pickup form,#apps form{display:grid;grid-template-columns:minmax(0,1fr)}#apps input,#apps select,#apps .pickup button{width:100%}#apps .pickup button{margin-top:8px}}
+#workspace [role=status]{white-space:pre-line}
+#workspace input[readonly]{width:100%}

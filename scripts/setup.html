@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CivicMesh Food · First run</title>
+<main><h1>Set up CivicMesh Food</h1>
+<p>New local test organization · Use synthetic data. Existing organizations should start their original node.</p>
+<form>
+<fieldset><legend>Organization</legend>
+<p><label>Short ID <input name="id" required pattern="[a-z][a-z0-9\-]{0,39}" placeholder="pantry"></label></p>
+<p><label>Organization name <input name="name" minlength="2" required></label></p>
+<p><label>Administrator name <input name="admin" minlength="2" required></label></p>
+<p><label>Local port <input name="port" type="number" min="1024" max="65535" value="8870" required></label></p></fieldset>
+<details><summary>Optional partner invitation</summary>
+<p>Verify the partner's key fingerprint independently before adding this connection. Your partner must add your key separately.</p>
+<label>Signed invitation JSON <textarea name="card"></textarea></label>
+<label>Verified fingerprint <input name="fingerprint"></label></details>
+<p><button>Create local organization</button></p></form>
+<p role="status"></p><pre></pre></main><script type="module" src="/setup.js"></script></html>

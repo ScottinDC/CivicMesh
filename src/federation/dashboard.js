@@ -1,3 +1,4 @@
+import {reconcileCommand,deliveries} from './reconcile.js';
 import {intakeCommands} from './intake.js';
 import {foodCommands, foodState} from './food.js';
 import {staffCommands} from './staff.js';
@@ -28,6 +29,11 @@ export function saveInventory(node, {offer, revision}) {
 const id = z.string().uuid();
 const action = name => z.object({ action: z.literal(name), id }).strict();
 export const dashboardCommand = z.discriminatedUnion('action', [
+  reconcileCommand,
+  z.object({action:z.literal('pickup-link'),id,slotId:id}).strict(),
+  z.object({action:z.literal('sheet-preview')}).strict(),
+  z.object({action:z.literal('sheet-apply'),review:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),
+  z.object({action:z.literal('food-alerts')}).strict(),
   ...staffCommands, ...foodCommands, ...intakeCommands,
   z.object({action:z.literal('desk-invite')}).strict(),
   z.object({action:z.literal('publish'),revision:z.number().int().nonnegative(),
@@ -47,6 +53,9 @@ export const dashboardCommand = z.discriminatedUnion('action', [
 ]);
 
 const assets = new Map([
+  ['/pickup',['pickup.html','text/html; charset=utf-8']],
+  ['/pickup.js',['pickup.js','text/javascript; charset=utf-8']],
+  ['/operations.js',['operations.js','text/javascript; charset=utf-8']],
   ['/pilot.js',['pilot.js','text/javascript; charset=utf-8']],
   ['/food.js',['food.js','text/javascript; charset=utf-8']],
   ['/workspace.js',['workspace.js','text/javascript; charset=utf-8']],
@@ -64,6 +73,6 @@ export function dashboardAsset(path) {
 }
 export function dashboardState(node) {
   const state=node.state({ desk: true });
-  return { catalog, ...state, profile:node.store.get('meta','desk-profile'), food:foodState(node,state), now: node.clock(), organization: { id: node.id, name: node.name },
+  return { catalog, ...state, deliveries:deliveries(node), profile:node.store.get('meta','desk-profile'), food:foodState(node,state), now: node.clock(), organization: { id: node.id, name: node.name },
     peerNames: Object.fromEntries(Object.entries(node.peers).map(([id, peer]) => [id, peer.name || organizations.find(o => o.id === id)?.name || id])) };
 }

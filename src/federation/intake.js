@@ -47,7 +47,7 @@ export function foodReport(node) {
     if(slot.stage!=='delivered') continue;
     const {status,terms}=node.store.get('intents',slot.id)??{};
     if(status!=='fulfilled'||!terms||!food.resources.some(r=>r.category===terms.category && r.unit===terms.unit)) continue;
-    totals.deliveries++;
+    if(slot.received>0) totals.deliveries++;
     totals.minutes+=slot.minutes;
     const add=(group,n)=>{group[terms.unit]=(group[terms.unit]??0)+n;};
     add(totals.received,slot.received);

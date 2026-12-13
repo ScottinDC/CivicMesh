@@ -7,7 +7,7 @@ import { nodeId } from './protocol.js';
 import { FederationNode } from './node.js';
 
 export const federationRoot = () => resolve(process.env.CIVICMESH_FEDERATION_DIR || 'data/federation');
-export function initializeOne(root = federationRoot(), id, name, port) {
+export function initializeOne(root = federationRoot(), id, name, port, partner) {
   nodeId.parse(id);
   const displayName = z.string().trim().min(2).max(80).parse(name);
   const listenPort = z.number().int().min(1024).max(65535).parse(port);
@@ -19,7 +19,8 @@ export function initializeOne(root = federationRoot(), id, name, port) {
     privateKeyEncoding: { type: 'pkcs8', format: 'pem' }, publicKeyEncoding: { type: 'spki', format: 'pem' }
   });
   writeFileSync(join(dir, 'private.pem'), keys.privateKey, { mode: 0o600, flag: 'wx' });
-  const config = { id, name: displayName, port: listenPort, publicKey: keys.publicKey, peers: {} };
+  const peers=partner?{[partner.id]:{name:partner.name,url:partner.url,publicKey:partner.publicKey}}:{};
+  const config = { id, name: displayName, port: listenPort, publicKey: keys.publicKey, peers };
   writeFileSync(join(dir, 'node.json'), `${JSON.stringify(config, null, 2)}\n`, { mode: 0o600, flag: 'wx' });
   const node = new FederationNode(loadConfig(join(dir, 'node.json')), { initialize: true });
   node.close();

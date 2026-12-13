@@ -1,3 +1,4 @@
+import {operations} from './operations.js';
 import { renderWorkspace, renderAgenda } from './workspace.js';
 import {renderStaff} from './staff.js';
 import { renderAirtable } from './airtable.js';
@@ -12,7 +13,8 @@ function el(tag, text, cls) { const n=document.createElement(tag); if(text!==und
 function notice(message, error=false){$('notice').textContent=message;$('notice').className=error?'error':'';}
 function focus(target){if(!target)return;if(!['INPUT','BUTTON','SELECT','A'].includes(target.tagName))target.tabIndex=-1;target.focus();}
 let activeApp = 'food', plan = {};
-function lock(){plan={};activeApp='food';$('workspace').replaceChildren();$('agenda').replaceChildren();$('peers').replaceChildren();generation++;busy=false;token='';state=null;draftKeys.clear();$('token').value='';$('desk').hidden=true;$('login').hidden=false;$('lock').hidden=true;for(const id of ['delivery-runs','reservations','intents','connections','review-body','airtable-controls','airtable-mapping','airtable-preview','staff-controls'])$(id).replaceChildren();$('review').close();$('confirm').onclick=null;$('identity').textContent='Your community coordination desk';notice('Desk locked.');focus($('token'));}
+let tools;
+function lock(){tools?.stop();tools=undefined;plan={};activeApp='food';$('workspace').replaceChildren();$('agenda').replaceChildren();$('peers').replaceChildren();generation++;busy=false;token='';state=null;draftKeys.clear();$('token').value='';$('desk').hidden=true;$('login').hidden=false;$('lock').hidden=true;for(const id of ['delivery-runs','reservations','intents','connections','review-body','airtable-controls','airtable-mapping','airtable-preview','staff-controls'])$(id).replaceChildren();$('review').close();$('confirm').onclick=null;$('identity').textContent='Your community coordination desk';notice('Desk locked.');focus($('token'));}
 async function api(command,g=generation){
  if(g!==generation)throw new Error('Session changed');
  const credential=token;
@@ -61,6 +63,10 @@ function render(){if(!state)return;$('login').hidden=true;$('desk').hidden=false
    renderWorkspace($('workspace'),state,{el,button,now,can,date,activeApp,plan,
      select:id=>{if(g===generation&&!busy){activeApp=id;plan={};render();enforcePermissions();}},
      send:command=>{if(g===generation)return run(command);}});
+   if(can('sheet-preview')){
+     tools??=operations({api:c=>api(c,g),button,el,can,send:c=>{if(g===generation)return run(c);}});
+     $('workspace').append(tools.root);
+   }else{tools?.stop();tools=undefined;}
    renderAgenda($('agenda'),state,now());
  }
  $('peers').replaceChildren(...state.peers.map(peerCard));renderRuns();

@@ -2,7 +2,9 @@
 
 Use synthetic data only. Each organization runs one node. Its staff desk loads ten bundled profiles, with Food first. The same node handles storage, permissions, reservations and audit history. No plugin installation, MCP host or companion server is required. Use [scoped companion apps](companion-apps.md) for a client limited to one profile, or [MCP](app-developer-kit.md#5-connect-an-ai-host) for optional AI access.
 
-## Register once
+For the [first-run wizard, linked spreadsheet, pickup portal, reminders and reconciliation](food-operations.md), start with `npm run setup:food` on a new installation.
+
+## Register once from the command line
 
 With Node 24 and dependencies installed, run this on a fresh local installation.
 
@@ -19,7 +21,7 @@ Save the printed staff credential privately. Open the printed desk URL and unloc
 2. For a two-party trial, set up a second organization using a different ID and port. [Verify and pin each other's keys](federation.md#organization-owned-node-setup) and restart both nodes. On the supplier desk create a fresh Food lot explicitly shared with the requester. In Mobility add shared delivery capacity for the same area and overlapping hours, also shared with the requester. One supplier can offer both resources.
 3. On the requester desk refresh the supplier under **Discover offers**. Return to Food and request boxes plus delivery parcels. Enter separate quantities. Confirm parcel suitability with the provider. **Find matches** shows up to twelve overlapping windows from trusted, unexpired snapshots. Choose **No second resource** for a single search.
 4. Draft each item separately. Review **Your handoffs**, approve and coordinate each request, then review and hold each at the supplier. Confirm both before dispatch. If only one succeeds, reconcile or cancel it separately. A pair has no joint guarantee. Use the same request ID after an uncertain reply.
-5. **Schedule & reminders** checks the loaded deadlines every 15 seconds and marks the next 30 minutes as due soon. Refresh the desk for remote decisions and refresh peers for signed stock. Locking clears the display. The desk never sends alerts automatically.
+5. **Schedule & reminders** checks the loaded deadlines every 15 seconds and marks the next 30 minutes as due soon. Refresh the desk for remote decisions and refresh peers for signed stock. Locking clears the display. Optional administrator digests are described in the [operations guide](food-operations.md).
 
 Only administrators can publish. The desk edits counts on unallocated local lots created with UUIDs. Make a shared lot private to stop new sharing. Cached copies can persist until expiry. Use the original import process for provider data. Partner snapshots expire after two minutes. Keep personal information out of the desk.
 
@@ -28,7 +30,7 @@ Only administrators can publish. The desk edits counts on unallocated local lots
 * **Stock** — Administrators can set a minimum per food type and service area. Set zero to remove it. The desk counts remaining local quantities, including private lots. It excludes upcoming, expired, withdrawn, quarantined, disconnected and stale records. Refresh after a change. The expiration badge uses the allocation window and record expiry. It does not establish food safety or shelf life.
 * **Areas** — Select **Find matches** and choose a matching service area to switch results. The buttons count matching combinations, capped at 12 per area. Both resources must share an advertised area and an overlapping time window. These are service area codes. Travel times and street distances are unknown.
 * **Pickups** — On the requesting desk, a coordinator or higher can assign a volunteer code such as `V-001` for 15 minutes inside a confirmed food window. Use a unique code per volunteer. The same desk rejects overlapping assignments for that code and respects claims in the standalone Food app. Release a desk assignment to change it. The reservation remains committed. Track names and contact information separately.
-* **Messages** — A shortage or upcoming assigned pickup offers **Draft email** and **Draft SMS**. These open a compatible local client with a blank recipient. Check details and select the recipient in that client. Client support varies. The desk cannot verify delivery. Do not send practice messages to real partners.
+* **Messages** — A shortage or upcoming assigned pickup offers **Draft email** and **Draft SMS**. These open a compatible local client with a blank recipient. Check details and select the recipient in that client. Client support varies. The desk cannot verify message delivery. Do not send practice messages to real partners.
 
 ## Repeatable three-organization trial
 
