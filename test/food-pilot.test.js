@@ -1,0 +1,101 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+import {initializeOne,loadConfig} from '../src/federation/config.js';
+import {FederationNode} from '../src/federation/node.js';
+import {dashboardState} from '../src/federation/dashboard.js';
+import {foodAction} from '../src/federation/food.js';
+import {draftLinks,shortages,stockStatus} from '../public/federation/food.js';
+import {areaMatches,schedule} from '../public/federation/workspace.js';
+
+test('Food pilot · pantry, supplier and delivery partner coordinate two handoffs',async t=>{
+  const root=mkdtempSync(join(tmpdir(),'food-pilot-'));
+  const nodes={};
+  t.after(()=>{
+    for(const node of Object.values(nodes)) node.close();
+    rmSync(root,{recursive:true,force:true});
+  });
+  let now=Date.now();
+  const configs=['pantry','farm','rides'].map((id,i)=>loadConfig(initializeOne(root,id,id,18200+i).config));
+  for(const c of configs){
+    for(const peer of configs) if(c!==peer) c.peers[peer.id]={publicKey:peer.publicKey};
+    nodes[c.id]=new FederationNode(c,{clock:()=>now,transport:async(peer,msg)=>nodes[peer].receive(msg)});
+  }
+  const {pantry,farm,rides}=nodes;
+  const lot={id:'boxes',category:'pantry_boxes',unit:'box',quantity:20,zone:'Alameda',
+    availableFrom:now,availableUntil:now+3600000,visibility:'network',audience:{peers:['pantry'],groups:[]}};
+  const trip={...lot,id:'delivery',category:'mobility:delivery',unit:'parcel',quantity:5};
+  farm.publishOffer(lot);
+  farm.publishOffer({...lot,id:'east',zone:'Oakland'});
+  rides.publishOffer(trip);
+  const target={action:'food-target',category:lot.category,zone:lot.zone,minimum:16};
+  foodAction(farm,target);
+  assert.equal(shortages(dashboardState(farm),now).length,0);
+  await pantry.sync('farm');
+  await pantry.sync('rides');
+  const find=()=>areaMatches(dashboardState(pantry).availability,{...lot,quantity:6},{...trip,quantity:1},now,now,now+3600000);
+  assert.deepEqual([...find().keys()],['Alameda']);
+  rides.publishOffer({...trip,id:'east-van',zone:'Oakland'});
+  await pantry.sync('rides');
+  assert.deepEqual([...find().keys()],['Alameda','Oakland']);
+  const [pair]=find().get('Alameda');
+  async function commit(item) {
+    const {peer,offerId,quantity}=item;
+    const {id}=pantry.prepare(peer,offerId,quantity,randomUUID(),pair.window);
+    pantry.approveIntent(id);
+    assert.equal((await pantry.act(id)).status,'proposed');
+    nodes[peer].approveReservation(id);
+    assert.equal((await pantry.act(id)).status,'committed');
+    return id;
+  }
+  const id=await commit(pair.items[0]);
+  const ride=await commit(pair.items[1]);
+  assert.equal(shortages(dashboardState(farm),now)[0].missing,2);
+  const slot={action:'food-assign',id,volunteer:'V-001',at:now+60000,slotId:randomUUID()};
+  assert.throws(()=>foodAction(pantry,{...slot,id:ride}),/confirmed food/);
+  assert.throws(()=>foodAction(pantry,{...slot,at:now+3500000}),/15 minutes/);
+  foodAction(pantry,slot);
+  assert.equal(foodAction(pantry,slot).slotId,slot.slotId);
+  assert.throws(()=>foodAction(pantry,{...slot,slotId:randomUUID()}),/claimed/);
+  assert.ok(schedule(dashboardState(pantry),now).some(e=>e.at===slot.at && e.label.includes('V-001')));
+  const second=await commit(pair.items[0]);
+  const other={...slot,id:second,slotId:randomUUID()};
+  assert.throws(()=>foodAction(pantry,other),/already scheduled/);
+  assert.throws(()=>foodAction(pantry,{action:'food-release',id,slotId:randomUUID()}),/Refresh/);
+  foodAction(pantry,{action:'food-release',id,slotId:slot.slotId});
+  foodAction(pantry,other);
+  assert.equal((await pantry.act(id,'fulfill')).status,'fulfilled');
+  assert.equal((await pantry.act(ride,'fulfill')).status,'fulfilled');
+  assert.equal((await pantry.act(second,'fulfill')).status,'fulfilled');
+  assert.equal(dashboardState(pantry).food.pickups.length,0);
+  assert.equal(farm.used('boxes'),12);
+  assert.equal(rides.used('delivery'),1);
+  assert.doesNotMatch(JSON.stringify(farm.state()),/V-001/);
+  now+=3600000;
+  assert.equal(find().size,0);
+  assert.equal(shortages(dashboardState(farm),now)[0].missing,16);
+  foodAction(farm,{...target,minimum:0});
+  assert.deepEqual(shortages(dashboardState(farm),now),[]);
+});
+
+test('Food pilot · exclude unusable stock and identify the next day of expirations',()=>{
+  const now=900000000,lot={availableFrom:now,availableUntil:now+86400000,observedAt:now,remaining:2};
+  assert.equal(stockStatus(lot,[],now),'Expires within 24 hours');
+  for(const [field,value,label] of [['expiresAt',now,'Expired'],['observedAt',0,'Stale'],
+    ['remaining',0,'Allocated'],['availableFrom',now+1,'Upcoming'],['sourceStatus','withdrawn','Unavailable'],
+    ['source',{provider:'mock-airtable'},'Disconnected']])
+    assert.equal(stockStatus({...lot,[field]:value},[],now),label);
+});
+
+test('Food pilot · draft links leave recipients blank and encode message content',()=>{
+  const links=draftLinks('Pickup & update?\r\nbcc=example@example.invalid');
+  assert.ok(links[0][1].startsWith('mailto:?subject='));
+  assert.ok(links[1][1].startsWith('sms:?body='));
+  for(const [,href] of links){
+    assert.doesNotMatch(href,/&bcc=|%0A|%0D/i);
+    assert.match(href,/Pickup%20%26%20update%3F/);
+  }
+});

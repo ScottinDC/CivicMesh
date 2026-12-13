@@ -1,3 +1,4 @@
+import { foodAction } from './food.js';
 import { issueApp, revokeApp, authenticateApp, appAction } from '../app/api.js';
 import { verifyHistory, recordReceipt } from './ledger.js';
 import {authenticateStaff,authorizeStaff,staffAction,permissions} from './staff.js';
@@ -94,6 +95,7 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
       if (payload.action.startsWith('staff-')) return send(200,{result:staffAction(node,payload)});
       if (browserApi) {
         const command = dashboardCommand.parse(payload);
+        if (command.action.startsWith('food-')) return send(200,{result:foodAction(node,command)});
         if (command.action === 'publish') return send(200,{result:saveInventory(node,command)});
         if(command.action.startsWith('airtable-')) {
           if(command.action==='airtable-status') return send(200,{result:oauth?oauth.state():{configured:false,connected:false,status:'setup-required'}});

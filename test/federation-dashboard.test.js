@@ -16,7 +16,7 @@ test('dashboard access, two-party approval, lost commit response and same-ID rec
  for(const id of ['harbor','garden']){const config=configs[id]=loadConfig(join(root,id,'node.json'));nodes[id]=new FederationNode(config,{transport:async(peer,message)=>{const result=nodes[peer].receive(message);if(loseReply&&message.operation==='commit')throw new Error('Lost reply');return result;}});credentials[id]=bootstrapStaff(nodes[id],'Test administrator').credential;const {server}=createNodeServer(config,{node:nodes[id]});servers.push(server);server.listen(0,'127.0.0.1');await once(server,'listening');urls[id]=`http://127.0.0.1:${server.address().port}`;}
  const post=async(id,command,headers={})=>{const r=await fetch(urls[id]+'/dashboard/api',{method:'POST',headers:{Origin:urls[id],Authorization:`Bearer ${credentials[id]}`,...headers},body:JSON.stringify(command)});return {status:r.status,...await r.json()};};
  for(const path of ['/neighborhood.js','/neighborhood-model.js','/neighborhood.css','/alameda-island.svg','/map-positions.css','/alameda-geography.geojson']) assert.equal((await fetch(urls.harbor+path)).status,404);
- for(const path of ['/','/dashboard.js','/dashboard-view.js','/workspace.js','/dashboard.css']){const r=await fetch(urls.harbor+path);assert.equal(r.status,200);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(r.headers.get('cache-control'),'no-store');assert.ok(!(await r.text()).includes(credentials.harbor));}
+ for(const path of ['/','/dashboard.js','/dashboard-view.js','/workspace.js','/food.js','/dashboard.css']){const r=await fetch(urls.harbor+path);assert.equal(r.status,200);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(r.headers.get('cache-control'),'no-store');assert.ok(!(await r.text()).includes(credentials.harbor));}
  for(const origin of ['null','https://evil.invalid',urls.garden,''])assert.equal((await post('harbor',{action:'state'},{Origin:origin})).status,403);
  assert.equal((await post('harbor',{action:'state'},{Authorization:`Bearer ${credentials.garden}`})).status,403);
  assert.equal((await post('harbor',{action:'state'},{'Sec-Fetch-Site':'cross-site'})).status,403);
@@ -31,6 +31,13 @@ test('dashboard access, two-party approval, lost commit response and same-ID rec
  assert.equal((await post('garden',lot)).status,400);
  const viewer=(await post('garden',{action:'staff-create',role:'viewer',name:'Observer'})).result;
  assert.equal((await post('garden',{...lot,revision:1},{Authorization:'Bearer '+viewer.credential})).status,403);
+ const target={action:'food-target',category:'produce',zone:'Alameda',minimum:12};
+ const observer={Authorization:'Bearer '+viewer.credential};
+ assert.equal((await post('garden',target,observer)).status,403);
+ assert.equal((await post('garden',{action:'food-assign'},observer)).status,403);
+ assert.equal((await post('garden',{...target,category:'housing:emergency_bed'})).status,400);
+ assert.equal((await post('garden',target)).status,200);
+ assert.equal((await post('garden',{action:'state'})).result.food.targets[0].minimum,12);
  assert.ok(nodes.garden.available('harbor').offers.some(o=>o.id===lot.offer.id));
  assert.ok(!nodes.garden.available('bridge').offers.some(o=>o.id===lot.offer.id));
  for(const id of ['harbor','garden'])credentials[id]=(await post(id,{action:'staff-create',name:`${id} Approver`,role:'approver'})).result.credential;

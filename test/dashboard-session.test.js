@@ -87,6 +87,7 @@ test('a completed draft allows another same-quantity attempt while a failed resp
 test('desk launches all profiles, pairs Food with Mobility and clears data on lock',async()=>{
  const s=stateFor('Admin',['state','prepare','publish']);
  s.catalog=[...domains.keys()].map(id=>JSON.parse(readFileSync(new URL('../profiles/'+id+'.json',import.meta.url))));
+ s.food={targets:[{id:'pantry_boxes:Alameda',category:'pantry_boxes',zone:'Alameda',minimum:20}],pickups:[]};
  const offers=['pantry_boxes','mobility:delivery'].map(category=>({
    ...s.catalog.flatMap(p=>p.resources).find(r=>r.category===category),id:category,
    zone:'Alameda',remaining:5,availableFrom:s.now,availableUntil:s.now+3600000}));
@@ -99,6 +100,8 @@ test('desk launches all profiles, pairs Food with Mobility and clears data on lo
    buttons().find(b=>b.textContent.toLowerCase()===p.id).onclick();
    assert.ok(root.textContent.includes(p.resources[0].label));
  }
+ assert.match(root.textContent,/Short by 20/);
+ assert.ok(app.all(root).some(n=>n.href?.startsWith('sms:?body=')));
  const form=app.all(root).filter(n=>n.tagName==='FORM').at(-1);
  app.all(form).find(n=>n.tagName==='SELECT').value='pantry_boxes';
  form.onsubmit({preventDefault(){}});

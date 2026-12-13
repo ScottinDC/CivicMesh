@@ -1,3 +1,4 @@
+import {foodCommands, foodState} from './food.js';
 import {staffCommands} from './staff.js';
 import { domains } from '../../apps/domains.js';
 import { profileSchema } from '../app/contract.js';
@@ -26,7 +27,7 @@ export function saveInventory(node, {offer, revision}) {
 const id = z.string().uuid();
 const action = name => z.object({ action: z.literal(name), id }).strict();
 export const dashboardCommand = z.discriminatedUnion('action', [
-  ...staffCommands,
+  ...staffCommands, ...foodCommands,
   z.object({action:z.literal('publish'),revision:z.number().int().nonnegative(),
     offer:offerInputSchema.refine(o=>z.string().uuid().safeParse(o.id).success)}).strict(),
   z.object({action:z.literal('match-offers'),query:matchSchema}).strict(),
@@ -44,6 +45,7 @@ export const dashboardCommand = z.discriminatedUnion('action', [
 ]);
 
 const assets = new Map([
+  ['/food.js',['food.js','text/javascript; charset=utf-8']],
   ['/workspace.js',['workspace.js','text/javascript; charset=utf-8']],
   ['/staff.js',['staff.js','text/javascript; charset=utf-8']],
   ['/', ['index.html', 'text/html; charset=utf-8']],
@@ -58,6 +60,7 @@ export function dashboardAsset(path) {
   return { type: asset[1], body: readFileSync(new URL(`../../public/federation/${asset[0]}`, import.meta.url), 'utf8') };
 }
 export function dashboardState(node) {
-  return { catalog, ...node.state({ desk: true }), now: node.clock(), organization: { id: node.id, name: node.name },
+  const state=node.state({ desk: true });
+  return { catalog, ...state, food:foodState(node,state), now: node.clock(), organization: { id: node.id, name: node.name },
     peerNames: Object.fromEntries(Object.entries(node.peers).map(([id, peer]) => [id, peer.name || organizations.find(o => o.id === id)?.name || id])) };
 }

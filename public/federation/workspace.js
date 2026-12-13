@@ -1,3 +1,4 @@
+import {stockStatus, shortages, renderFood} from './food.js';
 const title = id => id[0].toUpperCase()+id.slice(1);
 const localTime = time => new Date(time-new Date(time).getTimezoneOffset()*60000).toISOString().slice(0,16);
 
@@ -18,6 +19,9 @@ export function schedule(state, now) {
   for (const o of state.ownOffers) {
     if (o.remaining>0 && o.availableUntil>now) add(o.availableUntil,'Stock expires · '+o.category+' · '+o.remaining+' '+o.unit);
   }
+  for(const gap of shortages(state,now)) add(0,'Short by '+gap.missing+' '+gap.unit+' · '+gap.category+' · '+gap.zone);
+  for(const slot of state.food?.pickups??[]) if(slot.volunteer)
+    add(slot.at,'Food pickup · '+slot.volunteer+' · '+(slot.until<=now?'Check completion':'15 minutes'));
   return events.sort((a,b)=>a.at-b.at);
 }
 
@@ -51,6 +55,25 @@ export function suggestions(availability,primary,secondary,zone,now,start=now,en
   return results;
 }
 
+// Group by the advertised service area. Never combine a resource and a trip across zones.
+export function areaMatches(availability,primary,secondary,now,start,end) {
+  const byZone=new Map();
+  for(const s of availability){
+    if(!s.trusted || s.stale || s.validUntil<=now) continue;
+    for(const o of s.offers){
+      if(o.category!==primary.category && o.category!==secondary?.category) continue;
+      if(!byZone.has(o.zone)) byZone.set(o.zone,[]);
+      byZone.get(o.zone).push({owner:s.owner,trusted:true,validUntil:s.validUntil,offers:[o]});
+    }
+  }
+  const matches=new Map();
+  for(const [zone,rows] of byZone){
+    const results=suggestions(rows,primary,secondary,zone,now,start,end);
+    if(results.length) matches.set(zone,results);
+  }
+  return matches;
+}
+
 export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,select,send,plan}) {
   const {catalog,ownOffers,peers}=state;
   const profile=catalog.find(p=>p.id===activeApp);
@@ -79,8 +102,14 @@ export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,sel
   const quantity=(form,label,value)=>field(form,label,'number',value,{min:1,max:100000});
   const area=(form,value)=>field(form,'Service area','text',value,{pattern:'[A-Za-z][A-Za-z0-9_:\\-]{0,79}'});
   const resources=profile.resources.map(r=>[r.category,r.label+' ('+r.unit+')']);
+  if(activeApp==='food'){
+    stock.sort((a,b)=>a.availableUntil-b.availableUntil);
+    if(state.food) renderFood(root,state,{field,resources,area,el,button,can,send,date,localTime,now});
+    root.append(el('h3','Lots by expiration'));
+  }
   for(const o of stock){
     const row=el('div',undefined,'offer');
+    if(activeApp==='food') row.append(el('span',stockStatus(o,state.connections,now()),'badge'));
     row.append(el('strong',o.remaining+' of '+o.quantity+' '+o.unit+' · '+o.category+' · '+o.zone),
       el('p',date(o.availableFrom)+' – '+date(o.availableUntil)+' · '+(o.availableUntil<=now()?'Expired':o.visibility==='private'?'Private':'Shared with '+(o.audience?.peers.join(', ')||'network'))));
     if(can('publish') && o.source.provider==='local-operator' && /^[0-9a-f-]{36}$/i.test(o.id)
@@ -126,16 +155,26 @@ export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,sel
   const other=quantity(form,'Second quantity',plan.other??1), zone=area(form,plan.zone??'Alameda');
   const start=field(form,'Needed from','datetime-local',plan.start??localTime(now()));
   const end=field(form,'Needed until','datetime-local',plan.end??localTime(now()+14400000));
-  const search=el('button','Find matches');form.append(search);root.append(form,results);
+  const search=el('button','Find matches');form.append(search);
+  const nearby=el('div',undefined,'actions');
+  root.append(form,nearby,results);
   results.setAttribute('aria-live','polite');
   function find(){
     const need=(category,qty)=>({...catalog.flatMap(p=>p.resources).find(r=>r.category===category),quantity:Number(qty)});
     Object.assign(plan,{first:first.value,count:count.value,second:second.value,other:other.value,zone:zone.value,start:start.value,end:end.value});
-    const matches=suggestions(state.availability,need(plan.first,plan.count),plan.second&&need(plan.second,plan.other),plan.zone,now(),Date.parse(plan.start),Date.parse(plan.end));
+    const matchesByArea=areaMatches(state.availability,need(plan.first,plan.count),plan.second&&need(plan.second,plan.other),now(),Date.parse(plan.start),Date.parse(plan.end));
+    const matches=matchesByArea.get(plan.zone)??[];
+    nearby.replaceChildren(el('strong','Matching service areas'));
+    for(const [area,rows] of matchesByArea){
+      const pick=button(area+' · '+(rows.length===12?'12+':rows.length),()=>{zone.value=area;find();});
+      pick.setAttribute('aria-pressed',String(area===plan.zone));
+      nearby.append(pick);
+    }
+    if(!matchesByArea.size) nearby.append(el('span','None in current partner snapshots.'));
     results.replaceChildren(el('p',matches.length?'Showing up to 12 matches. Check current availability before approval.':'No matching windows. Refresh partners or change criteria.'));
     for(const {items,window} of matches){
       const row=el('div',undefined,'offer');
-      row.append(el('strong',date(window.from)+' – '+date(window.until)));
+      row.append(el('strong',plan.zone+' · '+date(window.from)+' – '+date(window.until)));
       for(const item of items){
         const {peer,offerId,quantity,label}=item;
         row.append(el('p',peer+' · '+quantity+' × '+label+' · '+offerId));
@@ -157,7 +196,7 @@ export function renderWorkspace(root,state,{el,button,now,can,date,activeApp,sel
     }
   }
   other.disabled=!second.value;
-  form.oninput=()=>{other.disabled=!second.value;results.replaceChildren();delete plan.first;};
+  form.oninput=()=>{other.disabled=!second.value;results.replaceChildren();nearby.replaceChildren();delete plan.first;};
   form.onsubmit=e=>{e.preventDefault();find();};
   if(plan.first)find();
 }

@@ -1,0 +1,91 @@
+const day=86400000;
+export function stockStatus(o,connections,now) {
+  const end=Math.min(o.availableUntil,o.expiresAt??Infinity);
+  if(end<=now) return 'Expired';
+  if(o.sourceStatus && o.sourceStatus!=='current') return 'Unavailable';
+  if(o.source?.provider==='mock-airtable' && !connections.some(c=>c.id==='airtable'&&c.state==='connected')) return 'Disconnected';
+  if(now-o.observedAt>7*day) return 'Stale';
+  if(o.availableFrom>now) return 'Upcoming';
+  if(!o.remaining) return 'Allocated';
+  return end-now<=day?'Expires within 24 hours':'Available';
+}
+
+export function shortages(state,now) {
+  const results=[];
+  for(const target of state.food?.targets??[]){
+    const resource=state.catalog.find(p=>p.id==='food').resources.find(r=>r.category===target.category);
+    const lots=state.ownOffers.filter(o=>o.zone===target.zone && o.category===resource.category && o.unit===resource.unit &&
+      ['Available','Expires within 24 hours'].includes(stockStatus(o,state.connections,now)));
+    const total=lots.reduce((n,o)=>n+o.remaining,0);
+    if(total<target.minimum) results.push({...target,total,unit:resource.unit,missing:target.minimum-total});
+  }
+  return results;
+}
+
+export function draftLinks(message) {
+  const body=encodeURIComponent(message.replace(/[\r\n]/g,' '));
+  return [['Draft email','mailto:?subject=CivicMesh%20Food&body='+body],['Draft SMS','sms:?body='+body]];
+}
+
+export function renderFood(root,state,{field,resources,area,el,button,can,send,date,localTime,now}) {
+  const drafts=(row,message)=>{
+    const actions=el('div',undefined,'actions');
+    for(const [label,href] of draftLinks(message)){
+      const link=el('a',label);link.href=href;actions.append(link);
+    }
+    row.append(actions);
+  };
+  const targets=state.food.targets;
+  const summary=el('details');
+  summary.open=targets.length>0;
+  summary.append(el('summary','Stock minimums and shortages'));
+  if(can('food-target')){
+    const form=el('form'), category=field(form,'Food type',resources), zone=area(form,'Alameda');
+    const minimum=field(form,'Minimum on hand','number',10,{min:0,max:100000});
+    const save=el('button','Set minimum');save.dataset.permission='food-target';form.append(save);
+    form.onsubmit=e=>{
+      e.preventDefault();
+      send({action:'food-target',zone:zone.value,category:category.value,minimum:Number(minimum.value)});
+    };
+    summary.append(form,el('p','Set zero to remove a minimum. Counts include private stock.','muted'));
+  }
+  const gaps=shortages(state,now());
+  for(const t of targets){
+    const gap=gaps.find(g=>g.id===t.id);
+    const r=resources.find(([id])=>id===t.category);
+    summary.append(el('p',t.zone+' · '+r[1]+' · Minimum '+t.minimum+' · '+(gap?'Short by '+gap.missing:'Met'),gap?'warning':'muted'));
+    if(gap) drafts(summary,'CivicMesh Food pilot. '+t.zone+' needs '+gap.missing+' '+gap.unit+' of '+t.category.replaceAll('_',' ')+'. Please confirm availability.');
+  }
+  root.append(summary);
+  const confirmed=state.intents.filter(i=>i.status==='committed' && resources.some(([id])=>id===i.terms.category));
+  root.append(el('h3','Volunteer pickups · '+confirmed.length),
+    el('p','Draft links open your messaging app. Verify details and choose a recipient before sending. Use synthetic data only.','muted'));
+  for(const {id,terms:t} of confirmed){
+    const row=el('div',undefined,'offer');
+    const slot=state.food.pickups.find(s=>s.id===id);
+    row.append(el('strong',t.supplier+' · '+t.quantity+' '+t.unit+' · '+t.zone),
+      el('p',date(t.availableFrom)+' – '+date(t.availableUntil)),el('small',id));
+    if(slot?.volunteer){
+      row.append(el('p',slot.volunteer+' · '+date(slot.at)+' – '+date(slot.until)));
+      if(slot.until>now()) drafts(row,'CivicMesh Food pilot. Please confirm pickup in '+t.zone+' at '+date(slot.at)+' (local time), '+t.quantity+' '+t.unit+'.');
+      if(can('food-release')) row.append(button('Release assignment',()=>send({action:'food-release',id,slotId:slot.slotId}),'food-release'));
+    } else if(slot) row.append(el('p','Claimed in the Food app.'));
+    else if(can('food-assign')){
+      const earliest=Math.ceil(Math.max(now()+60000,t.availableFrom)/60000)*60000;
+      if(earliest+900000>t.availableUntil) row.append(el('p','No full 15-minute slot left. Check the handoff.'));
+      else {
+        const form=el('form'), slotId=crypto.randomUUID();
+        const volunteer=field(form,'Volunteer code','text','',{pattern:'V-[0-9]{3,6}',placeholder:'V-001'});
+        const at=field(form,'Pickup start (15 min)','datetime-local',localTime(earliest),
+          {min:localTime(earliest),max:localTime(t.availableUntil-900000)});
+        const assign=el('button','Assign pickup');assign.dataset.permission='food-assign';form.append(assign);
+        form.onsubmit=e=>{
+          e.preventDefault();
+          send({action:'food-assign',id,slotId,volunteer:volunteer.value,at:Date.parse(at.value)});
+        };
+        row.append(form);
+      }
+    } else row.append(el('p','Unassigned'));
+    root.append(row);
+  }
+}

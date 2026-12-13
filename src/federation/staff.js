@@ -3,9 +3,9 @@ import {z} from 'zod';
 
 export const roles=['viewer','coordinator','approver','administrator'];
 const read=['state','match-offers','airtable-status'];
-const coordinate=['sync','prepare','propose-run','coordinate','status','cancel','flush','pickup-run','deliver-run','cancel-run','fulfill'];
+const coordinate=['food-assign','food-release','sync','prepare','propose-run','coordinate','status','cancel','flush','pickup-run','deliver-run','cancel-run','fulfill'];
 const approve=['approve-intent','approve-reservation','approve-run'];
-const administer=['app-issue','app-revoke','ledger-check','receipt-sign','receipt-import','staff-list','staff-create','staff-update','staff-rotate','connection','visibility','publish','import-preview','import-apply','airtable-connect','airtable-disconnect','airtable-bases','airtable-tables','airtable-configure','airtable-preview'];
+const administer=['food-target','app-issue','app-revoke','ledger-check','receipt-sign','receipt-import','staff-list','staff-create','staff-update','staff-rotate','connection','visibility','publish','import-preview','import-apply','airtable-connect','airtable-disconnect','airtable-bases','airtable-tables','airtable-configure','airtable-preview'];
 export const permissions=Object.freeze({viewer:read,coordinator:[...read,...coordinate],approver:[...read,...coordinate,...approve],administrator:[...read,...coordinate,...approve,...administer]});
 const name=z.string().trim().min(2).max(80).regex(/^[^\u0000-\u001f\u007f]+$/);
 export { name as staffName };
