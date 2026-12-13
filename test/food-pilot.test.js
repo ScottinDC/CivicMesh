@@ -1,6 +1,6 @@
 import {reconcile} from '../src/federation/reconcile.js';
 import {intake} from '../src/federation/intake.js';
-import {readDonations,recommendations,reportRows} from '../public/federation/pilot.js';
+import {weeklyTemplates,donationDraft,readDonations,recommendations,reportRows} from '../public/federation/pilot.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -73,7 +73,13 @@ test('Food pilot · pantry, supplier and delivery partner coordinate two handoff
   const other={...slot,id:second,slotId:randomUUID()};
   assert.throws(()=>foodAction(pantry,other),/already scheduled/);
   assert.throws(()=>foodAction(pantry,{action:'food-release',id,slotId:randomUUID()}),/Refresh/);
+  const backup={...other,volunteer:'V-002',slotId:randomUUID()};
+  foodAction(pantry,backup);
+  assert.throws(()=>foodAction(pantry,{...other,replaces:backup.slotId}),/already scheduled/);
+  assert.equal(pantry.store.get('pickup_slots',second).volunteer,'V-002');
   foodAction(pantry,{action:'food-release',id,slotId:slot.slotId});
+  foodAction(pantry,{...other,replaces:backup.slotId});
+  assert.throws(()=>foodAction(pantry,{...other,replaces:backup.slotId}),/Refresh/);
   foodAction(pantry,other);
   const step=(stage,data={})=>foodAction(pantry,{action:'food-step',id:second,slotId:other.slotId,stage,...data});
   assert.throws(()=>step('collected'),/stage/);
@@ -89,7 +95,8 @@ test('Food pilot · pantry, supplier and delivery partner coordinate two handoff
   assert.equal((await pantry.act(ride,'fulfill')).status,'fulfilled');
   assert.equal((await pantry.act(second,'fulfill')).status,'fulfilled');
   assert.equal(dashboardState(pantry).food.pickups.length,0);
-  const report=dashboardState(pantry).food.report;
+  const {report,months}=dashboardState(pantry).food;
+  assert.deepEqual(months[new Date(now).toISOString().slice(0,7)],report);
   assert.deepEqual(report,{deliveries:1,minutes:30,received:{box:5},shortageUnits:{box:3},diverted:{box:5}});
   assert.deepEqual(reportRows(report)[2],['volunteer_time','hours','0.50']);
   const correction={action:'food-correct',id:second,version:0,received:4,shortage:2,diverted:false,reason:'measurement'};
@@ -144,6 +151,20 @@ test('Food pilot · donation batch rollback, private inventory and duplicate pro
   assert.equal(state.ownOffers[0].unit,'kg');
   assert.equal(state.ownOffers[0].quantity,12);
   assert.equal(state.food.donations[0].weekly,true);
+  assert.equal(weeklyTemplates(state)[0].due,state.food.donations[0].receivedAt+7*86400000);
   assert.equal(state.food.donations[0].storage,'chilled');
   assert.equal(node.available('pantry').offers.length,0);
+});
+
+test('intake recovery stays scoped to one staff account and excludes recorded donations',()=>{
+  const state={node:'farm',staff:{id:'one'},food:{donations:[]}};
+  const data=new Map();
+  const storage={setItem:(k,v)=>data.set(k,v),getItem:k=>data.get(k),removeItem:k=>data.delete(k)};
+  const draft=donationDraft(state,storage);
+  assert.equal(draft.save({ref:'ABC'}),true);
+  assert.equal(donationDraft({...state,staff:{id:'two'}},storage).read(),undefined);
+  assert.equal(draft.read().ref,'ABC');
+  state.food.donations.push({id:'ABC'});
+  assert.equal(draft.read(),undefined);
+  assert.equal(data.size,0);
 });

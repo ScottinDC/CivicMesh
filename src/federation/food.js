@@ -1,4 +1,4 @@
-import { foodReport } from './intake.js';
+import { foodReports } from './intake.js';
 import { z } from 'zod';
 import food from '../../profiles/food.json' with {type:'json'};
 import { zone } from './protocol.js';
@@ -11,7 +11,7 @@ export const foodCommands = [
     diverted:z.boolean().optional(),shortage:z.number().int().min(0).optional()}).strict(),
   z.object({action:z.literal('food-target'),zone,category:z.enum(food.resources.map(r=>r.category)),
     minimum:z.number().int().min(0).max(100000)}).strict(),
-  z.object({action:z.literal('food-assign'),id:uuid,slotId:uuid,
+  z.object({action:z.literal('food-assign'),id:uuid,slotId:uuid,replaces:uuid.optional(),
     volunteer:z.string().regex(/^V-[0-9]{3,6}$/),at:z.number().int().positive()}).strict(),
   z.object({action:z.literal('food-release'),id:uuid,slotId:uuid}).strict()
 ];
@@ -40,7 +40,7 @@ export function foodAction(node,raw) {
       if(cmd.stage==='delivered'){
         if(!cmd.minutes || !cmd.received || cmd.received>intent.terms.quantity || cmd.shortage>cmd.received)
           throw Error('Enter the actual quantity and minutes');
-        Object.assign(current,{minutes:cmd.minutes,received:cmd.received,diverted:cmd.diverted===true,shortage:cmd.shortage??0});
+        Object.assign(current,{deliveredAt:node.clock(),minutes:cmd.minutes,received:cmd.received,diverted:cmd.diverted===true,shortage:cmd.shortage??0});
       }
       current.stage=cmd.stage;
       node.store.put('pickup_slots',current);
@@ -58,17 +58,20 @@ export function foodAction(node,raw) {
     if (intent?.status!=='committed' || !isFood(intent.terms) ||
         at<Math.max(node.clock(),intent.terms.availableFrom) || until>intent.terms.availableUntil)
       throw Error('Choose 15 minutes within the confirmed food window');
-    if (current) {
+    if(cmd.replaces){
+      if(!current?.volunteer||cmd.replaces!==current.slotId||cmd.replaces===slotId||
+          ['collected','delivered'].includes(current.stage)) throw Error('Refresh the active assignment');
+    } else if (current) {
       if (current.slotId===slotId && current.volunteer===volunteer && current.at===at) return current;
       throw Error('Pickup already claimed');
     }
     for (const other of node.store.all('pickup_slots')) {
-      if (other.volunteer===volunteer && at<other.until && until>other.at &&
+      if (other.id!==id && other.volunteer===volunteer && at<other.until && until>other.at &&
           node.store.get('intents',other.id)?.status==='committed') throw Error('Volunteer already scheduled');
     }
     const slot={id,slotId,volunteer,at,until,stage:'assigned'};
     node.store.put('pickup_slots',slot);
-    node.audit('pickup_scheduled',id);
+    node.audit(cmd.replaces?'pickup_reassigned':'pickup_scheduled',id);
     return slot;
   });
 }
@@ -76,5 +79,5 @@ export function foodAction(node,raw) {
 export function foodState(node,state) {
   const pickups=state.intents.filter(i=>i.status==='committed' && isFood(i.terms))
     .map(i=>node.store.get('pickup_slots',i.id)).filter(Boolean);
-  return {pickups,report:foodReport(node),donations:node.store.all('donations'),targets:node.store.all('food_targets')};
+  return {pickups,...foodReports(node),donations:node.store.all('donations'),targets:node.store.all('food_targets')};
 }

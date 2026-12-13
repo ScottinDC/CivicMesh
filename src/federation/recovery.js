@@ -36,14 +36,28 @@ export function backupNode(config, destination) {
     } finally { store.close(); }
     const manifest = { format: 1, owner: config.id, key: fingerprint(config.publicKey), sha256: hash(readFileSync(file)), createdAt: Date.now() };
     writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest, null, 2)+'\n', { flag: 'wx', mode: 0o600 });
+    verifyBackup(config,dir);
     return manifest;
   } catch (error) { rmSync(dir, { recursive: true, force: true }); throw error; }
 }
 
-export function restoreNode(config, backup, destination) {
+function readBackup(config, backup) {
   const manifest = JSON.parse(readFileSync(join(backup, 'manifest.json'), 'utf8'));
   const bytes = readFileSync(join(backup, 'node.sqlite'));
   if (manifest.format !== 1 || manifest.owner !== config.id || manifest.key !== fingerprint(config.publicKey) || manifest.sha256 !== hash(bytes)) throw new Error('Backup manifest, identity or checksum mismatch');
+  if (!Number.isSafeInteger(manifest.createdAt) || manifest.createdAt<=0) throw new Error('Invalid backup date');
+  return {manifest, bytes};
+}
+
+export function verifyBackup(config, backup, now) {
+  const {manifest}=readBackup(config,backup);
+  const age=(now??Date.now())-manifest.createdAt;
+  if(age<0) throw new Error('Backup timestamp is in the future');
+  return {owner:manifest.owner,createdAt:manifest.createdAt,checksum:'verified',stale:age>=86400000};
+}
+
+export function restoreNode(config, backup, destination) {
+  const {manifest,bytes}=readBackup(config,backup);
   const dir = resolve(destination); mkdirSync(dir, { mode: 0o700 });
   try {
     const file = join(dir, 'node.sqlite'); writeFileSync(file, bytes, { flag: 'wx', mode: 0o600 });

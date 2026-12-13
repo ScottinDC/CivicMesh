@@ -7,7 +7,7 @@ import { spawnSync } from 'node:child_process';
 import { initialize, loadConfig } from '../src/federation/config.js';
 import { FederationNode } from '../src/federation/node.js';
 import { NodeStore } from '../src/federation/store.js';
-import { backupNode, restoreNode, reconcileNode } from '../src/federation/recovery.js';
+import { verifyBackup, backupNode, restoreNode, reconcileNode } from '../src/federation/recovery.js';
 import { bootstrapStaff, authenticateStaff, recoverStaff } from '../src/federation/staff.js';
 function setup(t) {
  const root=mkdtempSync(join(tmpdir(),'cm-backup-'));t.after(()=>rmSync(root,{recursive:true,force:true}));
@@ -65,6 +65,8 @@ test('stale snapshots remain quarantined; fulfilled, uncertain and sequence reco
  const records=[['reservations',{id:'fulfilled',status:'fulfilled'}],['intents',{id:'uncertain',status:'uncertain'}],['meta',{id:'sequence',value:99}]];
  for(const [bucket,record] of records)node.store.put(bucket,record);
  node.close();const manifest=backupNode(config,backup);const original=readFileSync(config.database);
+ assert.equal(verifyBackup(config,backup,manifest.createdAt).stale,false);
+ assert.equal(verifyBackup(config,backup,manifest.createdAt+86400000).stale,true);
  restoreNode(config,backup,stage);
  assert.throws(()=>backupNode(config,backup));assert.throws(()=>restoreNode(config,backup,stage));
  assert.deepEqual(readFileSync(config.database),original);
@@ -77,5 +79,6 @@ test('wrong identity, tampered snapshot and corrupt database are rejected',t=>{
  const other=loadConfig(join(root,'nodes','harbor','node.json'));
  assert.throws(()=>restoreNode(other,backup,stage),/mismatch/);
  writeFileSync(join(backup,'node.sqlite'),'corrupt');assert.throws(()=>restoreNode(config,backup,stage),/checksum/);
+ assert.throws(()=>verifyBackup(config,backup),/checksum/);
  writeFileSync(config.database,'corrupt');assert.throws(()=>backupNode(config,join(root,'bad')));
 });

@@ -34,25 +34,32 @@ export function intake(node,raw){
       const unit=food.resources.find(r=>r.category===category).unit;
       const id=randomUUID();
       node.publishOffer({id,category,quantity,unit,zone,availableFrom:now,availableUntil:expires,visibility:'private'},0);
-      node.store.put('donations',{id:reference,offerId:id,storage,weekly});
+      node.store.put('donations',{id:reference,offerId:id,storage,weekly,receivedAt:now});
       node.audit('donation_received',id);
     }
     return {count:command.rows.length};
   });
 }
 
-export function foodReport(node) {
-  const totals={deliveries:0,minutes:0,received:{},diverted:{},shortageUnits:{}};
+export function foodReports(node) {
+  const empty=()=>({deliveries:0,minutes:0,received:{},diverted:{},shortageUnits:{}});
+  const report=empty(), months={};
   for(const slot of node.store.all('pickup_slots')){
     if(slot.stage!=='delivered') continue;
     const {status,terms}=node.store.get('intents',slot.id)??{};
     if(status!=='fulfilled'||!terms||!food.resources.some(r=>r.category===terms.category && r.unit===terms.unit)) continue;
-    if(slot.received>0) totals.deliveries++;
-    totals.minutes+=slot.minutes;
-    const add=(group,n)=>{group[terms.unit]=(group[terms.unit]??0)+n;};
-    add(totals.received,slot.received);
-    if(slot.diverted) add(totals.diverted,slot.received);
-    if(slot.shortage) add(totals.shortageUnits,Math.min(slot.shortage,slot.received));
+    const period=Number.isFinite(slot.deliveredAt)?new Date(slot.deliveredAt).toISOString().slice(0,7):'undated';
+    months[period]??=empty();
+    for(const totals of [report,months[period]]){
+      if(slot.received>0) totals.deliveries++;
+      totals.minutes+=slot.minutes;
+      const add=(group,n)=>{group[terms.unit]=(group[terms.unit]??0)+n;};
+      add(totals.received,slot.received);
+      if(slot.diverted) add(totals.diverted,slot.received);
+      if(slot.shortage) add(totals.shortageUnits,Math.min(slot.shortage,slot.received));
+    }
   }
-  return totals;
+  return {report,months};
 }
+
+export function foodReport(node){return foodReports(node).report;}

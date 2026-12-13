@@ -38,7 +38,7 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
     row.append(actions);
   };
   if(can('food-intake')) renderIntake(root,state,{el,button,field,area,resources,now,localTime,send});
-  if(state.food.report) renderReport(root,state.food.report,{el,button});
+  if(state.food.report) renderReport(root,state.food.report,{el,button,field},state.food.months);
   if(can('food-correct')) correctionForms(root,state,{el,field,send});
   const targets=state.food.targets;
   const summary=el('details');
@@ -134,7 +134,8 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
       if(stage==='delivered') row.append(el('p','Reported '+slot.received+' '+t.unit+'. Verify receipt under Your handoffs before fulfillment.'));
       if(can('food-release') && !['collected','delivered'].includes(stage)) row.append(button('Release assignment',()=>send({action:'food-release',id,slotId:slot.slotId}),'food-release'));
     } else if(slot) row.append(el('p','Claimed in the Food app.'));
-    else if(can('food-assign')){
+    const replace=slot?.volunteer&&!['collected','delivered'].includes(slot.stage);
+    if(can('food-assign')&&(!slot||replace)){
       const earliest=Math.ceil(Math.max(now()+60000,t.availableFrom)/60000)*60000;
       if(earliest+900000>t.availableUntil) row.append(el('p','No full 15-minute slot left. Check the handoff.'));
       else {
@@ -142,14 +143,19 @@ export function renderFood(root,state,{field,resources,area,el,button,can,send,d
         const volunteer=field(form,'Volunteer code','text','',{pattern:'V-[0-9]{3,6}',placeholder:'V-001'});
         const at=field(form,'Pickup start (15 min)','datetime-local',localTime(earliest),
           {min:localTime(earliest),max:localTime(t.availableUntil-900000)});
-        const assign=el('button','Assign pickup');assign.dataset.permission='food-assign';form.append(assign);
+        const assign=el('button',replace?'Replace assignment':'Assign pickup');assign.dataset.permission='food-assign';form.append(assign);
         form.onsubmit=e=>{
           e.preventDefault();
-          send({action:'food-assign',id,slotId,volunteer:volunteer.value,at:Date.parse(at.value)});
+          send({action:'food-assign',id,slotId,...(replace?{replaces:slot.slotId}:{}),volunteer:volunteer.value,at:Date.parse(at.value)});
         };
-        row.append(form);
+        if(replace){
+          const change=el('details');
+          change.open=slot.until<=now();
+          change.append(el('summary','Reassign or reschedule · invalidates previous link'),form);
+          row.append(change);
+        }else row.append(form);
       }
-    } else row.append(el('p','Unassigned'));
+    } else if(!slot) row.append(el('p','Unassigned'));
     root.append(row);
   }
 }

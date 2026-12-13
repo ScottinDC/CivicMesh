@@ -19,10 +19,10 @@ export function recommendations(state,gap,now){
   return offers.filter(o=>o.category===gap.category&&o.unit===gap.unit).map(o=>{
     const trip=trips.find(t=>Math.max(now,o.availableFrom,t.availableFrom)<Math.min(o.availableUntil,t.availableUntil));
     return {...o,trip,quantity:Math.min(gap.missing,o.remaining)};
-  }).sort((a,b)=>Number(!!b.trip)-Number(!!a.trip)||a.availableUntil-b.availableUntil||b.quantity-a.quantity);
+  }).sort((a,b)=>Number(b.availableUntil<=now+86400000)-Number(a.availableUntil<=now+86400000)||Number(!!b.trip)-Number(!!a.trip)||a.availableUntil-b.availableUntil||b.quantity-a.quantity);
 }
 
-function download(filename,text,type){
+export function download(filename,text,type){
   const link=document.createElement('a');
   link.href=URL.createObjectURL(new Blob([text],{type}));
   link.download=filename;
@@ -66,18 +66,33 @@ export function renderIntake(root,state,{el,button,field,area,resources,now,loca
     send({action:'food-intake',rows:[{reference:ref.value,category:category.value,quantity:Number(amount.value),
       zone:zone.value,expires:Date.parse(expires.value),storage:storage.value,weekly:repeat.value==='yes'}]});
   };
-  const seen=new Set();
-  for(const d of [...state.food.donations].reverse()){
-    if(!d.weekly) continue;
-    const lot=state.ownOffers.find(o=>o.id===d.offerId);
-    if(!lot) continue;
-    const key=[lot.category,lot.zone,d.storage].join('/');
-    if(seen.has(key)) continue;
-    seen.add(key);
-    box.append(button('Repeat '+d.id+' · '+key,()=>{
-      ref.value='';category.value=lot.category;amount.value=lot.quantity;zone.value=lot.zone;
-      storage.value=d.storage;repeat.value='yes';expires.value='';ref.focus();
+  const fields={ref,category,amount,zone,expires,storage,repeat};
+  const draft=donationDraft(state);
+  const info=el('p','','muted');
+  box.append(info);
+  const saved=draft.read();
+  const controls=el('div');
+  if(saved){
+    info.textContent='A draft from this tab is available for up to 8 hours.';
+    controls.append(button('Restore draft',()=>{
+      for(const [key,input] of Object.entries(fields))input.value=saved[key];
+      info.textContent='Review the expiry and reference before submitting.';
+    }),button('Discard draft',()=>{
+      draft.clear();controls.replaceChildren();form.reset();info.textContent='Draft discarded.';
     }));
+    box.append(controls);
+  }
+  form.oninput=()=>{
+    controls.replaceChildren();
+    info.textContent=draft.save(Object.fromEntries(Object.entries(fields).map(([k,v])=>[k,v.value])))?
+      'Draft saved in this tab. Refresh to recover.':'Draft storage unavailable. Keep this tab open.';
+  };
+  for(const {d,lot,key,due} of weeklyTemplates(state)){
+    box.append(el('p',(due<=now()?'Due for review · ':'Next review · ')+new Date(due).toLocaleString()),
+      button('Repeat '+d.id+' · '+key,()=>{
+        ref.value='';category.value=lot.category;amount.value=lot.quantity;zone.value=lot.zone;
+        storage.value=d.storage;repeat.value='yes';expires.value='';form.oninput();ref.focus();
+      }));
   }
   const csv=el('textarea'),preview=el('pre');
   csv.placeholder=header;csv.setAttribute('aria-label','Donation CSV');
@@ -104,12 +119,57 @@ export function reportRows(report){
   return rows;
 }
 
-export function renderReport(root,report,{el,button}){
-  const box=el('details'),rows=reportRows(report);
-  box.append(el('summary','Food impact · '+report.deliveries+' verified volunteer deliveries'),
-    el('p','All time · reported quantities on fulfilled volunteer handoffs. Diversion and shortage relief are self-reported.'));
-  const labels={received:'Received',diverted:'Diverted from waste',shortageUnits:'Applied to shortages',volunteer_time:'Volunteer time'};
-  for(const [metric,unit,value] of rows.slice(2)) box.append(el('p',labels[metric]+' · '+value+' '+unit));
-  box.append(button('Export impact CSV',()=>download('food-impact.csv',rows.map(r=>r.join(',')).join('\r\n'),'text/csv')));
+export function donationDraft(state,storage){
+  const key=JSON.stringify(['food-draft-v1',state.node,state.staff?.id]);
+  function clear(){try{(storage??sessionStorage).removeItem(key);}catch{}}
+  return {clear,save(values){
+    try{
+      (storage??sessionStorage).setItem(key,JSON.stringify({values,until:Date.now()+8*3600000}));
+      return true;
+    }catch{return false;}
+  },read(){
+    try{
+      const saved=JSON.parse((storage??sessionStorage).getItem(key));
+      if(saved?.until>Date.now()&&!state.food.donations.some(d=>d.id===saved.values.ref))return saved.values;
+    }catch{}
+    clear();
+  }};
+}
+
+export function weeklyTemplates(state){
+  const lots=new Map(state.ownOffers.map(o=>[o.id,o]));
+  const templates=new Map();
+  for(const d of state.food?.donations??[]){
+    const lot=lots.get(d.offerId);
+    if(!d.weekly||!lot)continue;
+    const key=[lot.category,lot.zone,d.storage].join('/');
+    const due=(d.receivedAt??lot.availableFrom)+7*86400000;
+    if(!templates.has(key)||templates.get(key).due<=due)templates.set(key,{key,d,lot,due});
+  }
+  return [...templates.values()].sort((a,b)=>a.due-b.due);
+}
+
+export function renderReport(root,report,{el,button,field},months={}){
+  const box=el('details'), output=el('div',undefined,'impact-print');
+  box.append(el('summary','Food impact · '+report.deliveries+' verified volunteer deliveries'));
+  const period=field(box,'Delivery month (UTC)',[['all','All time'],...Object.keys(months).sort().reverse().map(k=>[k,k])],'all');
+  const rate=field(box,'Optional estimated value per received kg (USD)','number','',{min:0,max:100000,step:0.01,required:false});
+  let rows;
+  function draw(){
+    const key=period.value,current=months[key]??report;
+    rows=reportRows(current);
+    output.replaceChildren(el('h3','CivicMesh Food · '+(key==='all'?'All time':key+' (UTC)')),
+      el('p',current.deliveries+' verified volunteer deliveries. Diversion and shortage relief are self-reported.'));
+    const labels={received:'Received',diverted:'Diverted from waste',shortageUnits:'Applied to shortages',volunteer_time:'Volunteer time'};
+    for(const [metric,unit,value] of rows.slice(2)) output.append(el('p',labels[metric]+' · '+value+' '+unit));
+    if(Number(rate.value)>0&&rate.checkValidity()){
+      const usd=((current.received.kg??0)*Number(rate.value)).toFixed(2);
+      rows.push(['estimate_rate','USD/kg',Number(rate.value)],['estimated_value','USD',usd]);
+      output.append(el('p','Estimated value · $'+usd+' at $'+rate.value+' per received kg. Excludes meals and boxes.'));
+    }
+  }
+  period.onchange=rate.oninput=draw;draw();
+  box.append(output,button('Export impact CSV',()=>download('food-impact-'+period.value+'.csv',rows.map(r=>r.join(',')).join('\r\n'),'text/csv')),
+    button('Print impact report',()=>window.print()));
   root.append(box);
 }

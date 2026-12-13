@@ -1,5 +1,5 @@
 import {renderNetwork} from './network.js';
-import {renderProfile} from './pilot.js';
+import {renderProfile,weeklyTemplates} from './pilot.js';
 import {stockStatus, shortages, renderFood} from './food.js';
 const title = id => id[0].toUpperCase()+id.slice(1);
 const localTime = time => new Date(time-new Date(time).getTimezoneOffset()*60000).toISOString().slice(0,16);
@@ -21,6 +21,7 @@ export function schedule(state, now) {
   for (const o of state.ownOffers) {
     if (o.remaining>0 && o.availableUntil>now) add(o.availableUntil,'Stock expires · '+o.category+' · '+o.remaining+' '+o.unit);
   }
+  for(const {d,due} of weeklyTemplates(state))add(due,'Review weekly donation · '+d.id);
   for(const gap of shortages(state,now)) add(0,'Short by '+gap.missing+' '+gap.unit+' · '+gap.category+' · '+gap.zone);
   for(const slot of state.food?.pickups??[]) if(slot.volunteer && slot.stage!=='delivered')
     add(slot.at,'Food pickup · '+slot.volunteer+' · '+(slot.until<=now?'Check completion':'15 minutes'));

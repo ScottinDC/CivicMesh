@@ -1,3 +1,4 @@
+import {weeklyTemplates} from '../../public/federation/pilot.js';
 import {execFile} from 'node:child_process';
 import {fingerprint} from './protocol.js';
 import {stockStatus,shortages} from '../../public/federation/food.js';
@@ -6,6 +7,7 @@ export function reminders(state){
   const now=state.now, items=[];
   const food=state.catalog.find(p=>p.id==='food').resources;
   const eligible=o=>food.some(r=>r.category===o.category&&r.unit===o.unit);
+  for(const {d,due} of weeklyTemplates(state))if(due<=now)items.push('Review weekly donation · '+d.id);
   for(const gap of shortages(state,now)) items.push('Shortage · '+gap.zone+' · '+gap.missing+' '+gap.unit);
   for(const s of state.availability){
     if(!s.trusted||s.stale||s.validUntil<=now) continue;

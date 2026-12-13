@@ -20,3 +20,9 @@
 .pilot-map img{display:block;width:100%;height:auto}
 .pilot-map button{position:absolute;transform:translate(-50%,-50%);min-height:34px;padding:4px 8px;font-size:14px;text-transform:capitalize}
 @media(max-width:600px){.pilot-map button{font-size:11px;padding:2px 4px;min-height:28px}}
+
+@media print {
+  body:has(.impact-print) *:not(:has(.impact-print), .impact-print, .impact-print *) { display:none !important }
+  body:has(.impact-print) *:has(.impact-print) { display:block; border:0; padding:0; box-shadow:none }
+  .impact-print { color:black; background:white }
+}
