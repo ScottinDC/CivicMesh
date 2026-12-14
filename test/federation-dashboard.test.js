@@ -16,7 +16,7 @@ test('dashboard access, two-party approval, lost commit response and same-ID rec
  for(const id of ['harbor','garden']){const config=configs[id]=loadConfig(join(root,id,'node.json'));nodes[id]=new FederationNode(config,{transport:async(peer,message)=>{const result=nodes[peer].receive(message);if(loseReply&&message.operation==='commit')throw new Error('Lost reply');return result;}});credentials[id]=bootstrapStaff(nodes[id],'Test administrator').credential;const {server}=createNodeServer(config,{node:nodes[id]});servers.push(server);server.listen(0,'127.0.0.1');await once(server,'listening');urls[id]=`http://127.0.0.1:${server.address().port}`;}
  const post=async(id,command,headers={})=>{const r=await fetch(urls[id]+'/dashboard/api',{method:'POST',headers:{Origin:urls[id],Authorization:`Bearer ${credentials[id]}`,...headers},body:JSON.stringify(command)});return {status:r.status,...await r.json()};};
  for(const path of ['/neighborhood.js','/neighborhood-model.js','/neighborhood.css','/alameda-island.svg','/map-positions.css','/alameda-geography.geojson']) assert.equal((await fetch(urls.harbor+path)).status,404);
- for(const path of ['/','/dashboard.js','/dashboard-view.js','/workspace.js','/food.js','/pilot.js','/operations.js','/network.js','/pilot-map.svg','/pilot-pins.css','/pickup','/pickup.js','/dashboard.css']){const r=await fetch(urls.harbor+path);assert.equal(r.status,200);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(r.headers.get('cache-control'),'no-store');assert.ok(!(await r.text()).includes(credentials.harbor));}
+ for(const path of ['/','/dashboard.js','/coordination.js','/dashboard-view.js','/workspace.js','/food.js','/pilot.js','/operations.js','/network.js','/pilot-map.svg','/pilot-pins.css','/pickup','/pickup.js','/dashboard.css']){const r=await fetch(urls.harbor+path);assert.equal(r.status,200);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(r.headers.get('cache-control'),'no-store');assert.ok(!(await r.text()).includes(credentials.harbor));}
  for(const origin of ['null','https://evil.invalid',urls.garden,''])assert.equal((await post('harbor',{action:'state'},{Origin:origin})).status,403);
  assert.equal((await post('harbor',{action:'state'},{Authorization:`Bearer ${credentials.garden}`})).status,403);
  assert.equal((await post('harbor',{action:'state'},{'Sec-Fetch-Site':'cross-site'})).status,403);
@@ -49,6 +49,8 @@ test('dashboard access, two-party approval, lost commit response and same-ID rec
  assert.equal((await post('garden',{action:'state'})).result.food.targets[0].minimum,12);
  assert.ok(nodes.garden.available('harbor').offers.some(o=>o.id===lot.offer.id));
  assert.ok(!nodes.garden.available('bridge').offers.some(o=>o.id===lot.offer.id));
+ const limited=(await post('harbor',{action:'staff-create',role:'viewer',name:'Read only'})).result;
+ const restricted={Authorization:'Bearer '+limited.credential};
  for(const id of ['harbor','garden'])credentials[id]=(await post(id,{action:'staff-create',name:`${id} Approver`,role:'approver'})).result.credential;
  await post('harbor',{action:'sync',peer:'garden'});
  const offer=nodes.garden.state().ownOffers.find(o=>o.id==='offer-garden');
@@ -60,6 +62,16 @@ test('dashboard access, two-party approval, lost commit response and same-ID rec
  const draft=(await post('harbor',command)).result;assert.equal((await post('harbor',command)).result.id,draft.id);
  assert.equal(draft.terms.availableFrom,query.from);assert.equal(draft.terms.availableUntil,query.until);
  assert.equal((await post('harbor',{...command,window:{...command.window,until:query.until-1}})).status,400);
+ const second=(await post('harbor',{action:'prepare',peer:'garden',offerId:lot.offer.id,quantity:1,key:'second-request'})).result;
+ const link={action:'thread-link',key:crypto.randomUUID(),kind:'co_required',ids:[draft.id,second.id]};
+ assert.equal((await post('harbor',link,restricted)).status,403);
+ assert.equal((await post('harbor',{...link,actor:'forged'})).status,400);
+ const thread=(await post('harbor',link)).result;
+ assert.equal((await post('harbor',link)).result.id,thread.id);
+ assert.equal((await post('harbor',{action:'state'},restricted)).result.threads,undefined);
+ assert.equal((await post('harbor',{action:'thread-list'},restricted)).status,403);
+ assert.equal((await post('harbor',{action:'thread-list'})).result.length,1);
+ assert.equal((await post('garden',{action:'thread-list'})).result.length,0);
  const act=(id,action)=>post(id,{action,id:draft.id});
  assert.equal((await act('harbor','coordinate')).status,400);
  await act('harbor','approve-intent');assert.equal((await act('harbor','coordinate')).result.status,'proposed');
@@ -67,6 +79,7 @@ test('dashboard access, two-party approval, lost commit response and same-ID rec
  assert.equal((await act('garden','approve-reservation')).result.status,'held');
  const decision=nodes.garden.state().audit.find(e=>e.action==='owner_human_decision');assert.equal(decision.actor.name,'garden Approver');assert.equal(decision.actor.role,'approver');
  loseReply=true;assert.equal((await act('harbor','coordinate')).result.status,'uncertain');loseReply=false;
+ assert.equal((await post('harbor',{action:'state'})).result.threads[0].flags.uncertain,true);
  assert.equal((await act('harbor','coordinate')).result.status,'committed');
  assert.equal(nodes.garden.state().reservations.length,1);assert.equal(nodes.garden.state().ownOffers.find(o=>o.id==='offer-garden').remaining,20);
  assert.equal((await act('harbor','fulfill')).result.status,'fulfilled');await post('garden',{action:'flush'});const count=nodes.garden.state().messages.length;await post('garden',{action:'flush'});assert.equal(nodes.garden.state().messages.length,count);
@@ -78,6 +91,8 @@ test('dashboard actions distinguish uncertainty, approval, receipt and stale dis
  assert.equal(requestActions({...draft,approved:true},99)[0][0],'coordinate');
  assert.equal(requestActions({status:'committed'},99)[0][0],'fulfill');
  assert.equal(requestActions({status:'uncertain',pendingAction:'fulfill'},99)[1][0],'fulfill');
+ assert.deepEqual(requestActions({status:'held',remote:{holdUntil:99}},99),[['status','Check owner status']]);
+ assert.deepEqual(requestActions({status:'held',pendingAction:'commit'},99),[['status','Check owner status']]);
  assert.deepEqual(requestActions({status:'fulfilled'},99),[]);
  assert.equal(offerUsable({trusted:true,validUntil:100},{availableUntil:200,remaining:1},100),false);
  assert.equal(offerUsable({trusted:false,validUntil:200},{availableUntil:200,remaining:1},100),false);

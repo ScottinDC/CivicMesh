@@ -1,3 +1,5 @@
+import {observations} from '../federation/projection.js';
+import {grantPolicy} from './policy.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { fingerprint, nodeId, recordId, reservationWindowSchema } from '../federation/protocol.js';
@@ -11,11 +13,12 @@ const grantSchema = z.object({ profile: profileSchema, scopes: z.array(z.enum(sc
 
 export function issueApp(node, raw) {
   const grant = grantSchema.parse(raw);
+  const policy=grantPolicy(grant.profile);
   if (grant.peers.some(peer => !Object.hasOwn(node.peers,peer))) throw new Error('Unpinned peer');
   const id = randomUUID(), token = 'cmapp.' + randomBytes(32).toString('base64url');
   const expiresAt = node.clock() + grant.days * 86400000;
   return node.store.transaction(() => {
-    node.store.put('apps', { ...grant, id, digest: fingerprint([node.id,token]), expiresAt });
+    node.store.put('apps', { ...grant, policy, id, digest: fingerprint([node.id,token]), expiresAt });
     node.audit('app_issued', id);
     return { id, token, expiresAt };
   });
@@ -37,20 +40,30 @@ export const draftSchema = z.object({ peer: nodeId, offerId: recordId, quantity:
 
 export async function appAction(node, grant, raw) {
   const { action, input } = z.object({action:z.enum([...scopes,'check']),input:z.unknown()}).strict().parse(raw);
+  const current=node.store.get('apps',grant.id);
+  if(!current||current.expiresAt<=node.clock()||current.digest!==grant.digest)throw Error('Grant unavailable');
+  grant=current;
   const { profile, peers, scopes: allowed } = grant;
-  if (action === 'check') return { node: node.id, peers, resources: profile.resources, profile: profile.id, version: profile.version, scopes: allowed, expiresAt: grant.expiresAt };
+  if (action === 'check') return { node: node.id, peers, resources: profile.resources, profile: profile.id, version: profile.version, outcomes:grant.policy?.outcomes, policyVersion:grant.policy?.version??0, scopes: allowed, expiresAt: grant.expiresAt };
   if (!allowed.includes(action)) throw new Error('Scope denied');
   if (action === 'activity') {
     const owned = new Set(node.store.all('app_requests').filter(r => r.app === grant.id).map(r => r.id));
     const reports = new Map();
     for (const {receipt} of node.store.all('receipts')) {
-      if (receipt.issuer === node.id && owned.has(receipt.reservationId))
-        reports.set(receipt.reservationId, { outcome:receipt.outcome, quantity:receipt.quantity, eventId:receipt.eventId });
+      if (receipt.issuer !== node.id || !owned.has(receipt.reservationId))continue;
+      if(!reports.has(receipt.reservationId))reports.set(receipt.reservationId,[]);
+      reports.get(receipt.reservationId).push(receipt);
+    }
+    const summary=id=>{
+      const {active,disputed}=observations(reports.get(id)??[]);
+      if(disputed)return {report:null,disputed:true};
+      const last=active.find(r=>r.outcome==='received')??active.at(-1);
+      return {report:last?{outcome:last.outcome,quantity:last.quantity,eventId:last.eventId}:null};
     }
     return node.store.all('intents').reverse().filter(i => owned.has(i.id)).map(({id,status,terms,approved}) => ({
       id,status,approved:Boolean(approved),peer:terms.supplier,category:terms.category,quantity:terms.quantity,
       unit:terms.unit,zone:terms.zone,from:terms.availableFrom,until:terms.availableUntil,
-      claimed:Boolean(node.store.get('pickup_slots',id)),report:reports.get(id) ?? null
+      claimed:Boolean(node.store.get('pickup_slots',id)),...summary(id)
     }));
   }
   if (action === 'preview') {
@@ -94,8 +107,6 @@ export async function appAction(node, grant, raw) {
   const id = action === 'report' ? observation.parse(input).reservationId : z.string().uuid().parse(input);
   if (node.store.get('app_requests',id)?.app !== grant.id) throw new Error('Request denied');
   if (action === 'report') {
-    if (profile.id === 'housing' && !['accepted','declined','resolved'].includes(input.outcome)) throw new Error('Invalid housing outcome');
-    if (profile.id === 'food' && !['collected','received','missed','resolved'].includes(input.outcome)) throw new Error('Invalid food outcome');
     return recordReceipt(node,input);
   }
   return summary(await node.act(id));

@@ -1,3 +1,4 @@
+import {renderThreads} from '../public/federation/coordination.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -25,7 +26,7 @@ function setup(fetcher,{airtable=async()=>{},staff=async()=>{}}={}){
  }};
  const calls=[];
  let keyNumber=0;
- const context=vm.createContext({document,crypto:{randomUUID:()=> `synthetic-key-${++keyNumber}`},Date,console,renderWorkspace,renderAgenda,setInterval:()=>0,requestActions,offerUsable,createNeighborhood:()=>({clear(){},update(){},tick(){}}),renderAirtable:airtable,renderStaff:staff,fetch:async(url,options)=>{const command=JSON.parse(options.body);calls.push({command,credential:options.headers.Authorization});return fetcher(command,options);}});
+ const context=vm.createContext({document,crypto:{randomUUID:()=> `synthetic-key-${++keyNumber}`},Date,console,renderThreads,renderWorkspace,renderAgenda,setInterval:()=>0,requestActions,offerUsable,createNeighborhood:()=>({clear(){},update(){},tick(){}}),renderAirtable:airtable,renderStaff:staff,fetch:async(url,options)=>{const command=JSON.parse(options.body);calls.push({command,credential:options.headers.Authorization});return fetcher(command,options);}});
  vm.runInContext(source+'\nthis.audit={run,lock,api,refresh,renderRuns,read:()=>({busy,generation,token,state})};',context);
  const login=async credential=>{get('token').value=credential;await get('unlock').onsubmit({preventDefault(){}});};
  return {get,all,document,calls,login,...context.audit};
@@ -128,4 +129,37 @@ test('desk launches all profiles, pairs Food with Mobility and clears data on lo
  app.lock();
  assert.equal(root.textContent,'');
  assert.equal(app.get('agenda').textContent,'');
+});
+
+test('staff confirm exact link IDs, check the original owner and clear the view on lock',async()=>{
+ const s=stateFor('Staff',['state','thread-list','thread-link','thread-end','status']);
+ s.intents=['food','rides'].map((id,n)=>({id,approved:true,status:n?'uncertain':'committed',
+   terms:{id,supplier:n?'shuttle':'garden',requester:'harbor',quantity:1,unit:n?'parcel':'box',
+   category:n?'mobility:delivery':'pantry_boxes',zone:'Alameda',availableFrom:s.now,availableUntil:s.now+600000,requestUntil:s.now+60000}}));
+ s.threads=[];
+ const app=setup(async c=>{
+   if(c.action==='state')return response(s);
+   if(c.action==='thread-link')s.threads=[{id:'local-link',kind:c.kind,state:'active',summary:'Reconcile with owner',
+     profiles:[{profile:'food'},{profile:'mobility'}],changedAt:s.now,changedBy:'coordinator',
+     members:s.intents.map(i=>({...i,history:[],next:'Review'})),flags:{partial:true,uncertain:true},committed:1,fulfilled:0}];
+   return response({id:'local-link'});
+ });
+ await app.login('test');
+ const root=app.get('coordination');
+ const selects=app.all(root).filter(n=>n.tagName==='SELECT');
+ ['co_required','food','rides',''].forEach((v,i)=>selects[i].value=v);
+ app.all(root).find(n=>n.tagName==='FORM').onsubmit({preventDefault(){}});
+ assert.equal(app.calls.length,1);
+ assert.match(app.get('review-body').textContent,/food.*rides/);
+ app.get('confirm').onclick();
+ await new Promise(r=>setImmediate(r));
+ assert.deepEqual([...app.calls[1].command.ids],['food','rides']);
+ assert.match(root.textContent,/Uncertain · Partial/);
+ assert.doesNotMatch(root.textContent,/ready for|Commit handoff/i);
+ await app.all(root).filter(n=>n.textContent==='Check owner status').at(-1).onclick();
+ assert.equal(app.calls.at(-2).command.action,'status');
+ assert.equal(app.calls.at(-2).command.id,'rides');
+ app.lock();
+ assert.equal(root.textContent,'');
+ assert.equal(root.hidden,true);
 });

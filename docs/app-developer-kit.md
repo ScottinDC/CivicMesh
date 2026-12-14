@@ -10,6 +10,8 @@ The app contract is `civicmesh-app/1`. Its [profile](../schemas/app-v1/profile.s
 
 The included [food](../profiles/food.json) and [housing](../profiles/housing.json) profiles are examples. The housing profile describes capacity for a bed or unit, not eligibility, an address, a resident identity, or a placement decision. Do not put resident records, diagnoses, exact private locations or case notes into offers or peer availability. Private operational information stays in the organization's own application.
 
+See [Related handoffs](coordination.md#contract-and-access) for reviewed outcome vocabularies, grant compatibility and staff-only links. The grant check returns the policy version and, for new bundled grants, the allowed observations.
+
 ## Five engineering priorities
 
 Run `npm run app:check` with Node 24 and the project dependencies installed. The tests create disposable nodes and use temporary loopback sockets. They simulate approvals and a lost reply. Use only synthetic data in this local alpha.

@@ -36,3 +36,12 @@
 .mobile-pickup input{min-width:0;max-width:100%}
 .mobile-pickup [role=status],#workspace article{overflow-wrap:anywhere}
 :focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+
+#coordination [hidden]{display:none}
+#coordination summary{cursor:pointer;font-weight:600;padding:10px 0}
+#coordination select{font:inherit;display:block;width:100%;max-width:100%;padding:10px;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px}
+#coordination input[type=checkbox]{vertical-align:middle;margin-right:10px}
+#coordination .thread-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin:14px 0}
+#coordination .thread-pair>div{background:var(--paper);padding:16px;border-radius:8px;overflow-wrap:anywhere}
+#coordination .actions{margin-top:12px}
+#coordination .reference{overflow-wrap:anywhere}

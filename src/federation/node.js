@@ -1,3 +1,4 @@
+import {pinPolicy} from '../app/policy.js';
 import {communityPeer} from './community.js';
 import {sharedPackage} from './updates.js';
 import {boardPeer} from './board.js';
@@ -109,6 +110,7 @@ export class FederationNode {
       if (t.requestUntil > this.clock() + REQUEST_MS + 5000) throw new Error('Request deadline exceeds policy');
       const reason = t.requestUntil <= this.clock() ? 'Request expired' : this.eligibility(t);
       const r = { id: t.id, terms: t, status: reason ? 'rejected' : 'proposed', version: 1, holdUntil: null, reason };
+      pinPolicy(this,t);
       this.store.put('reservations', r); this.audit('reservation_received', t.id); return r;
     }
     const { id } = idPayload.parse(e.payload); const r = this.reservation(e.issuer, id);
@@ -209,7 +211,8 @@ export class FederationNode {
       const terms = termsSchema.parse({ id: randomUUID(), requester: this.id, supplier: peer, offerId, quantity,
         category: offer.category, unit: offer.unit, zone: offer.zone, availableFrom: window?.from ?? Math.max(this.clock(), offer.availableFrom),
         availableUntil: window?.until ?? offer.availableUntil, offerRevision: offer.revision, requestUntil: this.clock() + REQUEST_MS });
-      const intent = { id: terms.id, terms, approved: false, status: 'draft', remote: null, proof: null, pendingAction: null, lastError: null };
+      const intent = { id: terms.id, terms, preparedAt: this.clock(), approved: false, status: 'draft', remote: null, proof: null, pendingAction: null, lastError: null };
+      pinPolicy(this,terms,actor?.type==='app'?this.store.get('apps',actor.id):null);
       if (actor?.type === 'app') this.store.put('app_requests', {id:intent.id,app:actor.id});
       this.store.put('intents', intent); this.store.put(bucket, { id: requestKey, fingerprint: fingerprint(payload), intentId: terms.id }); this.audit('intent_prepared', terms.id); return intent;
     });
@@ -240,6 +243,8 @@ export class FederationNode {
       if (!i || remote.id !== intentId || fingerprint(remote.terms) !== fingerprint(i.terms)) throw new Error('Reservation response terms mismatch');
       if (i.remote && (remote.version < i.remote.version || (remote.version === i.remote.version && fingerprint(remote) !== fingerprint(i.remote)))) throw new Error('Reservation response rolled back or conflicted');
       const before = i.remote?.status;
+      i.verifiedAt = this.clock();
+      if (before !== remote.status) i.ownerStatusSince = i.verifiedAt;
       i.remote = remote; i.proof = proof; i.status = remote.status; i.pendingAction = null; i.lastError = null;
       this.store.put('intents', i);
       if (before !== remote.status && ['committed', 'fulfilled'].includes(remote.status)) this.enqueue(remote);

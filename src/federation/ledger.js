@@ -1,3 +1,4 @@
+import {outcomeKind, reservationPolicy, policyRef} from '../app/policy.js';
 import { randomUUID, sign, verify } from 'node:crypto';
 import { z } from 'zod';
 import { canonical, fingerprint, nodeId, unit } from './protocol.js';
@@ -39,7 +40,7 @@ export function verifyHistory(node) {
 
 const uuid = z.string().uuid();
 export const observation = z.object({
-  reservationId: uuid, eventId: uuid, outcome: z.enum(['collected','received','missed','accepted','declined','resolved']),
+  reservationId: uuid, eventId: uuid, outcome: outcomeKind,
   quantity: z.number().int().min(0).max(100000), unit,
   reason: z.enum(['shortage','damage','measurement','no_show','correction','other']).optional(),
   corrects: uuid.optional()
@@ -70,6 +71,10 @@ export function recordReceipt(node, raw, incoming = false) {
       if (old.digest !== fingerprint(report)) throw new Error('Receipt event conflict');
       return old.receipt;
     }
+    const policy=reservationPolicy(node,terms);
+    if(policy&&!policy.outcomes.includes(report.outcome))throw Error('Outcome outside reservation policy');
+    if(policy?.version>0&&report.outcome==='resolved'&&!report.corrects)
+      throw Error('Resolution must identify the observation it corrects');
     if (report.unit !== terms.unit || report.quantity > terms.quantity ||
         (['missed','declined'].includes(report.outcome) ? report.quantity !== 0 : report.quantity !== terms.quantity && !report.reason) ||
         (['missed','resolved'].includes(report.outcome) && !report.reason)) throw new Error('Check quantity, unit and discrepancy reason');
@@ -79,7 +84,7 @@ export function recordReceipt(node, raw, incoming = false) {
     }
     const receipt = incoming ? report : seal(node.identity, { ...report, format: 'civicmesh-receipt/1',
       issuer, audience: peer, termsHash, observedAt: node.clock() });
-    node.store.put('receipts', { id: key, digest: fingerprint(report), receipt });
+    node.store.put('receipts', { id: key, digest: fingerprint(report), receipt, policy:policy && policyRef(policy) });
     node.audit('receipt_recorded', fingerprint(receipt));
     return receipt;
   });

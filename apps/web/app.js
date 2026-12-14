@@ -150,11 +150,12 @@ function availability(preview=false) {
 function reportForm(r) {
   const form = el('form');
   const eventId = crypto.randomUUID();
-  const outcomes = r.report ? app.outcomes.filter(o=>o==='resolved' || (r.report.outcome==='collected' && o==='received'))
-    : app.outcomes.filter(o=>o!=='resolved');
+  const choices = grant.outcomes ?? app.outcomes;
+  const outcomes = r.report ? choices.filter(o=>o==='resolved' || (r.report.outcome==='collected' && o==='received'))
+    : choices.filter(o=>o!=='resolved');
   const outcome = field(form,'Outcome',outcomes.map(o=>[o,o[0].toUpperCase()+o.slice(1)]));
   const amount = field(form,'Quantity ('+r.unit+')','number',r.report?.quantity ?? r.quantity,{min:0,max:r.quantity});
-  const reasons = app.outcomes.includes('accepted') ? [] : [['shortage','Shortage'],['damage','Damage'],['measurement','Measurement'],
+  const reasons = choices.includes('accepted') ? [] : [['shortage','Shortage'],['damage','Damage'],['measurement','Measurement'],
     ['no_show','No show']];
   const reason = field(form,'Reason',[['','None'],...reasons,['correction','Correction'],['other','Other']],undefined,{required:false});
   outcome.onchange = ()=>{
@@ -187,6 +188,10 @@ async function activity() {
     const item = row(label(r.category)+' · '+r.quantity+' '+r.unit+' · '+r.status,
       r.peer+' · '+r.zone+' · '+date(r.from)+' – '+date(r.until),r.id);
     list.append(item);
+    if (r.disputed) {
+      item.firstChild.append(el('p','Conflicting reports. Ask staff to review the signed history.'));
+      continue;
+    }
     if (r.report) item.firstChild.append(el('p','Last report · '+r.report.outcome+' · '+r.report.quantity+' '+r.unit));
     if (can('coordinate') && ['draft','proposed','held','uncertain'].includes(r.status)) {
       if (demo || r.approved) item.append(button(demo?'Simulate approvals':'Continue request',async()=>{

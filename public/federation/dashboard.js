@@ -1,3 +1,4 @@
+import { renderThreads } from './coordination.js';
 import {operations} from './operations.js';
 import { renderWorkspace, renderAgenda } from './workspace.js';
 import {renderStaff} from './staff.js';
@@ -21,7 +22,7 @@ function syncStatus(){
 }
 globalThis.addEventListener?.('offline',syncStatus);
 globalThis.addEventListener?.('online',()=>{syncStatus();if(state)notice('Back online. Refresh to verify any outstanding changes.');});
-function lock(){tools?.stop();tools=undefined;plan={};activeApp='food';$('workspace').replaceChildren();$('agenda').replaceChildren();$('peers').replaceChildren();generation++;busy=false;token='';state=null;draftKeys.clear();$('token').value='';$('desk').hidden=true;$('login').hidden=false;$('lock').hidden=true;for(const id of ['delivery-runs','reservations','intents','connections','review-body','airtable-controls','airtable-mapping','airtable-preview','staff-controls'])$(id).replaceChildren();$('review').close();$('confirm').onclick=null;$('identity').textContent='Your community coordination desk';notice('Desk locked.');focus($('token'));}
+function lock(){$('coordination').replaceChildren();$('coordination').hidden=$('threads-link').hidden=true;tools?.stop();tools=undefined;plan={};activeApp='food';$('workspace').replaceChildren();$('agenda').replaceChildren();$('peers').replaceChildren();generation++;busy=false;token='';state=null;draftKeys.clear();$('token').value='';$('desk').hidden=true;$('login').hidden=false;$('lock').hidden=true;for(const id of ['delivery-runs','reservations','intents','connections','review-body','airtable-controls','airtable-mapping','airtable-preview','staff-controls'])$(id).replaceChildren();$('review').close();$('confirm').onclick=null;$('identity').textContent='Your community coordination desk';notice('Desk locked.');focus($('token'));}
 async function api(command,g=generation){
  if(g!==generation)throw new Error('Session changed');
  const credential=token;
@@ -82,6 +83,23 @@ function render(){if(!state)return;$('login').hidden=true;$('desk').hidden=false
    renderAgenda($('agenda'),state,now());
  }
  $('peers').replaceChildren(...state.peers.map(peerCard));renderRuns();
+ const threads=$('coordination');
+ threads.replaceChildren();
+ threads.hidden=$('threads-link').hidden=!can('thread-list');
+ if(!threads.hidden){
+   const g=generation;
+   renderThreads(threads,state,{el,button,date,terms,can,now,
+     send:c=>{if(g===generation)return run(c);},
+     open:id=>focus([...$('intents').children].find(n=>n.dataset.recordId===id)),
+     review:(title,body,command)=>{
+       if(g!==generation)return;
+       $('review-title').textContent=title;
+       $('review-body').replaceChildren(...body);
+       $('confirm').textContent=title;
+       $('confirm').onclick=()=>{if(g===generation){$('review').close();run(command);}};
+       $('review').showModal();
+     }});
+ }
  for(const [target,records,incoming] of [['intents',state.intents,false],['reservations',state.reservations,true]]){const root=$(target);root.replaceChildren();if(incoming)root.append(el('p', 'Your remaining capacity: '+(state.ownOffers.map(o=>`${o.remaining} ${o.unit} (${o.id}, ${o.visibility}${o.sourceStatus&&o.sourceStatus!=="current"?", "+o.sourceStatus:""})`).join(' · ')||'No local offers.'),'muted'));if(!records.length)root.append(el('p',incoming?'No incoming requests yet.':'No outgoing handoffs yet. Prepare a draft from a peer offer.','muted'));for(const record of [...records].reverse()){const card=el('article',undefined,'card');card.dataset.recordId=record.id;card.append(el('span',record.status==='fulfilled'?'Received':record.status==='draft'&&record.approved?'approved draft':record.status,'badge'),terms(record.terms));const hold=record.holdUntil||record.remote?.holdUntil;if(hold){if(record.status==='held')card.append(el('p',`Hold deadline: ${date(hold)}`));else{const history=el('details');history.append(el('summary','Reservation history'),el('p',`Previous hold deadline: ${date(hold)}`));card.append(history);}}if(record.reason)card.append(el('p',record.reason,'warning'));if(record.status==='uncertain')card.append(el('p',`Last verified owner state: ${record.remote?.status||'none'}. ${record.lastError||''} Retry using this same ID.`,'warning'));const actions=el('div',undefined,'actions');const options=incoming?(record.status==='proposed'?[['approve-reservation','Review & hold capacity']]:[]):requestActions(record,now());for(const [action,label] of options.filter(([action])=>can(action)))actions.append(button(label,()=>action==='status'?run({action,id:record.id}):review(action,record,label)));card.append(actions);root.append(card);}const hidden=state.historyHidden?.[incoming?'reservations':'intents']||0;if(hidden)root.append(el('p',`${hidden} older completed record${hidden===1?'':'s'} omitted from this desk view. Use the operator CLI for full history.`,'muted'));}
  const counts=state.outcomeCounts||{delivered:state.outbox.filter(r=>r.status==='delivered').length,pending:state.outbox.filter(r=>r.status!=='delivered').length,messages:state.messages.length,writebacks:state.writebacks.length};$('connections').replaceChildren(el('p',state.connections.map(c=>`${c.id}: ${c.state} (mock)`).join(' · ')),el('p',`${counts.delivered} delivered · ${counts.pending} pending or failed · ${counts.messages} mock messages · ${counts.writebacks} mock writebacks`),el('p','Delivery is simulated locally. Existing tools remain the intended operational systems of record.','muted'));expireButtons();}
 $('unlock').onsubmit=async e=>{
@@ -91,7 +109,12 @@ $('unlock').onsubmit=async e=>{
  finally{if(g===generation){busy=false;enforcePermissions();}}
 };
 $('lock').onclick=lock;$('refresh').onclick=()=>run({action:'state'});$('flush').onclick=()=>run({action:'flush'});$('dismiss').onclick=()=>$('review').close();setInterval(expireButtons,1000);
-setInterval(()=>{if(state?.catalog)renderAgenda($('agenda'),state,now());},15000);
+setInterval(()=>{
+ if(state?.catalog)renderAgenda($('agenda'),state,now());
+ if(state?.threads)for(const warning of document.querySelectorAll('[data-thread-deadline]')){
+   warning.hidden=Number(warning.dataset.threadDeadline)>now();
+ }
+},15000);
 
 function renderRuns(){
  const root=$('delivery-runs');root.replaceChildren();

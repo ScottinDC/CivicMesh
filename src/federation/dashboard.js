@@ -1,3 +1,4 @@
+import {threadCommands} from './coordination.js';
 import {communityCommands,communityState} from './community.js';
 import {updateCommands,updateState} from './updates.js';
 import {boardCommands} from './board.js';
@@ -5,20 +6,12 @@ import {reconcileCommand,deliveries} from './reconcile.js';
 import {intakeCommands} from './intake.js';
 import {foodCommands, foodState} from './food.js';
 import {staffCommands} from './staff.js';
-import { domains } from '../../apps/domains.js';
-import { profileSchema } from '../app/contract.js';
+import { catalog } from '../app/policy.js';
 import { offerInputSchema, reservationWindowSchema } from './protocol.js';
 import {matchSchema,runSchema} from './logistics.js';
 import { readFileSync } from 'node:fs';
 import { z } from 'zod';
 import { organizations } from '../fixtures.js';
-
-const catalog = [...domains.keys()].map(id => {
-  const file = new URL('../../profiles/' + id + '.json', import.meta.url);
-  const profile = profileSchema.parse(JSON.parse(readFileSync(file, 'utf8')));
-  if (profile.id !== id) throw Error('Unexpected app profile');
-  return profile;
-});
 
 export function saveInventory(node, {offer, revision}) {
   if (!catalog.some(p => p.resources.some(r => r.category === offer.category && r.unit === offer.unit)))
@@ -32,6 +25,8 @@ export function saveInventory(node, {offer, revision}) {
 const id = z.string().uuid();
 const action = name => z.object({ action: z.literal(name), id }).strict();
 export const dashboardCommand = z.discriminatedUnion('action', [
+  ...threadCommands,
+  z.object({action:z.literal('thread-list')}).strict(),
   reconcileCommand,
   z.object({action:z.literal('partner-inspect'),card:z.string().max(8192),credential:z.string().max(4096).optional()}).strict(),
   z.object({action:z.literal('partner-accept'),card:z.string().max(8192),fingerprint:z.string().regex(/^[a-f0-9]{64}$/)}).strict(),
@@ -60,6 +55,7 @@ export const dashboardCommand = z.discriminatedUnion('action', [
 ]);
 
 const assets = new Map([
+  ['/coordination.js',['coordination.js','text/javascript; charset=utf-8']],
   ['/donate',['donate.html','text/html; charset=utf-8']],
   ['/donate.js',['donate.js','text/javascript; charset=utf-8']],
   ['/activate',['activate.html','text/html; charset=utf-8']],

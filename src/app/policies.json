@@ -1,0 +1,23 @@
+{
+  "contract": "civicmesh-policy/1",
+  "version": 1,
+  "profileVersion": 1,
+  "legacyRestricted": ["food", "housing"],
+  "relationships": ["co_required", "follow_up"],
+  "vocabularies": {
+    "transfer": ["collected", "received", "missed", "resolved"],
+    "response": ["accepted", "declined", "resolved"]
+  },
+  "profiles": {
+    "food": "transfer",
+    "housing": "response",
+    "mobility": "response",
+    "health": "response",
+    "goods": "transfer",
+    "skills": "response",
+    "spaces": "response",
+    "resilience": "response",
+    "gather": "response",
+    "exchange": "response"
+  }
+}

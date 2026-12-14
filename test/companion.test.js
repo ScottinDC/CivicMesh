@@ -54,3 +54,22 @@ for (const [id, categories] of Object.entries(examples)) {
     await assert.rejects(call('search',{category:'other:resource',unit:'item',quantity:1,zone:'Alameda',from,until}));
   });
 }
+
+test('all companion grants enforce the reviewed outcome list at the node',async()=>{
+  for (const domain of Object.keys(examples)) {
+    const {call,close}=practice(domain);
+    try {
+      const {app}=await import('../apps/web/'+domain+'.js');
+      const grant=await call('check');
+      const {category,unit}=grant.resources[0];
+      await call('sync',grant.peers[0]);
+      const from=Date.now();
+      const [m]=await call('search',{category,unit,zone:'Alameda',quantity:1,from,until:from+60000});
+      const {id}=await call('draft',{peer:m.owner,offerId:m.offerId,key:randomUUID(),quantity:1,window:{from:m.from,until:m.until}});
+      await call('coordinate',id);
+      const outcome=app.outcomes.includes('accepted')?'received':'accepted';
+      await assert.rejects(call('report',{reservationId:id,eventId:randomUUID(),unit,quantity:1,outcome}),/outcome/i,domain);
+      assert.deepEqual(grant.outcomes,app.outcomes);
+    } finally { close(); }
+  }
+});

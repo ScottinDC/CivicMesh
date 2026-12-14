@@ -1,3 +1,4 @@
+import {threadAction,staffThreads} from './coordination.js';
 import {communityAction} from './community.js';
 import {updateAction} from './updates.js';
 import {boardAction,boardState,cleanBoard,submitGuest,accepting} from './board.js';
@@ -161,7 +162,15 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
           if(command.action==='airtable-connect'){for(const [key,value] of oauthStaff)if(value.expiresAt<=node.clock())oauthStaff.delete(key);if(oauthStaff.size>=100)throw new Error('Too many pending authorizations');const started=oauth.start(origin);oauthStaff.set(new URL(started.url).searchParams.get('state'),{principal,expiresAt:node.clock()+600000});node.audit('airtable_connect_started',node.id);res.setHeader('Set-Cookie',started.cookie);return send(200,{result:{url:started.url}});}
           const result=await airtableAction(oauth,command);node.audit(command.action,node.id);return send(200,{result});
         }
-        return send(200, { result: command.action === 'state' ? {...dashboardState(node),board:boardState(node,principal.role==='administrator'),invites:principal.role==='administrator'?invites.list():[],remote:localPilot?undefined:remote?.origin,staff:principal,permissions:permissions[principal.role]} : await localAction(node, command) });
+        if(command.action!=='state')return send(200,{result:await localAction(node,command)});
+        const allowed=permissions[principal.role];
+        const administrator=principal.role==='administrator';
+        return send(200,{result:{
+          ...dashboardState(node),
+          ...(allowed.includes('thread-list')?{threads:staffThreads(node)}:{}),
+          board:boardState(node,administrator),invites:administrator?invites.list():[],
+          remote:localPilot?undefined:remote?.origin,staff:principal,permissions:allowed
+        }});
       }
       return send(200, { result: await localAction(node, payload) });
       });
@@ -178,6 +187,8 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
 }
 export async function localAction(node, a) {
   switch (a.action) {
+    case 'thread-list': return staffThreads(node);
+    case 'thread-link': case 'thread-end': return threadAction(node,a);
     case 'app-issue': return issueApp(node,a.input);
     case 'app-revoke': return revokeApp(node,a.id);
     case 'ledger-check': return verifyHistory(node);
