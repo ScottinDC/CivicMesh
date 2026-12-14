@@ -3,10 +3,10 @@ import {renderUpdates} from './community.js';
 const title=id=>id[0].toUpperCase()+id.slice(1);
 const scopeNames={search:'Find offers',sync:'Refresh partners',activity:'Read own activity',draft:'Draft requests',
   status:'Check owner status',coordinate:'Send and commit approved requests',report:'Sign reports and corrections',
-  preview:'Preview offers',slot:'Claim Food pickups'};
+  workflow:'Manage local resource checks',preview:'Preview offers',slot:'Claim Food pickups'};
 const presets={
   observer:['search','activity'],
-  requester:['search','sync','activity','draft','status','coordinate','report'],
+  requester:['search','sync','activity','draft','status','coordinate','report','workflow'],
   supplier:['preview']
 };
 
@@ -76,6 +76,8 @@ export function renderPlugins(root,state,{el,button,can,date,api,run,current,not
       e.preventDefault();
       const selected=list=>list.filter(([,n])=>n.checked&&!n.disabled).map(([s])=>s);
       const c={action:'plugin-grant',profile:p.id,scopes:selected(choices),peers:selected(partners),days:Number(days.value)};
+      if(c.scopes.includes('workflow')&&!c.scopes.includes('activity'))
+        return notice('Select Read own activity to manage resource checks.',true);
       if(account.value!=='external')c.staffId=account.value;
       if(!confirm('Grant '+title(p.id)+' to '+account.selectedOptions[0].textContent+' for '+c.days+' days?\n'+
         c.scopes.map(s=>scopeNames[s]).join(', ')+'\nPartners: '+(c.peers.join(', ')||'None')))return;

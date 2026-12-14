@@ -73,3 +73,37 @@ test('all companion grants enforce the reviewed outcome list at the node',async(
     } finally { close(); }
   }
 });
+
+for(const [domain,categories] of Object.entries(examples)){
+  test(domain+' · local arrangements, checks and counts for every resource',async t=>{
+    const {call,close}=practice(domain);
+    t.after(close);
+    const grant=await call('check');
+    assert.deepEqual(Object.keys(grant.workflows),categories.split(' '));
+    assert.ok(grant.scopes.includes('workflow'));
+    const peer=grant.peers[0];
+    await call('sync',peer);
+    for(const {category,unit} of grant.resources){
+      const spec=grant.workflows[category];
+      assert.ok(spec.choice&&spec.check&&spec.count&&spec.issue&&Object.keys(spec.options).length>=2);
+      const from=Date.now();
+      const [m]=await call('search',{category,unit,quantity:1,from,until:from+7200000,zone:'Alameda'});
+      const window={from:m.from,until:m.until};
+      const {id}=await call('draft',{peer,offerId:m.offerId,key:randomUUID(),quantity:1,window});
+      const change=(revision,step,fields)=>call('workflow',{reservationId:id,version:spec.version,revision,step,...fields});
+      await assert.rejects(change(0,'plan',{window,checked:true}),/current workflow/);
+      const option=Object.keys(spec.options)[0];
+      await change(0,'prepare',{option});
+      assert.equal((await call('coordinate',id)).status,'committed');
+      await change(1,'plan',{window,checked:true});
+      await change(2,'count',{quantity:0,reason:'resource'});
+      const r=(await call('activity')).find(v=>v.id===id);
+      assert.equal(r.workflow.step,'recorded');
+      assert.equal(r.workflow.option,option);
+      assert.deepEqual(r.workflow.window,window);
+      assert.deepEqual(r.workflow.count,{quantity:0,reason:'resource'});
+      assert.equal(r.report,null);
+      assert.equal(r.status,'committed');
+    }
+  });
+}

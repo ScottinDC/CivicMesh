@@ -23,7 +23,7 @@ Administrators can [assign a plugin to staff or issue a standalone credential](p
 Follow [node setup](federation.md#organization-owned-node-setup) to start two nodes called supplier and pantry. Pin their public keys in both directions. Each administrator runs the following from the repository root with their own staff credential. For example, on pantry create a food grant for supplier.
 
 ```sh
-node --input-type=module -e "import profile from './profiles/food.json' with {type:'json'}; console.log(JSON.stringify({profile,peers:['supplier'],scopes:['search','sync','draft','coordinate','report','slot'],days:7}))" > grant.json
+node --input-type=module -e "import profile from './profiles/food.json' with {type:'json'}; console.log(JSON.stringify({profile,peers:['supplier'],scopes:['search','sync','draft','coordinate','report','slot','activity','workflow'],days:7}))" > grant.json
 node src/federation/cli.js pantry app-issue grant.json
 ```
 
@@ -33,8 +33,9 @@ For housing substitute housing.json and omit slot. On supplier use pantry as the
 
 | Action | Input and effect |
 | --- | --- |
-| check | Returns node ID, permitted peers, resources, profile, version, scopes and expiry. Requires a valid token. |
-| activity | Empty object. Lists this grant’s requests, approval, deadlines, last verified owner state, pickup claim, local report history and discrepancies. |
+| check | Returns node ID, permitted peers, resources, profile, version, resource workflows, scopes and expiry. Requires a valid token. |
+| activity | Empty object. Lists this grant’s requests, approval, deadlines, last verified owner state, pickup claim, local report history and discrepancies. With workflow access, each entry includes the current step, revision and any waiting condition. |
+| workflow | Update [local resource checks](plugins.md#phase-3-resource-checks) on a bundled plugin. Requires both workflow and activity scopes. |
 | preview | One offer. Returns a review file and fingerprint without writing capacity. |
 | sync | Pinned peer ID. Returns owner and expiry only. |
 | search | Request fields from the profile. Returns matching offers within the grant. |
@@ -43,6 +44,8 @@ For housing substitute housing.json and omit slot. On supplier use pantry as the
 | coordinate | ID of this app’s draft. Sends approved terms through the existing reservation workflow. |
 | slot | reservationId and opaque slotId UUID for one committed food pickup. |
 | report | Signed observation for this grant’s confirmed reservation. |
+
+Each `workflow` input includes `reservationId`, `version` (currently 1), the last `revision` from activity (initially 0), and a `step`. Use `prepare` with an `option` key from `check.workflows[category].options`, then `plan` with `checked: true` and `window: {from, until}` in epoch milliseconds, then `count` with a whole `quantity` and a `reason` only for a shortfall. Use `block` with a reason, `resume` to clear a blocker or `undo` to reopen the last step. Reasons are `resource` (the category’s specific issue), `partner`, `timing` or `other`. Each saved change increments the revision. After a lost response, read activity before retrying. The administrator’s filtered export includes the history under `workflows`.
 
 ### 2. Verify local history and exchange receipts
 

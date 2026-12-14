@@ -1,3 +1,5 @@
+import {workflows} from './workflow-catalog.js';
+import {changeWorkflow,workflowState} from './workflow.js';
 import {receiptEvidence} from '../federation/receipt-review.js';
 import {memberFacts} from '../federation/projection.js';
 import {grantPolicy} from './policy.js';
@@ -8,7 +10,7 @@ import { matchOffers } from '../federation/logistics.js';
 import { recordReceipt, observation } from '../federation/ledger.js';
 import { appOffer, appRequest, profileSchema } from './contract.js';
 
-export const scopes = ['search','sync','draft','coordinate','status','report','preview','slot','activity'];
+export const scopes = ['search','sync','draft','coordinate','status','report','preview','slot','activity','workflow'];
 export function allows(grant,action){
   return grant.scopes.includes(action)||(action==='status'&&grant.scopes.includes('coordinate'));
 }
@@ -29,6 +31,8 @@ export function usable(node,grant){
 export function issueApp(node, raw, staffId) {
   const grant = grantSchema.parse(raw);
   const policy=grantPolicy(grant.profile);
+  if(grant.scopes.includes('workflow')&&(!grant.scopes.includes('activity')||!policy.version))
+    throw Error('Workflows require activity access and a reviewed plugin');
   if(!enabled(node,grant.profile.id))throw Error('Plugin access disabled');
   if (grant.peers.some(peer => !Object.hasOwn(node.peers,peer))) throw new Error('Unpinned peer');
   const id = randomUUID(), token = staffId ? undefined : 'cmapp.' + randomBytes(32).toString('base64url');
@@ -65,8 +69,12 @@ export async function appAction(node, grant, raw) {
       current.staffId&&node.actorContext.getStore()?.staffId!==current.staffId)throw Error('Grant unavailable');
   grant=current;
   const { profile, peers, scopes: allowed } = grant;
-  if (action === 'check') return { node: node.id, peers, resources: profile.resources, profile: profile.id, version: profile.version, outcomes:grant.policy?.outcomes, policyVersion:grant.policy?.version??0, scopes: allowed, expiresAt: grant.expiresAt };
+  if (action === 'check') return {
+    workflows:Object.fromEntries(profile.resources.filter(r=>Object.hasOwn(workflows,r.category))
+      .map(r=>[r.category,workflows[r.category]])),
+    node: node.id, peers, resources: profile.resources, profile: profile.id, version: profile.version, outcomes:grant.policy?.outcomes, policyVersion:grant.policy?.version??0, scopes: allowed, expiresAt: grant.expiresAt };
   if (!allows(grant,action)) throw new Error('Scope denied');
+  if (action === 'workflow') return changeWorkflow(node,grant,input);
   if (action === 'activity') {
     const owned = new Set(node.store.all('app_requests').filter(r => r.app === grant.id).map(r => r.id));
     const reports = new Map();
@@ -83,6 +91,7 @@ export async function appAction(node, grant, raw) {
       const last=facts.history.findLast(r=>r.current);
       const review=receipts.length?node.store.get('receipt_reviews',id):null;
       return {
+        ...(allowed.includes('workflow')?{workflow:workflowState(node,facts,now)}:{}),
         id,status:facts.status,approved:Boolean(i.approved),peer:terms.supplier,category:terms.category,
         quantity:terms.quantity,unit:terms.unit,zone:terms.zone,from:terms.availableFrom,until:terms.availableUntil,
         deadline:facts.deadline,elapsed:facts.elapsed,ownerStatus:facts.ownerStatus,verifiedAt:facts.verifiedAt,

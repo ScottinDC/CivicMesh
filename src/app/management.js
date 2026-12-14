@@ -67,12 +67,13 @@ export function managePlugin(node,raw){
     const ids=new Set(records.map(r=>r.id));
     const receipts=node.store.all('receipts').map(r=>r.receipt).filter(r=>ids.has(r.reservationId));
     const reviews=node.store.all('receipt_review_history').filter(r=>ids.has(r.reservationId));
-    const entities=new Set([...ids,p.id,...receipts.map(fingerprint),...reviews.map(r=>r.id)]);
+    const workflows=node.store.all('workflow_history').filter(r=>r.profile===p.id&&ids.has(r.reservationId));
+    const entities=new Set([...workflows.map(r=>r.id),...ids,p.id,...receipts.map(fingerprint),...reviews.map(r=>r.id)]);
     for(const g of node.store.all('apps'))if(g.profile.id===p.id)entities.add(g.id);
     for(const g of node.store.all('grant_profiles'))if(g.profile===p.id)entities.add(g.id);
     const audit=node.store.all('audit').filter(e=>entities.has(e.entity)||e.actor?.type==='app'&&entities.has(e.actor.id));
     node.audit('plugin_exported',p.id);
-    return {node:node.id,profile:p.id,at:node.clock(),records,receipts,reviews,audit};
+    return {node:node.id,profile:p.id,at:node.clock(),records,receipts,reviews,workflows,audit};
   }
   if(c.action==='plugin-toggle'){
     return node.store.transaction(()=>{

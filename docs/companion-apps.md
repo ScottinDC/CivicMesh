@@ -19,7 +19,7 @@ Use the [portable apps branch](https://github.com/ScottinDC/CivicMesh/tree/codex
 | [Gather](#gather) | `npm run gather -- --demo` | 8918 | Community dinner, Social event, Shared meal |
 | [Exchange](#exchange) | `npm run exchange -- --demo` | 8919 | Time-limited offer, Group purchase, Surplus marketplace |
 
-Each practice session creates one requester and three synthetic partners. Use Alameda as the service area. Search results show the requested amount and matching interval in local time. A draft leaves capacity available to other organizations.
+Each practice session creates one requester and three synthetic partners. Use Alameda as the service area. Search results show the requested amount and matching interval in local time. A draft leaves capacity available to other organizations. Open [Resource checks](plugins.md#phase-3-resource-checks) in the activity tab to practice arrangements, timing checks and local counts for all 31 resource types.
 
 ### Food
 

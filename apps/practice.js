@@ -29,7 +29,7 @@ export function practice(domain) {
         availableFrom:now,availableUntil:now+(i+1)*(domain==='exchange'?3600000:86400000),zone:'Alameda',visibility:'network'});
     }));
     const node = nodes.get('practice');
-    const {token} = issueApp(node,{profile,peers,scopes:['activity','sync','search','draft','coordinate','report','preview',...(domain==='food'?['slot']:[])]});
+    const {token} = issueApp(node,{profile,peers,scopes:['activity','workflow','sync','search','draft','coordinate','report','preview',...(domain==='food'?['slot']:[])]});
     const grant = authenticateApp(node,'Bearer '+token);
     return {close, async call(action,input={}) {
       const invoke = () => node.actorContext.run({type:'app',id:grant.id,name:domain,role:'app'},()=>appAction(node,grant,{action,input}));

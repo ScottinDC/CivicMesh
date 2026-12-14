@@ -61,9 +61,9 @@ function view(title,note) {
     else b.removeAttribute('aria-current');
   }
 }
-function local(ms) {
+function local(ms,precision=16) {
   const d = new Date(ms);
-  return new Date(ms-d.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  return new Date(ms-d.getTimezoneOffset()*60000).toISOString().slice(0,precision);
 }
 const date = ms => new Date(ms).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 function row(title,details,when) {
@@ -78,6 +78,14 @@ function availability(preview=false) {
   panel.append(form,list);
   form.append(el('h2',preview?'Allocation':app.window));
   const category = field(form,'Resource',grant.resources.map(r=>[r.category,r.label+' ('+r.unit+')']));
+  const guidance=el('small',undefined,'guidance');
+  function updateGuidance(){
+    guidance.textContent=grant.workflows?.[category.value]?.check??'';
+    guidance.hidden=!guidance.textContent;
+  }
+  category.onchange=updateGuidance;
+  updateGuidance();
+  form.append(guidance);
   const amount = field(form,'Quantity','number',1,{min:1,max:100000});
   const zone = field(form,'Service area code','text',demo?'Alameda':'',{maxLength:80,pattern:'[A-Za-z][A-Za-z0-9_:\\-]{0,79}'});
   const start = field(form,'From','datetime-local',local(Date.now()+300000));
@@ -188,6 +196,76 @@ function appendReports(item,r){
   if(permitted&&!r.disputed&&(!r.report||r.report.outcome==='collected'))item.append(reportForm(r));
 }
 
+function resourceChecks(r,open){
+  const spec=grant.workflows?.[r.category], w=r.workflow;
+  if(!spec||!w)return;
+  const reasons={resource:spec.issue,partner:'Partner unavailable',timing:'Time changed',other:'Other'};
+  const steps={prepare:'1 of 3 · Prepare',plan:'2 of 3 · Confirm window',count:'3 of 3 · Record count',
+    recorded:w.count?.reason?'Shortfall · '+w.count.quantity+' of '+r.quantity+' · '+reasons[w.count.reason]:'Local count recorded',
+    resume:'Blocked · '+reasons[w.blocker]};
+  const details=el('details',undefined,'checks');
+  details.open=open;
+  const summary=el('summary','Resource checks · '+steps[w.step],w.blocker||w.count?.reason?'warning':'');
+  details.append(summary,el('small','Local only. These checks leave reservations and signed reports unchanged.'));
+  if(w.option)details.append(el('p',spec.choice+' · '+spec.options[w.option]));
+  if(w.window)details.append(el('p','Checked · '+spec.check+' '+date(w.window.from)+' – '+date(w.window.until)));
+  if(w.count)details.append(el('p',spec.count+' · '+w.count.quantity+' of '+r.quantity+
+    (w.count.reason?' · '+reasons[w.count.reason]:''),w.count.reason?'warning':''));
+  if(w.updatedAt)details.append(el('small','Updated '+date(w.updatedAt)+' · Revision '+w.revision));
+  async function save(step,fields={}){
+    let workflow;
+    try{
+      workflow=await call('workflow',{reservationId:r.id,version:w.version,revision:w.revision,step,...fields});
+    }catch{
+      throw Error('Could not confirm the change. Refresh records to check the latest step before retrying.');
+    }
+    const updated=resourceChecks({...r,workflow},true);
+    details.replaceWith(updated);
+    return can('report')?'Local checks updated. Use the signed report form separately.':'Local checks updated.';
+  }
+  if(w.waiting)details.append(el('p',w.waiting+' Refresh records to check again.','warning'));
+  if(w.blocker){
+    details.append(button('Clear blocker',()=>save('resume')));
+    return details;
+  }
+  const form=el('form');
+  if(!w.waiting&&w.step==='prepare'){
+    const option=field(form,spec.choice,[['','Choose an arrangement'],...Object.entries(spec.options)]);
+    submit(form,'Save arrangement',()=>save('prepare',{option:option.value}));
+  }else if(!w.waiting&&w.step==='plan'){
+    const bounds={min:local(r.from,23),max:local(r.until,23),step:'any'};
+    const from=field(form,'Agreed start','datetime-local',bounds.min,bounds);
+    const until=field(form,'Agreed end','datetime-local',bounds.max,bounds);
+    const check=field(form,spec.check,'checkbox');
+    check.parentNode.className='confirm';
+    submit(form,'Save checked window',()=>{
+      const window={from:Date.parse(from.value),until:Date.parse(until.value)};
+      if(window.from<r.from||window.until>r.until||window.from>=window.until)
+        throw Error('Choose a time inside the reservation window.');
+      if(app.id==='skills'&&w.option==='individual'&&window.until-window.from<r.quantity*3600000)
+        throw Error('Allow the full number of hours for one person or reopen the arrangement for a team.');
+      return save('plan',{window,checked:check.checked});
+    });
+  }else if(!w.waiting&&w.step==='count'){
+    const quantity=field(form,spec.count,'number',undefined,{min:0,max:r.quantity});
+    const reason=field(form,'Shortfall reason',[['','None'],...Object.entries(reasons)],undefined,{required:false});
+    submit(form,'Record local count',()=>{
+      const value=Number(quantity.value);
+      if(Boolean(reason.value)!==(value<r.quantity))throw Error('Choose a reason only when recording fewer than '+r.quantity+'.');
+      return save('count',{quantity:value,...(reason.value?{reason:reason.value}:{})});
+    });
+  }
+  if(form.children.length)details.append(form);
+  if(!w.count&&!r.elapsed&&!['uncertain','expired','rejected','canceled'].includes(r.status)){
+    const block=el('form');
+    const reason=field(block,'Unable to proceed?',[['','Select a blocker'],...Object.entries(reasons)]);
+    submit(block,'Flag blocker',()=>save('block',{reason:reason.value}));
+    details.append(block);
+  }
+  if(w.option)details.append(button('Reopen '+(w.count?'count':w.window?'window':'arrangement'),()=>save('undo')));
+  return details;
+}
+
 async function activity(){
   view(app.activity,'Only this grant’s requests appear here. Refresh reads local records. Check owner status for a signed answer.');
   const list=el('section',undefined,'wide');
@@ -231,6 +309,8 @@ async function activity(){
         return 'Pickup claimed.';
       }));
     }
+    const checks=resourceChecks(r,false);
+    if(checks)item.append(checks);
     appendReports(item,r);
   }
 }

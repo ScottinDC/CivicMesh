@@ -13,10 +13,33 @@ This guide covers the synthetic organization desk. Food, Housing, Mobility, Heal
 | Starting choice | Included actions |
 | --- | --- |
 | Read only | Search cached offers and view activity belonging to the grant |
-| Coordinate requests | Refresh and search permitted partners, draft, check owner status, coordinate approved requests, read activity and report outcomes |
+| Coordinate requests | Refresh and search permitted partners, draft, check owner status, coordinate approved requests, read activity, manage resource checks and report outcomes |
 | Offer preview | Prepare a file for staff review. Publication requires separate staff action |
 
 You can customize a preset. Include **Read own activity** for an interactive recovery workflow. Food offers a separate pickup claim permission. Viewers can only receive search, activity and preview permissions. The plugin cannot approve its own terms. The organization desk still applies its node-wide staff roles. A plugin assignment does not narrow the user's existing desk access.
+
+## Phase 3 resource checks
+
+The search and offer forms show a prompt for the selected resource. For a full practice run, open any [practice app](companion-apps.md#practice-locally). On a connected desk, use **Coordinate requests** or include both **Read own activity** and **Manage local resource checks** in the assignment. Existing grants retain their permissions. Review pending work before replacing an older grant. A replacement cannot edit the previous grant’s records.
+
+1. Draft a request and open **Resource checks** under the request in the activity tab. Choose an arrangement and save it. In Mobility, for example, an accessible ride offers ramp, lift and level boarding options. Resolve any uncertainty using **Check owner status**.
+2. Complete the usual approvals. In practice mode use **Simulate approvals**. After the owner commits, confirm the resource-specific check with the partner separately. Save the agreed time within the reservation window. A Skills session for one person must allow the full hours requested. A team can work concurrently.
+3. Once the window starts, refresh records and enter the aggregate count in whole units. Use zero if appropriate. For fewer units than requested, choose the reason. A local count never signs a report, releases inventory or proves fulfillment. Record any applicable signed observation separately.
+
+| Plugin | Arrangements and checks | Local follow-up |
+| --- | --- | --- |
+| Food | Box packing, produce weighing or prepared meal handoff | Boxes, whole kilograms or portions handed over or weighed |
+| Housing | Emergency intake or transitional unit referral | Beds or units reviewed. Verify placement privately. |
+| Mobility | Ride plan, boarding access or parcel routing | Seats used or parcels delivered |
+| Health | Walk-in intake, scheduling or referral review | Slots reviewed or reviews returned. Keep clinical information outside CivicMesh. |
+| Goods | Furniture loading, clothing sorting, equipment inspection or kit preparation | Items, bundles or kits transferred |
+| Skills | Individual or team coverage for mentoring, professional services or shifts | Hours delivered or worked |
+| Spaces | Room setup, kitchen use, classroom setup or temporary facility access | Facility slots used |
+| Resilience | Kit distribution, cooling center entry or charging compatibility | Kits distributed, seats or ports used |
+| Gather | Dinner seating, event entry or shared meal service | Seats used or portions served |
+| Exchange | Limited offer cutoff, group purchase threshold or surplus condition | Lots exchanged or shares distributed. Payments stay outside CivicMesh. |
+
+**Flag blocker** pauses the local checklist. The reservation deadline continues to run. **Clear blocker** resumes the same step. **Reopen** backs up one step at a time for corrections. Changes stay in the administrator’s activity export. If another session changes the record, refresh before continuing. All arrangements, issues and reasons use predefined choices. Keep personal details and private logistics outside the plugin.
 
 ## Daily administration
 
@@ -26,7 +49,7 @@ You can customize a preset. Include **Read own activity** for an interactive rec
 - **Renew assignment** resets expiry from today and preserves its activity, permissions, partners and policy. To change the recipient, permissions or partner list, review open handoffs first, revoke access and issue a new grant. A fresh grant starts with empty activity. The staff desk retains outstanding requests and signed records.
 - **Standalone client** issues a one-time credential for a separate [companion process](companion-apps.md#connect-to-a-local-test-node). Store it privately before refreshing or locking the desk. **Renew and rotate secret** invalidates the previous credential immediately. Restart the client with the replacement. If the one-time display was lost, rotate again. Staff assignments require no separate app token.
 - **Profile updates** uses the existing [signed release and rollback procedure](stewardship.md). Installing a label update preserves the resource contract and existing grant snapshots.
-- **Download activity and audit** saves the selected profile's reservations, signed receipts, review decisions and matching audit entries as JSON. Keep the file private. It is a filtered extract. Use the node backup and ledger checks for recovery and chain verification.
+- **Download activity and audit** saves the selected profile's reservations, signed receipts, review decisions, resource check history and matching audit entries as JSON. Keep the file private. It is a filtered extract. Use the node backup and ledger checks for recovery and chain verification.
 
 ## Lost replies and deadlines
 

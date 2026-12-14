@@ -44,9 +44,9 @@ function setup(t){
   const grant=(profile,extra={})=>action({action:'plugin-grant',profile,staffId:coord.account.id,
     days:7,scopes:['search','draft','sync','coordinate','activity','report'],peers:['owner'],...extra});
   const client=(id,user=coord)=>(actionName,input={})=>action({action:'plugin-call',id,request:{action:actionName,input}},user);
-  async function request(p){
+  async function request(p,extra){
     const {category,unit}=p.resources[0];
-    const {id}=grant(p.id);
+    const {id}=grant(p.id,extra);
     const call=client(id);
     const offerId=randomUUID();
     nodes.owner.publishOffer({category,unit,id:offerId,quantity:8,zone:'Alameda',availableFrom:now,
@@ -201,4 +201,79 @@ test('desk HTTP onboarding enforces roles, ownership and bundled app routes',asy
   await post(n.coord,invoke,400);
   await post(n.admin,{action:'plugin-toggle',profile:'skills',enabled:false});
   await post(n.viewer,invoke,400);
+});
+
+const workflowAccess={scopes:['search','draft','sync','coordinate','activity','workflow']};
+test('resource checks survive restart, stay local to one grant and retain corrected history',async t=>{
+  const n=setup(t);
+  const goods=catalog.find(p=>p.id==='goods');
+  const {id,call,offerId,input}=await n.request(goods,workflowAccess);
+  const other=n.client(n.grant('goods',{...workflowAccess,staffId:n.admin.account.id}).id,n.admin);
+  const read=async()=>(await call('activity'))[0].workflow;
+  const save=(revision,step,fields={})=>call('workflow',{reservationId:id,version:1,revision,step,...fields});
+  const plan={checked:true,window:input.window};
+  assert.equal((await read()).step,'prepare');
+  await assert.rejects(save(0,'prepare',{option:'dock',notes:'private'}));
+  await assert.rejects(save(0,'prepare',{option:'lift'}),/option/);
+  await assert.rejects(other('workflow',{reservationId:id,version:1,revision:0,step:'prepare',option:'dock'}),/denied/i);
+  assert.deepEqual(await other('activity'),[]);
+  await save(0,'prepare',{option:'dock'});
+  await assert.rejects(save(0,'block',{reason:'other'}),/changed/);
+  await assert.rejects(save(1,'plan',plan),/commitment/);
+  await save(1,'block',{reason:'resource'});
+  await assert.rejects(save(2,'plan',plan),/current workflow/);
+  n.restart();
+  assert.equal((await read()).blocker,'resource');
+  await save(2,'resume');
+  n.nodes.desk.approveIntent(id);
+  await call('coordinate',id);
+  n.nodes.owner.approveReservation(id);
+  n.drop('commit');
+  await call('coordinate',id);
+  await assert.rejects(save(3,'plan',plan),/owner status/);
+  await call('status',id);
+  const before=n.wire.length;
+  await assert.rejects(save(3,'plan',{...plan,checked:false}));
+  await assert.rejects(save(3,'plan',{...plan,window:{...input.window,until:input.window.until+1}}),/inside/);
+  await save(3,'plan',{...plan,window:{...input.window,from:input.window.from+5000}});
+  await assert.rejects(save(4,'count',{quantity:2}),/window starts/);
+  n.advance(5000);
+  await assert.rejects(save(4,'count',{quantity:1}),/shortfall/);
+  await assert.rejects(save(4,'count',{quantity:3}),/quantity/);
+  await save(4,'count',{quantity:1,reason:'resource'});
+  await save(5,'undo');
+  await save(6,'count',{quantity:2});
+  assert.deepEqual((await read()).count,{quantity:2});
+  assert.equal(n.wire.length,before);
+  assert.equal(n.nodes.owner.used(offerId),2);
+  assert.equal(n.nodes.owner.store.count('workflows'),0);
+  assert.equal(n.nodes.desk.store.count('receipts'),0);
+  assert.equal(n.nodes.desk.store.get('intents',id).status,'committed');
+  const exported=n.action({action:'plugin-export',profile:'goods'});
+  assert.equal(exported.workflows.length,7);
+  assert.equal(exported.workflows[4].state.count.quantity,1);
+  assert.ok(exported.workflows.every(w=>exported.audit.some(a=>a.entity===w.id)));
+  assert.deepEqual(n.action({action:'plugin-export',profile:'health'}).workflows,[]);
+  assert.ok(verifyHistory(n.nodes.desk).sequence);
+});
+
+test('workflow access is explicit and skills plans distinguish individual and team hours',async t=>{
+  const n=setup(t);
+  assert.throws(()=>n.grant('health',{scopes:['search','workflow']}),/activity/);
+  assert.throws(()=>n.grant('health',{...workflowAccess,staffId:n.viewer.account.id}),/Viewer/);
+  const old=await n.request(catalog.find(p=>p.id==='food'));
+  assert.equal((await old.call('activity'))[0].workflow,undefined);
+  await assert.rejects(old.call('workflow',{}),/Scope denied/);
+  const {id,call,input}=await n.request(catalog.find(p=>p.id==='skills'),workflowAccess);
+  const save=(revision,step,fields={})=>call('workflow',{reservationId:id,version:1,revision,step,...fields});
+  await save(0,'prepare',{option:'individual'});
+  n.nodes.desk.approveIntent(id);
+  await call('coordinate',id);
+  n.nodes.owner.approveReservation(id);
+  await call('coordinate',id);
+  const plan={window:input.window,checked:true};
+  await assert.rejects(save(1,'plan',plan),/hours/);
+  await save(1,'undo');
+  await save(2,'prepare',{option:'team'});
+  assert.equal((await save(3,'plan',plan)).step,'count');
 });
