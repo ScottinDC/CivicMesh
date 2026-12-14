@@ -57,6 +57,7 @@ export function renderNetwork(root,state,{el,button,field,can,api,send,now}){
   form.oninput();status.append(form,result);
 
   const directory=section('Partner directory · '+state.peers.length);
+  directory.id='partner-directory';
   const search=field(directory,'Find by name or advertised area','search','',{required:false});
   const list=el('div');directory.append(list);
   function partners(){

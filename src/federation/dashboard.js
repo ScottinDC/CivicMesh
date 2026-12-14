@@ -1,3 +1,5 @@
+import {pluginCommands} from '../app/management.js';
+import {reviewCommand} from './receipt-review.js';
 import {threadCommands} from './coordination.js';
 import {communityCommands,communityState} from './community.js';
 import {updateCommands,updateState} from './updates.js';
@@ -25,6 +27,7 @@ export function saveInventory(node, {offer, revision}) {
 const id = z.string().uuid();
 const action = name => z.object({ action: z.literal(name), id }).strict();
 export const dashboardCommand = z.discriminatedUnion('action', [
+  ...pluginCommands,reviewCommand,
   ...threadCommands,
   z.object({action:z.literal('thread-list')}).strict(),
   reconcileCommand,
@@ -55,6 +58,10 @@ export const dashboardCommand = z.discriminatedUnion('action', [
 ]);
 
 const assets = new Map([
+  ['/plugins.js',['plugins.js','text/javascript; charset=utf-8']],
+  ['/plugin-ui.js',['../../apps/web/ui.js','text/javascript; charset=utf-8']],
+  ['/plugin.css',['../../apps/web/style.css','text/css; charset=utf-8']],
+  ...catalog.map(p=>['/plugins/'+p.id+'.js',['../../apps/web/'+p.id+'.js','text/javascript; charset=utf-8']]),
   ['/coordination.js',['coordination.js','text/javascript; charset=utf-8']],
   ['/donate',['donate.html','text/html; charset=utf-8']],
   ['/donate.js',['donate.js','text/javascript; charset=utf-8']],

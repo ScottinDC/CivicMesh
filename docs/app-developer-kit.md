@@ -18,6 +18,8 @@ Run `npm run app:check` with Node 24 and the project dependencies installed. The
 
 ### 1. Issue limited app access
 
+Administrators can [assign a plugin to staff or issue a standalone credential](plugins.md) directly from the organization desk. The command-line workflow below is another option.
+
 Follow [node setup](federation.md#organization-owned-node-setup) to start two nodes called supplier and pantry. Pin their public keys in both directions. Each administrator runs the following from the repository root with their own staff credential. For example, on pantry create a food grant for supplier.
 
 ```sh
@@ -32,11 +34,12 @@ For housing substitute housing.json and omit slot. On supplier use pantry as the
 | Action | Input and effect |
 | --- | --- |
 | check | Returns node ID, permitted peers, resources, profile, version, scopes and expiry. Requires a valid token. |
-| activity | Empty object. Lists only this grant’s requests, approval and reservation status, pickup claim state and latest local report summary. |
+| activity | Empty object. Lists this grant’s requests, approval, deadlines, last verified owner state, pickup claim, local report history and discrepancies. |
 | preview | One offer. Returns a review file and fingerprint without writing capacity. |
 | sync | Pinned peer ID. Returns owner and expiry only. |
 | search | Request fields from the profile. Returns matching offers within the grant. |
 | draft | peer, offerId, quantity, UUID key and window with from and until. Use the match interval. Reuse the key on retries. |
+| status | Original approved, sent ID. Requests owner status only. Available with status or coordinate permission. |
 | coordinate | ID of this app’s draft. Sends approved terms through the existing reservation workflow. |
 | slot | reservationId and opaque slotId UUID for one committed food pickup. |
 | report | Signed observation for this grant’s confirmed reservation. |

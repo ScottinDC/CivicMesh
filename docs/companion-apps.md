@@ -75,9 +75,11 @@ Run `npm run exchange -- --demo` after [setup](#practice-locally). [App source](
 
 ## Shared workflow
 
+For access from an existing organization desk, follow [Plugin management](plugins.md). Staff assignments open directly in the desk. The independent process instructions below remain available for standalone clients.
+
 For each app, select a resource, refresh the search, draft a match and choose **Simulate approvals** in the activity tab. The available count comes from the partner snapshot. Only the requested amount enters the draft. In Food, each new matching produce offer or revision triggers an in-page harvest alert on search, once per page load. There is no background polling or external messaging.
 
-Download a signed receipt immediately after saving a report. Staff handle receipt exchange, fulfillment and release of capacity. A decline or missed pickup alone leaves the commitment in place. Use **Resolved** to record a correction with a reason.
+Download a signed receipt immediately after saving a report. Staff handle receipt exchange, fulfillment and release of capacity. A decline or missed pickup alone leaves the commitment in place. Expand a current observation to sign a correction with a reason. For a genuine discrepancy, preserve both reports and use **Receipt review** on the desk.
 
 To prepare an offer, select **Offer food** or **Offer capacity**. Choose private visibility or one permitted peer, generate a preview and download the review file. Publication requires [staff review](app-developer-kit.md) on the offering node.
 
@@ -88,6 +90,6 @@ Stop the app with Ctrl-C to discard practice nodes. Downloaded files remain on y
 1. Follow [limited app access](app-developer-kit.md#1-issue-limited-app-access) to pin test peers and issue a separate grant for each app. Use the matching version 1 JSON file in `profiles/`. For a requester include `search`, `sync`, `draft`, `activity`, `coordinate` and `report`. Add `slot` for pickup claims in Food. For an offer-only app grant just `preview`.
 2. In a separate process with no staff credentials, set `CIVICMESH_NODE_URL` to the local node URL and `CIVICMESH_APP_TOKEN` to its scoped token. Run the selected command above without `-- --demo`. Set `CIVICMESH_APP_PORT` to change the browser port.
 3. Open the full printed link privately. It contains a session secret valid until the app server stops. The browser keeps that secret in tab session storage. The app token stays on the server. Keep both servers on loopback.
-4. After drafting, have local staff review the request on the node. Refresh the activity tab and choose **Continue request**. Once supplier staff approve, continue the same request to confirm capacity. If a response is lost, refresh and retry the same request.
+4. After drafting, have local staff review the request on the node. Refresh the activity tab and choose **Continue request**. Once supplier staff approve, continue the same request to confirm capacity. If a response is lost, choose **Check owner status** on the original ID before retrying.
 
 Activity follows the grant ID. A replacement grant starts with an empty list. Node staff retain the original history and must reconcile outstanding requests when access expires or is revoked.

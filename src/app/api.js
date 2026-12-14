@@ -1,4 +1,5 @@
-import {observations} from '../federation/projection.js';
+import {receiptEvidence} from '../federation/receipt-review.js';
+import {memberFacts} from '../federation/projection.js';
 import {grantPolicy} from './policy.js';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { z } from 'zod';
@@ -7,18 +8,37 @@ import { matchOffers } from '../federation/logistics.js';
 import { recordReceipt, observation } from '../federation/ledger.js';
 import { appOffer, appRequest, profileSchema } from './contract.js';
 
-const scopes = ['search','sync','draft','coordinate','report','preview','slot','activity'];
+export const scopes = ['search','sync','draft','coordinate','status','report','preview','slot','activity'];
+export function allows(grant,action){
+  return grant.scopes.includes(action)||(action==='status'&&grant.scopes.includes('coordinate'));
+}
 const grantSchema = z.object({ profile: profileSchema, scopes: z.array(z.enum(scopes)).min(1).max(scopes.length),
   peers: z.array(nodeId).max(100), days: z.number().int().min(1).max(30).default(7) }).strict();
 
-export function issueApp(node, raw) {
+export function enabled(node,profile){
+  return node.store.get('plugin_settings',profile)?.enabled!==false;
+}
+export function usable(node,grant){
+  if(!grant||grant.expiresAt<=node.clock()||!enabled(node,grant.profile.id))return false;
+  if(!grant.staffId)return true;
+  const staff=node.store.get('staff',grant.staffId);
+  return Boolean(staff?.active&&staff.expiresAt>node.clock()&&
+    (staff.role!=='viewer'||grant.scopes.every(s=>['search','preview','activity'].includes(s))));
+}
+
+export function issueApp(node, raw, staffId) {
   const grant = grantSchema.parse(raw);
   const policy=grantPolicy(grant.profile);
+  if(!enabled(node,grant.profile.id))throw Error('Plugin access disabled');
   if (grant.peers.some(peer => !Object.hasOwn(node.peers,peer))) throw new Error('Unpinned peer');
-  const id = randomUUID(), token = 'cmapp.' + randomBytes(32).toString('base64url');
+  const id = randomUUID(), token = staffId ? undefined : 'cmapp.' + randomBytes(32).toString('base64url');
   const expiresAt = node.clock() + grant.days * 86400000;
   return node.store.transaction(() => {
-    node.store.put('apps', { ...grant, policy, id, digest: fingerprint([node.id,token]), expiresAt });
+    if(staffId&&node.store.all('apps').some(g=>g.staffId===staffId&&g.profile.id===grant.profile.id))
+      throw Error('Already assigned. Renew or revoke the existing assignment first.');
+    const access=staffId?{staffId}:{digest:fingerprint([node.id,token])};
+    node.store.put('apps', { ...grant, policy, id, ...access, expiresAt });
+    node.store.put('grant_profiles',{id,profile:grant.profile.id});
     node.audit('app_issued', id);
     return { id, token, expiresAt };
   });
@@ -33,7 +53,7 @@ export function revokeApp(node, id) {
 export function authenticateApp(node, header) {
   if (!/^Bearer cmapp\.[A-Za-z0-9_-]{43}$/.test(header)) return;
   const digest = fingerprint([node.id,header.slice(7)]);
-  return node.store.all('apps').find(a => a.digest === digest && a.expiresAt > node.clock());
+  return node.store.all('apps').find(a => !a.staffId && a.digest === digest && usable(node,a));
 }
 export const draftSchema = z.object({ peer: nodeId, offerId: recordId, quantity: z.number().int().positive(),
   key: z.string().uuid(), window: reservationWindowSchema }).strict();
@@ -41,11 +61,12 @@ export const draftSchema = z.object({ peer: nodeId, offerId: recordId, quantity:
 export async function appAction(node, grant, raw) {
   const { action, input } = z.object({action:z.enum([...scopes,'check']),input:z.unknown()}).strict().parse(raw);
   const current=node.store.get('apps',grant.id);
-  if(!current||current.expiresAt<=node.clock()||current.digest!==grant.digest)throw Error('Grant unavailable');
+  if(!usable(node,current)||current.digest!==grant.digest||
+      current.staffId&&node.actorContext.getStore()?.staffId!==current.staffId)throw Error('Grant unavailable');
   grant=current;
   const { profile, peers, scopes: allowed } = grant;
   if (action === 'check') return { node: node.id, peers, resources: profile.resources, profile: profile.id, version: profile.version, outcomes:grant.policy?.outcomes, policyVersion:grant.policy?.version??0, scopes: allowed, expiresAt: grant.expiresAt };
-  if (!allowed.includes(action)) throw new Error('Scope denied');
+  if (!allows(grant,action)) throw new Error('Scope denied');
   if (action === 'activity') {
     const owned = new Set(node.store.all('app_requests').filter(r => r.app === grant.id).map(r => r.id));
     const reports = new Map();
@@ -54,17 +75,23 @@ export async function appAction(node, grant, raw) {
       if(!reports.has(receipt.reservationId))reports.set(receipt.reservationId,[]);
       reports.get(receipt.reservationId).push(receipt);
     }
-    const summary=id=>{
-      const {active,disputed}=observations(reports.get(id)??[]);
-      if(disputed)return {report:null,disputed:true};
-      const last=active.find(r=>r.outcome==='received')??active.at(-1);
-      return {report:last?{outcome:last.outcome,quantity:last.quantity,eventId:last.eventId}:null};
-    }
-    return node.store.all('intents').reverse().filter(i => owned.has(i.id)).map(({id,status,terms,approved}) => ({
-      id,status,approved:Boolean(approved),peer:terms.supplier,category:terms.category,quantity:terms.quantity,
-      unit:terms.unit,zone:terms.zone,from:terms.availableFrom,until:terms.availableUntil,
-      claimed:Boolean(node.store.get('pickup_slots',id)),...summary(id)
-    }));
+    const now=node.clock();
+    return node.store.all('intents').reverse().filter(i=>owned.has(i.id)).map(i=>{
+      const {id,terms}=i;
+      const receipts=reports.get(id)??[];
+      const facts=memberFacts(i,receipts,node.keys,now);
+      const last=facts.history.findLast(r=>r.current);
+      const review=receipts.length?node.store.get('receipt_reviews',id):null;
+      return {
+        id,status:facts.status,approved:Boolean(i.approved),peer:terms.supplier,category:terms.category,
+        quantity:terms.quantity,unit:terms.unit,zone:terms.zone,from:terms.availableFrom,until:terms.availableUntil,
+        deadline:facts.deadline,elapsed:facts.elapsed,ownerStatus:facts.ownerStatus,verifiedAt:facts.verifiedAt,
+        holdUntil:i.remote?.holdUntil,requestUntil:terms.requestUntil,pendingAction:i.pendingAction,
+        review:review&&review.evidence===receiptEvidence(receipts)?review.decision:undefined,
+        history:facts.history,disputed:facts.disputed,claimed:Boolean(node.store.get('pickup_slots',id)),
+        report:last&&!facts.disputed?{outcome:last.outcome,quantity:last.quantity,eventId:last.eventId}:null
+      };
+    });
   }
   if (action === 'preview') {
     // Return a review artifact only. The host never receives a publication permission.
@@ -87,7 +114,7 @@ export async function appAction(node, grant, raw) {
     if (!peers.includes(d.peer) || !offer || !profile.resources.some(r => r.category === offer.category && r.unit === offer.unit))
       throw new Error('Offer denied');
     const result = node.prepare(d.peer,d.offerId,d.quantity,grant.id + ':' + d.key,d.window);
-    return summary(result);
+    return {...summary(result),...(result.existing?{existing:true}:{})};
   }
   if (action === 'slot') {
     const slot = z.object({ reservationId:z.string().uuid(), slotId:z.string().uuid() }).strict().parse(input);
@@ -106,8 +133,18 @@ export async function appAction(node, grant, raw) {
   }
   const id = action === 'report' ? observation.parse(input).reservationId : z.string().uuid().parse(input);
   if (node.store.get('app_requests',id)?.app !== grant.id) throw new Error('Request denied');
-  if (action === 'report') {
-    return recordReceipt(node,input);
+  const intent=node.store.get('intents',id);
+  if(!intent||!peers.includes(intent.terms.supplier))throw Error('Request denied');
+  if(action==='report')return recordReceipt(node,input);
+  if(intent.status==='draft'&&!intent.pendingAction){
+    if(action==='status')throw Error('Local approval and a sent request are required');
+    if(intent.terms.requestUntil<=node.clock())throw Error('Request deadline elapsed');
   }
+  // Unknown initial reserve is the only uncertain operation that can be
+  // retried without a known owner record. Status never triggers a reserve.
+  const now=node.clock();
+  if(action==='status'||intent.remote&&(intent.pendingAction||intent.status==='uncertain')||
+     intent.status==='held'&&intent.remote?.holdUntil<=now||intent.terms.requestUntil<=now)
+    return summary(await node.act(id,'status'));
   return summary(await node.act(id));
 }

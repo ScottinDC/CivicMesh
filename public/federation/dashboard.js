@@ -1,3 +1,4 @@
+import { renderPlugins, renderReviews, showPluginToken } from './plugins.js';
 import { renderThreads } from './coordination.js';
 import {operations} from './operations.js';
 import { renderWorkspace, renderAgenda } from './workspace.js';
@@ -22,7 +23,11 @@ function syncStatus(){
 }
 globalThis.addEventListener?.('offline',syncStatus);
 globalThis.addEventListener?.('online',()=>{syncStatus();if(state)notice('Back online. Refresh to verify any outstanding changes.');});
-function lock(){$('coordination').replaceChildren();$('coordination').hidden=$('threads-link').hidden=true;tools?.stop();tools=undefined;plan={};activeApp='food';$('workspace').replaceChildren();$('agenda').replaceChildren();$('peers').replaceChildren();generation++;busy=false;token='';state=null;draftKeys.clear();$('token').value='';$('desk').hidden=true;$('login').hidden=false;$('lock').hidden=true;for(const id of ['delivery-runs','reservations','intents','connections','review-body','airtable-controls','airtable-mapping','airtable-preview','staff-controls'])$(id).replaceChildren();$('review').close();$('confirm').onclick=null;$('identity').textContent='Your community coordination desk';notice('Desk locked.');focus($('token'));}
+function clearPlugins(){
+ $('plugins').replaceChildren();$('plugins').hidden=$('plugin-link').hidden=true;
+ $('receipt-reviews').replaceChildren();$('receipt-reviews').hidden=$('review-link').hidden=true;
+}
+function lock(){clearPlugins();$('coordination').replaceChildren();$('coordination').hidden=$('threads-link').hidden=true;tools?.stop();tools=undefined;plan={};activeApp='food';$('workspace').replaceChildren();$('agenda').replaceChildren();$('peers').replaceChildren();generation++;busy=false;token='';state=null;draftKeys.clear();$('token').value='';$('desk').hidden=true;$('login').hidden=false;$('lock').hidden=true;for(const id of ['delivery-runs','reservations','intents','connections','review-body','airtable-controls','airtable-mapping','airtable-preview','staff-controls'])$(id).replaceChildren();$('review').close();$('confirm').onclick=null;$('identity').textContent='Your community coordination desk';notice('Desk locked.');focus($('token'));}
 async function api(command,g=generation){
  if(g!==generation)throw new Error('Session changed');
  const credential=token;
@@ -51,6 +56,12 @@ async function run(command){
   const result=await api(command,g);if(g!==generation)return;
   await refresh(g);if(g!==generation)return;
   notice(result?.status==='uncertain'?'Outcome uncertain. Check owner status or retry this same request. Do not create a replacement.':'Desk updated. Review the current status below.',result?.status==='uncertain');
+  if(result?.token&&['plugin-grant','plugin-renew'].includes(command.action)){
+    showPluginToken($('plugins'),result.token,{el,button,focus});
+    return;
+  }
+  if(command.action.startsWith('plugin-')){focus($('plugins'));return;}
+  if(command.action==='receipt-review'){focus($('receipt-reviews'));return;}
   const id=result?.id||command.id;
   const card=id&&Array.from(document.querySelectorAll('[data-record-id]')).find(n=>n.dataset.recordId===id);
   focus(card||$(command.action==='sync'?'peers':command.action==='flush'?'outcomes':'notice'));
@@ -81,6 +92,24 @@ function render(){if(!state)return;$('login').hidden=true;$('desk').hidden=false
      $('workspace').append(tools.root);
    }else{tools?.stop();tools=undefined;}
    renderAgenda($('agenda'),state,now());
+ }
+ clearPlugins();
+ const session=generation;
+ const current=()=>session===generation;
+ const send=c=>{if(current())return run(c);};
+ if(state.plugins&&(can('plugin-grant')||state.plugins.grants.some(g=>g.launch))){
+   $('plugins').hidden=$('plugin-link').hidden=false;
+   renderPlugins($('plugins'),state,{el,button,can,date,focus,current,notice,api:c=>api(c,session),run:send,
+     openPartners:()=>{
+       if(!current()||busy)return;
+       if(activeApp!=='food'){activeApp='food';plan={};render();enforcePermissions();}
+       const dir=$('partner-directory');
+       if(dir){dir.open=true;focus(dir);}
+     }});
+ }
+ if(state.receiptReviews&&can('receipt-review')){
+   $('receipt-reviews').hidden=$('review-link').hidden=false;
+   renderReviews($('receipt-reviews'),state.receiptReviews,{el,button,run:send,date});
  }
  $('peers').replaceChildren(...state.peers.map(peerCard));renderRuns();
  const threads=$('coordination');

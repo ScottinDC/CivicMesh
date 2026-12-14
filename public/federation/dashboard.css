@@ -45,3 +45,19 @@
 #coordination .thread-pair>div{background:var(--paper);padding:16px;border-radius:8px;overflow-wrap:anywhere}
 #coordination .actions{margin-top:12px}
 #coordination .reference{overflow-wrap:anywhere}
+
+#plugins [hidden],#plugins[hidden],#receipt-reviews[hidden]{display:none}
+#plugins summary,#receipt-reviews summary{cursor:pointer;padding:12px 0;font-weight:650}
+#plugins .plugin-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,28rem),1fr));gap:14px}
+#plugins .plugin-row,#plugins .plugin-access,#receipt-reviews details{padding:16px;border:1px solid var(--line);border-radius:10px;min-width:0;overflow-wrap:anywhere}
+#plugins .plugin-row:has(>details[open]){grid-column:1/-1}
+#plugins .plugin-row h3{margin-right:auto}
+#plugins .plugin-access{background:var(--paper);margin:12px 0}
+#plugins .plugin-access small{display:block;margin:6px 0}
+#plugins .plugin-form{display:grid;gap:10px;max-width:44rem}
+#plugins button,#receipt-reviews button{margin:3px}
+#plugins select{color:var(--ink);background:var(--surface);font:inherit;max-width:100%;display:block;min-height:44px;border-radius:6px;border:1px solid var(--line)}
+#plugins fieldset{border:1px solid var(--line);min-width:0;border-radius:8px}
+#plugins input[type=checkbox]{min-height:0;vertical-align:middle;margin-right:8px}
+#plugins fieldset label{display:flex;flex-direction:row-reverse;align-items:center;justify-content:start;font-weight:400;min-height:32px}
+#receipt-reviews details{margin-top:10px}

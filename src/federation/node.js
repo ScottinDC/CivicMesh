@@ -203,6 +203,25 @@ export class FederationNode {
       const bucket = actor?.type === 'app' ? 'app_keys:' + actor.id : 'prepare_keys';
       const payload = { peer, offerId, quantity, ...(window === undefined ? {} : { window }) }, prev = this.store.get(bucket, requestKey);
       if (prev) { if (prev.fingerprint !== fingerprint(payload)) throw new Error('Request key reused with different terms'); return this.store.get('intents', prev.intentId); }
+      if(actor?.type==='app'&&window){
+        // A retry after reload may have a new UI key. Only compare this grant's
+        // own exact requests. Never disclose other grants' work.
+        for(const owned of this.store.all('app_requests')){
+          if(owned.app!==actor.id)continue;
+          const old=this.store.get('intents',owned.id);
+          const t=old?.terms;
+          if(!t||t.supplier!==peer||t.offerId!==offerId)continue;
+          const overlap=t.availableFrom<window.until&&window.from<t.availableUntil;
+          if(old.pendingAction||old.status==='uncertain'){
+            if(overlap)throw Error('Check the original request with its owner before drafting a replacement');
+          }
+          if(t.quantity!==quantity||t.availableFrom!==window.from||t.availableUntil!==window.until)continue;
+          if(!['draft','proposed','held','committed'].includes(old.status))continue;
+          if(old.status==='draft'&&t.requestUntil<=this.clock())continue;
+          this.store.put(bucket,{id:requestKey,fingerprint:fingerprint(payload),intentId:old.id});
+          return {...old,existing:true};
+        }
+      }
       const cache = this.store.get('cache', peer);
       if (!cache || cache.snapshot.validUntil <= this.clock()) throw new Error('Refresh signed availability first');
       const offer = cache.snapshot.offers.find(o => o.id === offerId);

@@ -1,3 +1,5 @@
+import {managePlugin,pluginState} from '../app/management.js';
+import {reviewReceipt,reviewQueue} from './receipt-review.js';
 import {threadAction,staffThreads} from './coordination.js';
 import {communityAction} from './community.js';
 import {updateAction} from './updates.js';
@@ -13,7 +15,7 @@ import {reconcile} from './reconcile.js';
 import { intake } from './intake.js';
 import { createPeerCard } from './peer-card.js';
 import { foodAction } from './food.js';
-import { issueApp, revokeApp, authenticateApp, appAction } from '../app/api.js';
+import { issueApp, revokeApp, authenticateApp, appAction, allows } from '../app/api.js';
 import { verifyHistory, recordReceipt } from './ledger.js';
 import {authenticateStaff,authorizeStaff,staffAction,permissions} from './staff.js';
 import {matchOffers,proposeRun,approveRun,pickupRun,deliverRun,cancelRun} from './logistics.js';
@@ -84,7 +86,7 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
       try {
         const raw = await readBounded(req);
         const grant = authenticateApp(node, req.headers.authorization);
-        if (!grant || (raw.action !== 'check' && !grant.scopes.includes(raw.action))) return send(403,{error:'App permission denied'});
+        if (!grant || (raw.action !== 'check' && !allows(grant,raw.action))) return send(403,{error:'App permission denied'});
         const actor = { type:'app', id:grant.id, name:grant.profile.id, role:'app' };
         const result = await node.actorContext.run(actor, () => appAction(node, grant, raw));
         return send(200,{result});
@@ -136,6 +138,8 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
       if (payload.action.startsWith('staff-')) return send(200,{result:staffAction(node,payload)});
       if (browserApi) {
         const command = dashboardCommand.parse(payload);
+        if(command.action.startsWith('plugin-'))return send(200,{result:await managePlugin(node,command)});
+        if(command.action==='receipt-review')return send(200,{result:reviewReceipt(node,command)});
         if(command.action.startsWith('update-'))return send(200,{result:await updateAction(node,command)});
         if(command.action.startsWith('community-'))return send(200,{result:await communityAction(node,command)});
         if(command.action.startsWith('board-'))return send(200,{result:await boardAction(node,command)});
@@ -166,7 +170,8 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
         const allowed=permissions[principal.role];
         const administrator=principal.role==='administrator';
         return send(200,{result:{
-          ...dashboardState(node),
+          ...dashboardState(node),plugins:pluginState(node),
+          ...(allowed.includes('receipt-review')?{receiptReviews:reviewQueue(node)}:{}),
           ...(allowed.includes('thread-list')?{threads:staffThreads(node)}:{}),
           board:boardState(node,administrator),invites:administrator?invites.list():[],
           remote:localPilot?undefined:remote?.origin,staff:principal,permissions:allowed
