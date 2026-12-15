@@ -1,3 +1,4 @@
+import {taskCommands} from './followups.js';
 import {pluginCommands} from '../app/management.js';
 import {reviewCommand} from './receipt-review.js';
 import {threadCommands} from './coordination.js';
@@ -28,7 +29,7 @@ const id = z.string().uuid();
 const action = name => z.object({ action: z.literal(name), id }).strict();
 export const dashboardCommand = z.discriminatedUnion('action', [
   ...pluginCommands,reviewCommand,
-  ...threadCommands,
+  ...threadCommands,...taskCommands,
   z.object({action:z.literal('thread-list')}).strict(),
   reconcileCommand,
   z.object({action:z.literal('partner-inspect'),card:z.string().max(8192),credential:z.string().max(4096).optional()}).strict(),
@@ -62,6 +63,7 @@ const assets = new Map([
   ['/plugin-ui.js',['../../apps/web/ui.js','text/javascript; charset=utf-8']],
   ['/plugin.css',['../../apps/web/style.css','text/css; charset=utf-8']],
   ...catalog.map(p=>['/plugins/'+p.id+'.js',['../../apps/web/'+p.id+'.js','text/javascript; charset=utf-8']]),
+  ['/followups.js',['followups.js','text/javascript; charset=utf-8']],
   ['/coordination.js',['coordination.js','text/javascript; charset=utf-8']],
   ['/donate',['donate.html','text/html; charset=utf-8']],
   ['/donate.js',['donate.js','text/javascript; charset=utf-8']],

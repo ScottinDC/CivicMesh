@@ -1,3 +1,4 @@
+import {taskAction,taskDirectory} from './followups.js';
 import {managePlugin,pluginState} from '../app/management.js';
 import {reviewReceipt,reviewQueue} from './receipt-review.js';
 import {threadAction,staffThreads} from './coordination.js';
@@ -172,7 +173,7 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
         return send(200,{result:{
           ...dashboardState(node),plugins:pluginState(node),
           ...(allowed.includes('receipt-review')?{receiptReviews:reviewQueue(node)}:{}),
-          ...(allowed.includes('thread-list')?{threads:staffThreads(node)}:{}),
+          ...(allowed.includes('thread-list')?{threads:staffThreads(node),followups:taskDirectory(node)}:{}),
           board:boardState(node,administrator),invites:administrator?invites.list():[],
           remote:localPilot?undefined:remote?.origin,staff:principal,permissions:allowed
         }});
@@ -192,6 +193,7 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
 }
 export async function localAction(node, a) {
   switch (a.action) {
+    case 'task-create': case 'task-assign': case 'task-state': return taskAction(node,a);
     case 'thread-list': return staffThreads(node);
     case 'thread-link': case 'thread-end': return threadAction(node,a);
     case 'app-issue': return issueApp(node,a.input);

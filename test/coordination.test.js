@@ -1,3 +1,5 @@
+import {taskAction,taskDirectory} from '../src/federation/followups.js';
+import {schedule} from '../public/federation/workspace.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -72,7 +74,8 @@ function trial(t){
     const {unit}=nodes.desk.store.get('intents',id).terms;
     return recordReceipt(nodes.desk,{reservationId:id,eventId:randomUUID(),unit,quantity,outcome,...extra});
   }
-  return {nodes,create,act,list,as,staff,offer,draft,hold,commit,observe,now,
+  const task=(c,user=staff)=>as(user,()=>taskAction(nodes.desk,c));
+  return {nodes,create,act,list,as,staff,admin,task,offer,draft,hold,commit,observe,now,
     advance:ms=>now+=ms,restart:()=>{nodes.desk.close();nodes.desk=open(configs[0]);}};
 }
 
@@ -241,6 +244,9 @@ test('grants stay isolated across links, policy changes, reissue, revocation and
   const y=await a.draft('health','second');
   const before=await call(first,'activity');
   const thread=a.act(link([id,y]));
+  const cmd={action:'task-create',key:randomUUID(),threadId:thread.id,owner:a.staff.id,kind:'outcome',dueAt:a.now+60000};
+  a.task(cmd);
+  await assert.rejects(call(first,'task-create',cmd));
   assert.deepEqual(await call(first,'activity'),before);
   assert.deepEqual(await call(other,'activity'),[]);
   for(const key of [thread.id,randomUUID()])await assert.rejects(call(first,'thread-list',key));
@@ -293,4 +299,112 @@ test('valid signatures do not override the receiving node policy',async t=>{
   assert.throws(()=>recordReceipt(a.nodes.desk,report,true),/policy/);
   assert.equal(a.nodes.desk.store.count('receipts'),0);
   assert.throws(()=>a.observe(x,'resolved',1,{reason:'correction'}),/identify/);
+});
+
+for(const p of catalog)test(p.id+' · shared follow-ups across plugins keep a local owner and deadline',async t=>{
+  const a=trial(t),partner=p.id==='mobility'?'food':'mobility';
+  const x=await a.draft(p.id),y=await a.draft(partner,'second');
+  const thread=a.act(link([x,y]));
+  const colleague=a.create('approver');
+  const c={action:'task-create',threadId:thread.id,key:randomUUID(),kind:'owner',memberId:x,
+    owner:colleague.id,dueAt:a.now+60000};
+  const {id}=a.task(c);
+  assert.equal(a.task(c).id,id);
+  assert.throws(()=>a.task({...c,dueAt:c.dueAt+100}),/key/);
+  assert.throws(()=>a.task({...c,key:randomUUID()}),/already open/);
+  const change=(state,revision)=>({action:'task-state',id,state,revision});
+  a.task(change('waiting',1),colleague);
+  a.restart();
+  a.advance(60000);
+  const row=a.list(colleague)[0];
+  const [task]=row.tasks;
+  assert.ok(task.overdue&&task.pending&&task.ownerAvailable);
+  assert.equal(task.memberId,x);
+  assert.equal(task.changedBy,colleague.id);
+  assert.equal(task.owner,colleague.id);
+  const agenda=()=>schedule({threads:a.list(),intents:[],reservations:[],ownOffers:[]},a.nodes.desk.clock());
+  assert.equal(agenda()[0].at,c.dueAt);
+  assert.match(agenda()[0].label,/Reconcile owner status/);
+  const assign={action:'task-assign',id,revision:2,owner:a.staff.id,dueAt:c.dueAt+60000};
+  a.task(assign);
+  assert.throws(()=>a.task(change('done',2)),/changed/);
+  assert.equal(a.list()[0].tasks[0].overdue,false);
+  a.task(change('done',3));
+  assert.deepEqual(agenda(),[]);
+  a.task(change('open',4));
+  a.task(change('canceled',5));
+  const history=a.list()[0].tasks[0].history;
+  assert.deepEqual(history.map(v=>v.state),['open','waiting','waiting','done','open','canceled']);
+  assert.equal(history[0].owner,colleague.id);
+  assert.equal(history[2].owner,a.staff.id);
+  assert.equal(a.nodes.first.store.count('followup_tasks'),0);
+  assert.equal(a.nodes.second.store.count('reservations'),0);
+  assert.equal(a.nodes.desk.store.count('receipts'),0);
+  assert.ok(a.nodes.desk.store.all('intents').every(i=>i.status==='draft'&&!i.approved));
+  assert.ok(history.every(item=>a.nodes.desk.store.all('audit').some(e=>e.entity===fingerprint(item))));
+  assert.ok(verifyHistory(a.nodes.desk).sequence);
+});
+
+test('follow-up ownership checks, inactive accounts and outstanding work after link replacement',async t=>{
+  const a=trial(t),desk=a.nodes.desk;
+  const x=await a.draft('skills'),y=await a.draft('spaces','second'),z=await a.draft('gather');
+  const thread=a.act(link([x,y]));
+  const colleague=a.create('coordinator'),viewer=a.create('viewer');
+  const input={action:'task-create',threadId:thread.id,key:randomUUID(),kind:'timing',owner:colleague.id,dueAt:a.now+3000};
+  assert.throws(()=>a.task(input,viewer),/permission/);
+  assert.throws(()=>a.as(viewer,()=>taskDirectory(desk)),/permission/);
+  assert.throws(()=>a.task({...input,memberId:z}),/member/);
+  assert.throws(()=>a.task({...input,owner:viewer.id}),/active staff/);
+  assert.throws(()=>a.task({...input,threadId:randomUUID()}),/unavailable/);
+  assert.throws(()=>a.task({...input,dueAt:a.now}),/future/);
+  assert.throws(()=>a.task({...input,notes:'private'}));
+  const task=a.task(input);
+  a.as(a.admin,()=>staffAction(desk,{action:'staff-update',id:colleague.id,role:'coordinator',active:false}));
+  assert.equal(a.list()[0].tasks[0].ownerAvailable,false);
+  assert.throws(()=>a.task({...input,kind:'shortage',key:randomUUID()}),/active staff/);
+  assert.throws(()=>a.task(input,colleague),/permission/);
+  const replaced=a.act(link([x,z],'co_required',{replaces:thread.id}));
+  assert.deepEqual(a.list().find(t=>t.id===replaced.id).tasks,[]);
+  assert.throws(()=>a.task({...input,key:randomUUID()}),/active link/);
+  for(let i=0;i<51;i++){
+    const next=a.act(link([x,i%2?z:y],'co_required',{replaces:a.list()[0].id}));
+    assert.equal(next.state,'active');
+  }
+  assert.equal(a.list().find(t=>t.id===thread.id).tasks[0].id,task.id);
+  a.advance(4000);
+  a.task({action:'task-assign',id:task.id,revision:1,owner:a.staff.id,dueAt:task.dueAt});
+  a.task({action:'task-state',id:task.id,revision:2,state:'done'});
+  assert.equal(a.list().some(t=>t.id===thread.id),false);
+  assert.throws(()=>a.task({action:'task-state',id:task.id,revision:3,state:'open'}),/active link/);
+});
+
+test('staff see local blockers and counts separately while the originating app stays isolated',async t=>{
+  const a=trial(t),node=a.nodes.desk;
+  const offer=await a.offer('mobility','first',{index:1});
+  const issued=issueApp(node,{profile:profile('mobility'),peers:['first'],scopes:['draft','activity','workflow']});
+  const grant=authenticateApp(node,'Bearer '+issued.token);
+  const call=(action,input={})=>a.as({type:'app',id:grant.id,role:'app',name:'Mobility'},()=>appAction(node,grant,{action,input}));
+  const window={from:offer.availableFrom,until:offer.availableUntil};
+  const {id}=await call('draft',{peer:'first',offerId:offer.id,key:randomUUID(),quantity:1,window});
+  const save=(revision,step,fields={})=>call('workflow',{reservationId:id,version:1,revision,step,...fields});
+  await save(0,'prepare',{option:'ramp'});
+  await save(1,'block',{reason:'resource'});
+  const before=await call('activity');
+  const other=await a.draft('health','second');
+  const thread=a.act(link([id,other]));
+  const check=()=>a.list()[0].members.find(m=>m.id===id).localCheck;
+  assert.equal(check().blocker,'Access mismatch');
+  a.task({action:'task-create',threadId:thread.id,memberId:id,key:randomUUID(),kind:'blocker',
+    owner:a.staff.id,dueAt:a.now+60000});
+  assert.deepEqual(await call('activity'),before);
+  await a.commit(id);
+  await save(2,'resume');
+  await save(3,'plan',{checked:true,window});
+  await save(4,'count',{quantity:0,reason:'resource'});
+  assert.equal(check().blocker,undefined);
+  assert.deepEqual(check().count,{label:'Accessible seats used',quantity:0,reason:'Access mismatch'});
+  assert.deepEqual(check().window,window);
+  assert.equal(a.list()[0].tasks[0].state,'open');
+  assert.equal(a.list()[0].committed,1);
+  assert.equal(node.store.count('receipts'),0);
 });

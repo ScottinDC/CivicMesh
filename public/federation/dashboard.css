@@ -61,3 +61,12 @@
 #plugins input[type=checkbox]{min-height:0;vertical-align:middle;margin-right:8px}
 #plugins fieldset label{display:flex;flex-direction:row-reverse;align-items:center;justify-content:start;font-weight:400;min-height:32px}
 #receipt-reviews details{margin-top:10px}
+#coordination .task-queue{background:var(--sage);padding:16px;border-radius:10px;margin:16px 0}
+#coordination .task-line{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+#coordination .task-line>div{min-width:0;overflow-wrap:anywhere}
+#coordination .task-line p{margin:2px 0}
+#coordination .task-detail{margin:12px 0;padding:16px;border:1px solid var(--line);border-radius:8px}
+#coordination .task-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));align-items:end;gap:12px}
+#coordination .task-form label{min-width:0;margin:0}
+#coordination .task-form input{width:100%;display:block}
+#coordination .thread-tasks{margin:12px 0;overflow-wrap:anywhere}

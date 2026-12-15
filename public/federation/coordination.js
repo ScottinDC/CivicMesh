@@ -1,12 +1,15 @@
+import {renderFollowups} from './followups.js';
 // Only the staff desk receives cross-profile facts. Commands never carry a
 // profile, a permission, or a proposed reservation status from the browser.
 export function renderThreads(root,state,{el,button,date,terms,can,send,open,review}){
   const active=state.threads.filter(t=>t.state==='active');
-  const recent=state.threads.filter(t=>t.state!=='active');
+  const outstanding=t=>t.tasks?.some(task=>task.pending);
+  const unfinished=state.threads.filter(t=>t.state!=='active'&&outstanding(t));
+  const recent=state.threads.filter(t=>t.state!=='active'&&!outstanding(t));
   const requests=new Map(state.intents.map(i=>[i.id,i]));
   const describe=t=>t.supplier+' · '+t.quantity+' '+t.unit+' · '+t.category+' · '+t.zone+' · '+t.id;
   const kindName=t=>t.kind==='follow_up'?'Follow-up':'Both needed';
-  const explanation='Links stay on this desk. Each owner decides separately. Closing or replacing a link leaves all reservations and reports intact.';
+  const explanation='Links stay on this desk. Each owner decides separately. Closing or replacing a link leaves all reservations and reports intact. Unfinished tasks stay on the original link.';
   root.append(el('h2','Related handoffs'),el('p',explanation,'muted'),
     el('small','Evidence as of '+date(state.now)+'. Refresh this desk after a deadline. Check each owner for new decisions.'));
 
@@ -60,6 +63,7 @@ export function renderThreads(root,state,{el,button,date,terms,can,send,open,rev
     };
   }
 
+  const appendTasks=renderFollowups(root,state,{el,button,date,can,review});
   function renderLink(t){
     const card=el('article',undefined,'card');
     card.dataset.recordId=t.id;
@@ -91,6 +95,14 @@ export function renderThreads(root,state,{el,button,date,terms,can,send,open,rev
         deadline.append(warning);
         cell.append(deadline);
       }
+      const check=m.localCheck;
+      if(check?.blocker)cell.append(el('p','Local blocker · '+check.blocker,'warning'));
+      if(check?.window)cell.append(el('p','Local plan · '+date(check.window.from)+' – '+date(check.window.until)));
+      if(check?.count){
+        const c=check.count;
+        cell.append(el('p','Local count · '+c.label+' · '+c.quantity+' of '+m.terms.quantity+
+          (c.reason?' · '+c.reason:''),c.reason?'warning':''));
+      }
       if(m.history.length){
         for(const r of m.history.filter(r=>r.current))
           cell.append(el('p',r.issuer+' reported '+r.outcome+' · '+r.quantity+' '+r.unit));
@@ -111,6 +123,7 @@ export function renderThreads(root,state,{el,button,date,terms,can,send,open,rev
       }
       pair.append(cell);
     });
+    appendTasks(card,t);
     card.append(el('small','Last staff change · '+date(t.changedAt)+' · '+t.changedBy,'reference'));
     if(t.state==='active'&&can('thread-end')){
       const actions=el('div',undefined,'actions');
@@ -126,6 +139,7 @@ export function renderThreads(root,state,{el,button,date,terms,can,send,open,rev
   }
   for(const t of active)root.append(renderLink(t));
   if(!active.length)root.append(el('p','No active links.','muted'));
+  if(unfinished.length)root.append(el('h3','Ended links with outstanding tasks'),...unfinished.map(renderLink));
   if(recent.length){
     const history=el('details');
     history.append(el('summary','Recent inactive links · current owner evidence'),...recent.map(renderLink));

@@ -10,7 +10,7 @@ This is a local synthetic pilot, not a production service. The six example organ
 
 [**Manage all ten plugins**](docs/plugins.md) from the organization desk. Assign staff access, open a plugin, check owner status and review receipt discrepancies. [Resource checks](docs/plugins.md#phase-3-resource-checks) guide staff through arrangements, scheduling and counts for all 31 resource types.
 
-[**Related handoffs**](docs/coordination.md) lets staff review two requests together across the ten apps. Try the synthetic Food and Mobility, Skills and Spaces, and Housing follow-up drill.
+[**Related handoffs**](docs/coordination.md) lets staff review two requests together across the ten apps. [Shared follow-ups](docs/coordination.md#phase-4-shared-follow-ups) give staff a deadline-ordered queue with owners and task history. Try the synthetic Food and Mobility, Skills and Spaces, and Housing follow-up drill.
 
 [Coordinate a harvest and split surplus across pantries](docs/food-community.md) · [Stewardship and signed profile updates](docs/stewardship.md)
 

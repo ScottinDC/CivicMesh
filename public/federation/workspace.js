@@ -10,6 +10,12 @@ const localTime = time => new Date(time-new Date(time).getTimezoneOffset()*60000
 export function schedule(state, now) {
   const events = [];
   const add = (at, label) => events.push({at,label});
+  for(const thread of state.threads??[]){
+    for(const task of thread.tasks??[]){
+      if(task.pending)add(task.dueAt,'Follow-up · '+task.label+' · '+thread.profiles.map(p=>p.profile).join(' + ')+
+        ' · '+(task.ownerAvailable?task.ownerName:'Reassign owner'));
+    }
+  }
   for (const item of [...state.intents,...state.reservations]) {
     const {terms:t,status} = item;
     const label = t.category+' · '+t.quantity+' '+t.unit+' · '+(t.supplier===state.node?t.requester:t.supplier);

@@ -1,3 +1,5 @@
+import {tasksByThread} from './followups.js';
+import {workflows} from '../app/workflow-catalog.js';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {policyRef,relationshipKind,reservationPolicy} from '../app/policy.js';
@@ -105,7 +107,23 @@ export function staffThreads(node){
     const {intents,facts,now}=context(node);
     const rows=node.store.all(bucket).reverse().filter(t=>t.requester===node.id&&t.ids.every(id=>intents.has(id)));
     const active=rows.filter(t=>t.state==='active');
-    const recent=rows.filter(t=>t.state!=='active').slice(0,50);
-    return [...active,...recent].map(t=>projectThread(t,t.ids.map(facts),now));
+    const tasks=tasksByThread(node,now);
+    // Never drop outstanding work when a link ends or falls outside recent history.
+    const recent=rows.filter(t=>t.state!=='active')
+      .filter((t,index)=>index<50||tasks.get(t.id)?.some(task=>task.pending));
+    return [...active,...recent].map(t=>{
+      const members=t.ids.map(id=>{
+        const m=facts(id);
+        const w=node.store.get('workflows',id);
+        const spec=workflows[m.terms.category];
+        if(w&&spec?.version===w.version){
+          const reason=key=>key==='resource'?spec.issue:key;
+          m.localCheck={blocker:reason(w.blocker),window:w.window,
+            count:w.count&&{label:spec.count,quantity:w.count.quantity,reason:reason(w.count.reason)}};
+        }
+        return m;
+      });
+      return {...projectThread(t,members,now),tasks:tasks.get(t.id)??[]};
+    });
   });
 }

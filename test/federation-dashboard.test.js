@@ -16,7 +16,7 @@ test('dashboard access, two-party approval, lost commit response and same-ID rec
  for(const id of ['harbor','garden']){const config=configs[id]=loadConfig(join(root,id,'node.json'));nodes[id]=new FederationNode(config,{transport:async(peer,message)=>{const result=nodes[peer].receive(message);if(loseReply&&message.operation==='commit')throw new Error('Lost reply');return result;}});credentials[id]=bootstrapStaff(nodes[id],'Test administrator').credential;const {server}=createNodeServer(config,{node:nodes[id]});servers.push(server);server.listen(0,'127.0.0.1');await once(server,'listening');urls[id]=`http://127.0.0.1:${server.address().port}`;}
  const post=async(id,command,headers={})=>{const r=await fetch(urls[id]+'/dashboard/api',{method:'POST',headers:{Origin:urls[id],Authorization:`Bearer ${credentials[id]}`,...headers},body:JSON.stringify(command)});return {status:r.status,...await r.json()};};
  for(const path of ['/neighborhood.js','/neighborhood-model.js','/neighborhood.css','/alameda-island.svg','/map-positions.css','/alameda-geography.geojson']) assert.equal((await fetch(urls.harbor+path)).status,404);
- for(const path of ['/','/dashboard.js','/coordination.js','/dashboard-view.js','/workspace.js','/food.js','/pilot.js','/operations.js','/network.js','/pilot-map.svg','/pilot-pins.css','/pickup','/pickup.js','/dashboard.css']){const r=await fetch(urls.harbor+path);assert.equal(r.status,200);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(r.headers.get('cache-control'),'no-store');assert.ok(!(await r.text()).includes(credentials.harbor));}
+ for(const path of ['/','/dashboard.js','/coordination.js','/followups.js','/dashboard-view.js','/workspace.js','/food.js','/pilot.js','/operations.js','/network.js','/pilot-map.svg','/pilot-pins.css','/pickup','/pickup.js','/dashboard.css']){const r=await fetch(urls.harbor+path);assert.equal(r.status,200);assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal(r.headers.get('cache-control'),'no-store');assert.ok(!(await r.text()).includes(credentials.harbor));}
  for(const origin of ['null','https://evil.invalid',urls.garden,''])assert.equal((await post('harbor',{action:'state'},{Origin:origin})).status,403);
  assert.equal((await post('harbor',{action:'state'},{Authorization:`Bearer ${credentials.garden}`})).status,403);
  assert.equal((await post('harbor',{action:'state'},{'Sec-Fetch-Site':'cross-site'})).status,403);
@@ -71,6 +71,22 @@ test('dashboard access, two-party approval, lost commit response and same-ID rec
  assert.equal((await post('harbor',{action:'state'},restricted)).result.threads,undefined);
  assert.equal((await post('harbor',{action:'thread-list'},restricted)).status,403);
  assert.equal((await post('harbor',{action:'thread-list'})).result.length,1);
+ const desk=(await post('harbor',{action:'state'})).result;
+ const create={action:'task-create',threadId:thread.id,key:crypto.randomUUID(),kind:'timing',owner:desk.staff.id,dueAt:Date.now()+60000};
+ assert.ok(desk.followups.owners.some(o=>o.id===desk.staff.id));
+ assert.ok(desk.followups.owners.every(o=>Object.keys(o).length===2&&o.id!==limited.account.id));
+ assert.equal((await post('harbor',create,restricted)).status,403);
+ assert.equal((await post('harbor',{...create,actor:'forged'})).status,400);
+ const task=(await post('harbor',create)).result;
+ assert.equal(task.changedBy,desk.staff.id);
+ const restrictedState=(await post('harbor',{action:'state'},restricted)).result;
+ assert.equal(restrictedState.followups,undefined);
+ assert.ok(!JSON.stringify(restrictedState).includes(task.id));
+ const update={action:'task-state',id:task.id,revision:1,state:'waiting'};
+ assert.equal((await post('harbor',update,restricted)).status,403);
+ assert.equal((await post('harbor',update)).status,200);
+ assert.equal((await post('harbor',{action:'state'})).result.threads[0].tasks[0].state,'waiting');
+ assert.equal((await post('garden',update)).status,400);
  assert.equal((await post('garden',{action:'thread-list'})).result.length,0);
  const act=(id,action)=>post(id,{action,id:draft.id});
  assert.equal((await act('harbor','coordinate')).status,400);

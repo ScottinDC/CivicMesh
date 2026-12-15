@@ -41,6 +41,10 @@ The search and offer forms show a prompt for the selected resource. For a full p
 
 **Flag blocker** pauses the local checklist. The reservation deadline continues to run. **Clear blocker** resumes the same step. **Reopen** backs up one step at a time for corrections. Changes stay in the administrator’s activity export. If another session changes the record, refresh before continuing. All arrangements, issues and reasons use predefined choices. Keep personal details and private logistics outside the plugin.
 
+## Phase 4 shared follow-ups
+
+On the organization desk, open **Related handoffs & follow-ups** as a coordinator, approver or administrator. Link two outgoing requests and select **Add follow-up**. Assign a staff owner and deadline to the pair or a single member. Blockers and shortfalls from Phase 3 appear beside the corresponding handoff. Use **Only my follow-ups** to see your outstanding work across all ten plugins. See the [staff guide](coordination.md#phase-4-shared-follow-ups) for reassignment, review and closure.
+
 ## Daily administration
 
 - **Pending requests** counts outgoing and incoming drafts still in time, proposals, holds and uncertain or interrupted operations. Inspect their IDs under **Manage**. Use **Your handoffs** and **Incoming approvals** for staff decisions.

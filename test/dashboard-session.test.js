@@ -163,3 +163,58 @@ test('staff confirm exact link IDs, check the original owner and clear the view 
  assert.equal(root.textContent,'');
  assert.equal(root.hidden,true);
 });
+
+test('follow-up controls review the target and assignee, filter, navigate and clear on lock',async()=>{
+ const s=stateFor('Coordinator',['state','thread-list','task-create','task-assign','task-state']);
+ const owners=[{id:s.staff.id,name:'Coordinator'},{id:'another-id',name:'Second coordinator'}];
+ s.followups={owners,kinds:{owner:'Reconcile owner status'}};
+ const members=['a','b'].map((id,n)=>({id,terms:{id,supplier:'garden',requester:'harbor',quantity:1,
+  category:n?'mobility:delivery':'pantry_boxes',unit:n?'parcel':'box',zone:'Alameda',availableFrom:s.now,
+  availableUntil:s.now+3600000,requestUntil:s.now+300000},status:'draft',history:[],next:'Review'}));
+ members[1].deadline=s.now+600000;
+ const thread={id:'pair',kind:'co_required',state:'active',summary:'In progress',flags:{},members,
+  profiles:[{profile:'food'},{profile:'mobility'}],changedBy:'Coordinator',changedAt:s.now,committed:0,fulfilled:0,tasks:[]};
+ s.threads=[thread];
+ const app=setup(async c=>{
+  if(c.action==='state')return response(s);
+  if(c.action==='task-create')thread.tasks=[{...c,id:'todo',revision:1,ownerName:owners[1].name,
+    ownerAvailable:true,label:s.followups.kinds.owner,state:'open',pending:true,history:[]}];
+  if(c.action==='task-state')Object.assign(thread.tasks[0],{state:c.state,pending:false,changedAt:s.now});
+  return response({id:'todo'});
+ });
+ await app.login('fixture');
+ const root=app.get('coordination'),find=text=>app.all(root).find(e=>e.textContent===text&&e.tagName==='BUTTON');
+ const form=app.all(root).find(e=>e.tagName==='FORM');
+ const [kind,member,owner]=app.all(form).filter(e=>e.tagName==='SELECT');
+ kind.value='owner';member.value='b';owner.value=owners[1].id;
+ const due=app.all(form).find(e=>e.type==='datetime-local');
+ due.value='2035-01-02T10:30';
+ form.onsubmit({preventDefault(){}});
+ assert.equal(app.calls.length,1);
+ assert.match(app.get('review-body').textContent,/Second coordinator.*mobility:delivery/);
+ assert.doesNotMatch(app.get('review-body').textContent,/pantry_boxes/);
+ assert.match(app.get('review-body').textContent,/Request deadline is at or before this task/);
+ app.get('confirm').onclick();
+ await new Promise(resolve=>setImmediate(resolve));
+ const c=app.calls[1].command;
+ assert.equal(c.action,'task-create');
+ assert.equal(c.memberId,'b');
+ assert.equal(c.dueAt,Date.parse(due.value));
+ assert.equal(c.owner,owners[1].id);
+ assert.equal(c.threadId,'pair');
+ assert.match(root.textContent,/Shared follow-ups · 1/);
+ const mine=app.all(root).find(e=>e.type==='checkbox');
+ mine.checked=true;mine.onchange();
+ assert.equal(find('Open task'),undefined);
+ mine.checked=false;mine.onchange();
+ find('Open task').onclick();
+ assert.equal(app.document.activeElement.dataset.recordId,'todo');
+ find('Mark done').onclick();
+ app.get('confirm').onclick();
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.deepEqual(app.calls.at(-2).command,{action:'task-state',id:'todo',revision:1,state:'done'});
+ assert.match(root.textContent,/Shared follow-ups · 0/);
+ assert.ok(find('Reopen task'));
+ app.lock();
+ assert.equal(root.textContent,'');
+});
