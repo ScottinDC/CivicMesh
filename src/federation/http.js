@@ -1,3 +1,4 @@
+import {operationsReport} from './reporting.js';
 import {taskAction,taskDirectory} from './followups.js';
 import {managePlugin,pluginState} from '../app/management.js';
 import {reviewReceipt,reviewQueue} from './receipt-review.js';
@@ -193,6 +194,7 @@ export function createNodeServer(config, { node = new FederationNode(config, { t
 }
 export async function localAction(node, a) {
   switch (a.action) {
+    case 'operations-report': return operationsReport(node,a);
     case 'task-create': case 'task-assign': case 'task-state': return taskAction(node,a);
     case 'thread-list': return staffThreads(node);
     case 'thread-link': case 'thread-end': return threadAction(node,a);

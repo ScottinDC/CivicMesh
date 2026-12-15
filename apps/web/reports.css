@@ -1,0 +1,18 @@
+.reports{min-width:0;max-width:100%}
+.reports p{font-size:15px;color:var(--muted);margin:6px 0}
+.reports form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));align-items:end;gap:12px;margin:18px 0}
+.reports label{min-width:0;margin:0;display:grid;gap:6px}
+.reports input,.reports select{font:inherit;min-height:44px;min-width:0;width:100%;padding:8px;color:var(--ink);background:white;border:1px solid var(--line);border-radius:6px}
+.report-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.report-actions button{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.report-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:8px;margin:20px 0}
+.report-stats div{padding:14px;background:var(--wash,var(--sage));border-radius:8px}
+.report-stats strong{display:block;font-size:28px;line-height:1.2}
+.report-stats span{font-size:14px}
+.report-scroll{max-width:100%;overflow:auto;margin:22px 0 8px}
+.report-scroll table{font-size:14px;font-variant-numeric:tabular-nums;border-collapse:collapse;width:100%;text-align:right}
+.report-scroll caption{font-size:18px;text-align:left;font-weight:600;padding-bottom:10px}
+.report-scroll th,.report-scroll td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.report-scroll thead{background:var(--wash,var(--sage))}
+.report-scroll th:first-child{text-align:left}
+.report-scroll tbody th{position:sticky;left:0;background:var(--surface,white);white-space:normal;min-width:100px;max-width:190px;overflow-wrap:anywhere}

@@ -2,6 +2,10 @@
 
 **Status:** local alpha. This branch supplies a versioned app contract, [ten browser apps](companion-apps.md), two small CLI apps, example resource profiles, JSON Schemas and cross-node conformance tests. It does not provide a production app account system, remote app API, public peer discovery or a live housing placement service.
 
+## Operational reporting
+
+The companion [Reports view](plugins.md#phase-5-operational-reports) summarizes the existing scoped `activity` response in the browser. The staff-only `operations-report` command accepts an optional bundled `profile`, `direction` (`both`, `incoming` or `outgoing`), inclusive `from` and exclusive `until` timestamps in epoch milliseconds. The `civicmesh-operations/1` snapshot contains `scope`, `at`, `filters`, `totals`, `plugins` and `resources`. Task metrics are available only for staff reports including outgoing work. The existing `report` app action still signs an observation.
+
 ## Boundaries
 
 An organization owns its node database, Ed25519 key, staff decisions and audit history. An app can publish an approved local offer or ask its local node to find matching signed peer availability. The supplier node alone checks current capacity and approves a reservation. An AI host can also connect to that node's MCP server; MCP is an additional interface, not a requirement for a standalone app.

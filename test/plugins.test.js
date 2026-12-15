@@ -1,3 +1,6 @@
+import {operationsReport} from '../src/federation/reporting.js';
+import {summarize} from '../apps/web/metrics.js';
+import {reportCSV} from '../apps/web/reports.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
@@ -185,8 +188,14 @@ test('desk HTTP onboarding enforces roles, ownership and bundled app routes',asy
     assert.equal(response.status,code);
     return (await response.json()).result;
   }
-  for(const path of ['plugins.js','plugin-ui.js','plugin.css',...catalog.map(p=>'plugins/'+p.id+'.js')])
+  for(const path of ['plugins.js','plugin-ui.js','plugin.css','reports.js','metrics.js','reports.css',...catalog.map(p=>'plugins/'+p.id+'.js')])
     assert.equal((await fetch(url+'/'+path)).status,200,path);
+  const report={action:'operations-report'};
+  await post(n.viewer,report,403);
+  await post(n.coord,{...report,from:500,until:499},400);
+  await post(n.coord,{...report,staffId:n.admin.account.id},400);
+  assert.equal((await post(n.coord,report)).plugins.length,10);
+  assert.equal((await post(n.admin,{...report,profile:'housing'})).plugins.length,1);
   const c={action:'plugin-grant',profile:'skills',peers:['owner'],staffId:n.viewer.account.id,days:2,scopes:['activity','draft']};
   await post(n.viewer,c,403);
   await post(n.admin,c,400);
@@ -276,4 +285,142 @@ test('workflow access is explicit and skills plans distinguish individual and te
   await save(1,'undo');
   await save(2,'prepare',{option:'team'});
   assert.equal((await save(3,'plan',plan)).step,'count');
+});
+
+function reportFor(n,filters={}){
+  return n.as(n.coord,()=>operationsReport(n.nodes.desk,{action:'operations-report',...filters}));
+}
+
+for(const p of catalog)test(p.id+' · owner outcomes, signed shortages and local counts stay separate in both reports',async t=>{
+  const n=setup(t);
+  const {id,call,input,unit}=await n.request(p,{scopes:[...workflowAccess.scopes,'report']});
+  const category=p.resources[0].category;
+  const grant=await call('check');
+  const {from}=input.window;
+  const report=()=>reportFor(n,{profile:p.id,from,until:from+1});
+  const companion=async()=>summarize({profiles:[p],rows:await call('activity'),at:n.nodes.desk.clock(),filters:{profile:p.id}});
+  assert.equal(report().totals.draft,1);
+  assert.equal(reportFor(n,{until:from}).totals.requests,0);
+  assert.equal(reportFor(n,{from:from+1}).totals.requests,0);
+  assert.equal(reportFor(n,{direction:'incoming'}).totals.requests,0);
+  assert.equal(report().resources[0].countedUnits,undefined);
+  assert.equal(report().resources[0].signedMissingUnits,undefined);
+  n.nodes.desk.approveIntent(id);
+  await call('coordinate',id);
+  n.nodes.owner.approveReservation(id);
+  n.drop('commit');
+  await call('coordinate',id);
+  assert.equal(report().totals.uncertain,1);
+  assert.equal(report().totals.committed,0);
+  assert.equal((await call('status',id)).status,'committed');
+  const transfer=grant.outcomes.includes('received');
+  const outcome=transfer?'received':'accepted';
+  const eventId=randomUUID();
+  await call('report',{reservationId:id,eventId,unit,quantity:1,outcome,reason:'shortage'});
+  assert.equal(report().totals.signedShortfalls,1);
+  assert.equal(report().resources[0].signedMissingUnits,1);
+  await call('report',{reservationId:id,eventId:randomUUID(),unit,quantity:2,outcome,reason:'correction',corrects:eventId});
+  const update=(revision,step,fields)=>call('workflow',{reservationId:id,version:1,revision,step,...fields});
+  await update(0,'block',{reason:'resource'});
+  assert.equal(report().totals.blocked,1);
+  await update(1,'resume',{});
+  await update(2,'prepare',{option:Object.keys(grant.workflows[category].options).at(-1)});
+  await update(3,'plan',{window:input.window,checked:true});
+  await update(4,'count',{quantity:0,reason:'resource'});
+  n.restart();
+  const wire=n.wire.length;
+  const {totals,resources}=report();
+  assert.equal(totals.committed,1);
+  assert.equal(totals.fulfilled,0);
+  assert.equal(totals[outcome],1);
+  assert.equal(totals.signedShortfalls,0);
+  assert.equal(totals.localShortfalls,1);
+  assert.equal(totals.blocked,0);
+  assert.equal(totals.localCounts,1);
+  assert.equal(totals.localMissingUnits,undefined);
+  assert.equal(resources[0].unit,unit);
+  assert.equal(resources[0].signedUnits,2);
+  assert.equal(resources[0].signedMissingUnits,0);
+  assert.equal(resources[0].countedUnits,0);
+  assert.equal(resources[0].localMissingUnits,2);
+  const own=await companion();
+  assert.equal(own.scope,'grant');
+  assert.equal(own.totals.tasks,undefined);
+  assert.deepEqual(own.resources,resources);
+  assert.ok(!JSON.stringify(report()).includes(id));
+  assert.ok(!reportCSV(own).includes(eventId));
+  assert.equal(n.wire.length,wire);
+  await n.nodes.desk.act(id,'fulfill');
+  assert.equal(report().totals.fulfilled,1);
+  assert.equal(report().totals.committed,0);
+  assert.equal(report().resources[0].fulfilledUnits,2);
+  await update(5,'undo',{});
+  assert.equal(report().totals.localCounts,0);
+  assert.equal(report().resources[0].localMissingUnits,undefined);
+});
+
+test('report counts a matching transfer once and separates a dispute even after local review',async t=>{
+  const n=setup(t);
+  const {id,call,unit}=await n.request(catalog.find(p=>p.id==='goods'));
+  n.nodes.desk.approveIntent(id);
+  await call('coordinate',id);
+  n.nodes.owner.approveReservation(id);
+  await call('coordinate',id);
+  const log=(outcome,quantity,corrects)=>call('report',{reservationId:id,eventId:randomUUID(),unit,quantity,outcome,
+    reason:corrects?'correction':'shortage',...(corrects?{corrects}:{})});
+  await log('collected',1);
+  const receipt=await log('received',1);
+  const report=()=>reportFor(n);
+  assert.equal(report().totals.collected,1);
+  assert.equal(report().resources[0].signedUnits,1);
+  assert.equal(report().totals.received,1);
+  assert.equal(report().resources[0].signedMissingUnits,1);
+  await log('received',2,receipt.eventId);
+  n.as(n.admin,()=>{
+    const [row]=reviewQueue(n.nodes.desk);
+    reviewReceipt(n.nodes.desk,{action:'receipt-review',id,evidence:row.evidence,decision:'confirmed_difference'});
+  });
+  assert.equal(report().totals.disputed,1);
+  assert.equal(report().totals.received,0);
+  assert.equal(report().totals.signedShortfalls,0);
+  assert.equal(report().resources[0].signedMissingUnits,undefined);
+  assert.equal(report().totals.noReport,0);
+});
+
+test('incoming reporting reads terminal history beyond desk limits without expiring records or changing audit',async t=>{
+  const n=setup(t);
+  const d=n.nodes.desk;
+  const from=d.clock();
+  function incoming(status){
+    const id=randomUUID();
+    d.store.put('reservations',{id,status,holdUntil:from,terms:{id,requester:'owner',supplier:d.id,category:'produce',
+      unit:'kg',quantity:3,availableFrom:from,availableUntil:from+60000}});
+    return id;
+  }
+  for(let i=0;i<55;i++)incoming('fulfilled');
+  const held=incoming('held');
+  const audit=d.store.count('audit');
+  const report=reportFor(n,{direction:'incoming',profile:'food'});
+  assert.equal(report.totals.requests,56);
+  assert.equal(report.totals.expired,1);
+  assert.equal(report.totals.fulfilled,55);
+  assert.equal(report.resources[0].fulfilledUnits,165);
+  assert.equal(report.totals.tasks,undefined);
+  assert.equal(report.totals.localCounts,undefined);
+  assert.equal(d.store.get('reservations',held).status,'held');
+  assert.equal(d.store.count('audit'),audit);
+  assert.equal(reportFor(n,{direction:'outgoing'}).totals.requests,0);
+});
+
+test('CSV protects spreadsheet labels, distinguishes scope, and omits inaccessible local checks and tasks',()=>{
+  const p={id:'food',resources:[{category:'produce',unit:'kg',label:' =SUM("1",2)'}]};
+  const rows=[{category:'produce',unit:'kg',quantity:2,from:100,status:'draft',history:[]}];
+  const report=summarize({profiles:[p],rows,at:200,local:false,filters:{profile:'food',from:20,until:180}});
+  const csv=reportCSV(report);
+  assert.ok(csv.includes(`"' =SUM(""1"",2)"`));
+  assert.ok(csv.includes('"grant"'));
+  assert.ok(csv.includes('1970-01-01T00:00:00.020Z'));
+  assert.ok(!csv.includes('tasks_'));
+  assert.ok(!csv.includes('localShortfalls'));
+  assert.equal(csv.trim().split('\r\n').length,4);
 });

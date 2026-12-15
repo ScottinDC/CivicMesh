@@ -1,3 +1,4 @@
+import {summarize} from '../apps/web/metrics.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -50,6 +51,16 @@ for (const [id, categories] of Object.entries(examples)) {
       const row = (await call('activity')).find(r=>r.id===draft.id);
       assert.equal(row.report.outcome,outcome);
       assert.equal(row.claimed,id==='food');
+    }
+    const report=summarize({profiles:[{id,resources:grant.resources}],rows:await call('activity'),
+      at:Date.now(),filters:{profile:id},local:grant.scopes.includes('workflow')});
+    assert.equal(report.totals.committed,grant.resources.length);
+    assert.equal(report.totals[app.outcomes[0]],grant.resources.length);
+    assert.equal(report.resources.length,grant.resources.length);
+    for(const r of grant.resources){
+      const row=report.resources.find(item=>item.category===r.category);
+      assert.equal(row.unit,r.unit);
+      assert.equal(row.signedUnits,1);
     }
     await assert.rejects(call('search',{category:'other:resource',unit:'item',quantity:1,zone:'Alameda',from,until}));
   });

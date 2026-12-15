@@ -12,7 +12,7 @@ const backend = demo ? (await import('./practice.js')).practice(domain) : {call:
 const grant = await backend.call('check');
 if (grant.profile !== domain || grant.version !== 1) throw Error('Use a matching version 1 app grant');
 const key = randomUUID();
-const assets = new Map([['/', 'index.html'], ['/style.css','style.css'], ['/app.js','app.js'], ['/ui.js','ui.js'], ['/domain.js',domain+'.js']]);
+const assets = new Map([['/', 'index.html'], ['/style.css','style.css'], ['/app.js','app.js'], ['/ui.js','ui.js'], ['/reports.css','reports.css'], ['/reports.js','reports.js'], ['/metrics.js','metrics.js'], ['/domain.js',domain+'.js']]);
 const types = {html:'text/html',css:'text/css',js:'text/javascript'};
 const server = createServer(async (req,res) => {
   const host = '127.0.0.1:' + server.address().port;

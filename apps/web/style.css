@@ -1,3 +1,4 @@
+@import url("./reports.css");
 *{box-sizing:border-box}
 :root,:host{--ink:#183b31;--accent:#116344;--wash:#e6efdf;--line:#d6ded4;--paper:#f8f8f2;--muted:#50635b}
 .housing{--ink:#1b304e;--accent:#294e86;--wash:#e4ebf7;--line:#d6ddeb;--paper:#f6f8fc;--muted:#4e607a}
@@ -67,3 +68,6 @@ article .checks{background:var(--wash);padding:6px 16px 14px;border-radius:10px}
 .checks .confirm{grid-column:1/-1;grid-template-columns:24px 1fr;align-items:center;cursor:pointer}
 .confirm input{grid-row:1;min-height:20px;height:20px;width:20px;accent-color:var(--accent)}
 .checks>button{margin-top:10px;background:white}
+
+header div,nav{flex-wrap:wrap}
+@media(max-width:760px){nav button{min-width:40%}}

@@ -1,3 +1,4 @@
+import { renderReports } from './reports.js';
 import { renderPlugins, renderReviews, showPluginToken } from './plugins.js';
 import { renderThreads } from './coordination.js';
 import {operations} from './operations.js';
@@ -24,6 +25,7 @@ function syncStatus(){
 globalThis.addEventListener?.('offline',syncStatus);
 globalThis.addEventListener?.('online',()=>{syncStatus();if(state)notice('Back online. Refresh to verify any outstanding changes.');});
 function clearPlugins(){
+ $('reports').replaceChildren();$('reports').hidden=$('reports-link').hidden=true;
  $('plugins').replaceChildren();$('plugins').hidden=$('plugin-link').hidden=true;
  $('receipt-reviews').replaceChildren();$('receipt-reviews').hidden=$('review-link').hidden=true;
 }
@@ -106,6 +108,10 @@ function render(){if(!state)return;$('login').hidden=true;$('desk').hidden=false
        const dir=$('partner-directory');
        if(dir){dir.open=true;focus(dir);}
      }});
+ }
+ if(can('operations-report')){
+   $('reports').hidden=$('reports-link').hidden=false;
+   renderReports($('reports'),{el,profiles:state.catalog,load:filters=>api({action:'operations-report',...filters},session)});
  }
  if(state.receiptReviews&&can('receipt-review')){
    $('receipt-reviews').hidden=$('review-link').hidden=false;

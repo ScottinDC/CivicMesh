@@ -45,6 +45,25 @@ The search and offer forms show a prompt for the selected resource. For a full p
 
 On the organization desk, open **Related handoffs & follow-ups** as a coordinator, approver or administrator. Link two outgoing requests and select **Add follow-up**. Assign a staff owner and deadline to the pair or a single member. Blockers and shortfalls from Phase 3 appear beside the corresponding handoff. Use **Only my follow-ups** to see your outstanding work across all ten plugins. See the [staff guide](coordination.md#phase-4-shared-follow-ups) for reassignment, review and closure.
 
+## Phase 5 operational reports
+
+On the organization desk, coordinators, approvers and administrators can open **Reports**, choose one plugin or all ten, select incoming, outgoing or both directions, then choose **Run report**. This reads the full local journal, including records beyond the desk’s recent history. It makes no partner calls and changes no reservations.
+
+Inside a plugin, **Reports** is available with **Read own activity**. It covers only that assignment’s outgoing requests and locally signed observations. **Manage local resource checks** adds local counts and blockers. Staff follow-ups and other assignments stay outside this report. The independent practice apps use the same controls.
+
+**From** and **Through** include both calendar dates in the browser’s local time. Leave them blank for all dates. Handoffs are selected by service window start. Tasks are selected separately by current due date, so a period may have tasks without requests. Reports show current status for those records. Corrections, rescheduling and new owner replies can change the result when you run it again.
+
+| Measure | How to read it |
+| --- | --- |
+| Handoffs | Each request has one current status. Committed and fulfilled are separate. Uncertain includes missing owner evidence or an interrupted operation. Past deadline can overlap an outgoing draft, proposal or hold. |
+| Signed outcomes | Current observations count once per request per outcome. Collection and receipt can both apply. Corrections supersede the earlier observation. A disputed request stays in the disputed column even after staff confirm a genuine difference. It contributes no agreed outcome or signed quantity until the conflict clears. |
+| Signed shortfalls | Count requests where the undisputed collected, received or accepted quantity is below the requested amount. Missed and declined outcomes have their own columns. Acceptance alone cannot establish placement, attendance or service delivery. |
+| Local shortfalls | Compare a recorded resource count with its request. A recorded zero counts. A missing count is excluded. A blocker identifies a paused checklist. |
+| Quantities | Each row keeps the resource, direction and unit together. Signed and local gaps are calculated for requests with the corresponding count. A dash means no applicable measurement. Never add signed and local gaps together. |
+| Staff follow-ups | Outgoing work includes tasks on ended links. Overdue covers open or waiting tasks at their deadline. Done on time counts currently completed tasks finished by their deadline. A task for one member belongs to that member’s plugin. A shared task counts once for each involved plugin and once overall. |
+
+**Download CSV** and **Download JSON** save the displayed snapshot. CSV separates total, plugin and resource rows. Filter by row type before summing, and keep different units separate. Timestamps in CSV use UTC. JSON uses epoch milliseconds. Both use an inclusive start and exclusive end for the selected dates. Missing quantities are blank in CSV and omitted in JSON. Exports omit staff names, partner identifiers, request IDs and credentials. Keep aggregate reports private, especially for small groups. The administrator's detailed activity and audit download remains separate.
+
 ## Daily administration
 
 - **Pending requests** counts outgoing and incoming drafts still in time, proposals, holds and uncertain or interrupted operations. Inspect their IDs under **Manage**. Use **Your handoffs** and **Incoming approvals** for staff decisions.

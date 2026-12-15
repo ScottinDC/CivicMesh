@@ -1,3 +1,5 @@
+import {operationsReport} from '../src/federation/reporting.js';
+import {reportCSV} from '../apps/web/reports.js';
 import {taskAction,taskDirectory} from '../src/federation/followups.js';
 import {schedule} from '../public/federation/workspace.js';
 import test from 'node:test';
@@ -407,4 +409,50 @@ test('staff see local blockers and counts separately while the originating app s
   assert.equal(a.list()[0].tasks[0].state,'open');
   assert.equal(a.list()[0].committed,1);
   assert.equal(node.store.count('receipts'),0);
+});
+
+test('report filters tasks by current deadline and target, counting shared work once across profiles',async t=>{
+  const a=trial(t);
+  const food=await a.draft('food'),ride=await a.draft('mobility','second');
+  const thread=a.act(link([food,ride]));
+  const report=(filters={})=>a.as(a.staff,()=>operationsReport(a.nodes.desk,{action:'operations-report',...filters}));
+  const dueAt=a.now+10000;
+  const create=(kind,extra={})=>a.task({action:'task-create',kind,threadId:thread.id,key:randomUUID(),owner:a.staff.id,dueAt,...extra});
+  const pair=create('timing');
+  const onlyFood=create('shortage',{memberId:food});
+  const onlyRide=create('owner',{memberId:ride});
+  const later=create('outcome',{dueAt:dueAt+1});
+  const transition=(task,state)=>a.task({action:'task-state',id:task.id,revision:task.revision,state});
+  transition(pair,'done');
+  transition(onlyFood,'waiting');
+  transition(later,'canceled');
+  a.advance(10001);
+  const done=transition(onlyRide,'done');
+  a.act({action:'thread-end',id:thread.id,state:'closed'});
+  const all=report({from:dueAt,until:dueAt+1});
+  assert.equal(all.totals.requests,0);
+  assert.deepEqual(all.totals.tasks,{total:3,open:0,waiting:1,overdue:1,done:2,onTime:1,canceled:0});
+  assert.equal(all.plugins.find(p=>p.profile==='mobility').tasks.total,2);
+  assert.equal(all.plugins.find(p=>p.profile==='food').tasks.total,2);
+  assert.equal(report({profile:'food'}).totals.tasks.canceled,1);
+  assert.equal(report({profile:'mobility'}).totals.tasks.overdue,0);
+  assert.equal(report({profile:'health'}).totals.tasks.total,0);
+  assert.equal(report({direction:'incoming'}).totals.tasks,undefined);
+  assert.equal(report({until:dueAt}).totals.tasks.total,0);
+  const data=JSON.stringify(all)+reportCSV(all);
+  for(const privateField of [thread.id,pair.id,food,a.staff.id,a.staff.name,done.id])assert.ok(!data.includes(privateField));
+  assert.ok(reportCSV(all).includes('tasks_onTime'));
+});
+
+test('a pair inside one plugin contributes one task, including after a deadline edit',async t=>{
+  const a=trial(t);
+  const first=await a.draft('housing'),second=await a.draft('housing','second');
+  const thread=a.act(link([first,second]));
+  const input={action:'task-create',kind:'outcome',threadId:thread.id,key:randomUUID(),owner:a.staff.id,dueAt:a.now+5000};
+  const task=a.task(input);
+  const read=until=>a.as(a.staff,()=>operationsReport(a.nodes.desk,{action:'operations-report',profile:'housing',until}));
+  assert.equal(read(input.dueAt+1).plugins[0].tasks.total,1);
+  a.task({action:'task-assign',id:task.id,revision:1,owner:a.staff.id,dueAt:input.dueAt+6000});
+  assert.equal(read(input.dueAt+1).totals.tasks.total,0);
+  assert.equal(read(input.dueAt+6001).totals.tasks.open,1);
 });

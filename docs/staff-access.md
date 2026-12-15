@@ -21,7 +21,7 @@ Administrators can create accounts, assign roles, disable accounts, and replace 
 | Role | Authority within its own node |
 | --- | --- |
 | Viewer | Read local workflow state, match offers, inspect connection status |
-| Coordinator | Viewer access plus discovery, reservation drafts, coordination/reconciliation, cancellation, mock outcome delivery, handoff tracking and [shared follow-up tasks](coordination.md#phase-4-shared-follow-ups) |
+| Coordinator | Viewer access plus discovery, reservation drafts, coordination/reconciliation, cancellation, mock outcome delivery, handoff tracking [shared follow-up tasks](coordination.md#phase-4-shared-follow-ups) and [aggregate operational reports](plugins.md#phase-5-operational-reports) |
 | Approver | Coordinator access plus requester approval, supplier approval and delivery-run approval |
 | Administrator | Approver access plus staff, inventory visibility/publication and connector management |
 

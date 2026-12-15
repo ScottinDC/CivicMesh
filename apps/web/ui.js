@@ -1,3 +1,5 @@
+import {summarize} from './metrics.js';
+import {renderReports} from './reports.js';
 // Both the independent companion server and the local organization desk
 // mount this view. Only the transport knows how to authenticate the session.
 export function mountApp(root,app,request){
@@ -321,6 +323,14 @@ return task(async()=>{
   const pages=[];
   if(can('search'))pages.push([app.find??'Find '+app.name.toLowerCase(),app.title,()=>availability()]);
   if(can('activity'))pages.push([app.activity,app.activity,activity]);
+  if(can('activity'))pages.push(['Reports','Operational reports',()=>{
+    view('Operational reports','Grant activity · '+app.name);
+    const profiles=[{id:app.id,resources:grant.resources}];
+    return renderReports(panel,{el,profiles,grant:true,load:async filters=>{
+      const rows=await call('activity');
+      return summarize({profiles,rows,filters,at:Date.now(),local:can('workflow')});
+    }});
+  }]);
   if(can('preview'))pages.push([app.preview,app.preview,()=>availability(true)]);
   if(!pages.length)throw Error('Ask your administrator for search, preview or activity access.');
   for(const [title,id,fn] of pages){

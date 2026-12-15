@@ -1,3 +1,4 @@
+import {reportCommand} from './reporting.js';
 import {taskCommands} from './followups.js';
 import {pluginCommands} from '../app/management.js';
 import {reviewCommand} from './receipt-review.js';
@@ -28,7 +29,7 @@ export function saveInventory(node, {offer, revision}) {
 const id = z.string().uuid();
 const action = name => z.object({ action: z.literal(name), id }).strict();
 export const dashboardCommand = z.discriminatedUnion('action', [
-  ...pluginCommands,reviewCommand,
+  ...pluginCommands,reviewCommand,reportCommand,
   ...threadCommands,...taskCommands,
   z.object({action:z.literal('thread-list')}).strict(),
   reconcileCommand,
@@ -60,6 +61,9 @@ export const dashboardCommand = z.discriminatedUnion('action', [
 
 const assets = new Map([
   ['/plugins.js',['plugins.js','text/javascript; charset=utf-8']],
+  ['/reports.css',['../../apps/web/reports.css','text/css; charset=utf-8']],
+  ['/reports.js',['../../apps/web/reports.js','text/javascript; charset=utf-8']],
+  ['/metrics.js',['../../apps/web/metrics.js','text/javascript; charset=utf-8']],
   ['/plugin-ui.js',['../../apps/web/ui.js','text/javascript; charset=utf-8']],
   ['/plugin.css',['../../apps/web/style.css','text/css; charset=utf-8']],
   ...catalog.map(p=>['/plugins/'+p.id+'.js',['../../apps/web/'+p.id+'.js','text/javascript; charset=utf-8']]),

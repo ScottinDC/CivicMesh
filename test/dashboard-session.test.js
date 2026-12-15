@@ -1,3 +1,5 @@
+import {renderReports} from '../apps/web/reports.js';
+import {summarize} from '../apps/web/metrics.js';
 import {renderThreads} from '../public/federation/coordination.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,7 +28,7 @@ function setup(fetcher,{airtable=async()=>{},staff=async()=>{}}={}){
  }};
  const calls=[];
  let keyNumber=0;
- const context=vm.createContext({document,crypto:{randomUUID:()=> `synthetic-key-${++keyNumber}`},Date,console,renderThreads,renderWorkspace,renderAgenda,setInterval:()=>0,requestActions,offerUsable,createNeighborhood:()=>({clear(){},update(){},tick(){}}),renderAirtable:airtable,renderStaff:staff,fetch:async(url,options)=>{const command=JSON.parse(options.body);calls.push({command,credential:options.headers.Authorization});return fetcher(command,options);}});
+ const context=vm.createContext({document,crypto:{randomUUID:()=> `synthetic-key-${++keyNumber}`},Date,console,renderReports,renderThreads,renderWorkspace,renderAgenda,setInterval:()=>0,requestActions,offerUsable,createNeighborhood:()=>({clear(){},update(){},tick(){}}),renderAirtable:airtable,renderStaff:staff,fetch:async(url,options)=>{const command=JSON.parse(options.body);calls.push({command,credential:options.headers.Authorization});return fetcher(command,options);}});
  vm.runInContext(source+'\nthis.audit={run,lock,api,refresh,renderRuns,read:()=>({busy,generation,token,state})};',context);
  const login=async credential=>{get('token').value=credential;await get('unlock').onsubmit({preventDefault(){}});};
  return {get,all,document,calls,login,...context.audit};
@@ -215,6 +217,37 @@ test('follow-up controls review the target and assignee, filter, navigate and cl
  assert.deepEqual(app.calls.at(-2).command,{action:'task-state',id:'todo',revision:1,state:'done'});
  assert.match(root.textContent,/Shared follow-ups · 0/);
  assert.ok(find('Reopen task'));
+ app.lock();
+ assert.equal(root.textContent,'');
+});
+
+test('operations report filters are inclusive local dates and changing them removes prior downloads',async()=>{
+ const state=stateFor('Coordinator',['state','operations-report']);
+ const profiles=[...domains.keys()].map(id=>JSON.parse(readFileSync(new URL('../profiles/'+id+'.json',import.meta.url))));
+ const app=setup(async command=>{
+   if(command.action==='state')return response(state);
+   const {action,...filters}=command;
+   return response(summarize({at:state.now,profiles,rows:[],followups:[],filters}));
+ });
+ state.catalog=profiles;
+ await app.login('staff');
+ const root=app.get('reports');
+ assert.equal(root.hidden,false,app.get('notice').textContent);
+ const form=app.all(root).find(n=>n.tagName==='FORM');
+ const [profile,direction]=app.all(form).filter(n=>n.tagName==='SELECT');
+ profile.value='food';direction.value='outgoing';
+ const [first,last]=app.all(form).filter(n=>n.type==='date');
+ first.value='2026-03-08';last.value='2026-03-08';
+ await form.onsubmit({preventDefault(){}});
+ assert.deepEqual(app.calls.at(-1).command,{action:'operations-report',profile:'food',direction:'outgoing',
+   from:Date.parse('2026-03-08T00:00'),until:Date.parse('2026-03-09T00:00')});
+ assert.match(root.textContent,/Download CSV.*Download JSON/);
+ assert.match(root.textContent,/Staff follow-ups/);
+ form.oninput();
+ assert.doesNotMatch(root.textContent,/Download CSV/);
+ last.value='2026-03-07';
+ await form.onsubmit({preventDefault(){}});
+ assert.match(root.textContent,/on or after/);
  app.lock();
  assert.equal(root.textContent,'');
 });
