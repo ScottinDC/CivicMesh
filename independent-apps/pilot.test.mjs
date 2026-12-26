@@ -84,7 +84,7 @@ for(const app of Object.values(apps)){
     assert.deepEqual(calls[0],calls[1]);
     assert.deepEqual(Object.keys(calls[0]).sort(),['key','request']);
     assert.deepEqual(Object.keys(calls[0].request).sort(),['category','from','quantity','unit','until','zone']);
-    assert.equal(calls[0].request.category,app===apps.pickup?'prepared_meals':'gather:dinner');
+    assert.equal(calls[0].request.category,app.profile==='food'?'prepared_meals':'gather:dinner');
   });
 }
 
@@ -108,7 +108,7 @@ test('local HTTP requires same-origin forms and keeps team features behind a pri
   assert.doesNotMatch(await (await fetch(origin+'/team')).text(),/Lock team access/);
 });
 
-test('all three browser forms keep the visitor through post, redirect and cancellation',async()=>{
+test('all four browser forms keep the visitor through post, redirect and cancellation',async()=>{
   for(const app of Object.values(apps)){
     const {server}=createPilot(app);
     server.listen(0,'127.0.0.1');
@@ -126,7 +126,7 @@ test('all three browser forms keep the visitor through post, redirect and cancel
       assert.equal(booked.headers.get('location'),'/mine');
       const mine=async()=> (await fetch(origin+'/mine',{headers:{cookie}})).text();
       const receipt=await mine();
-      assert.match(receipt,/Reservation confirmed|Seat requested/);
+      assert.match(receipt,/Reservation confirmed|Seat requested|Prepaid with/);
       if(app===apps.pickup)assert.match(receipt,/2 bag/);
       const id=receipt.match(/name="id" value="([^"]+)"/)[1];
       assert.equal((await post('/mine',{action:'cancel',id})).status,303);

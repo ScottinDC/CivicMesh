@@ -1,7 +1,8 @@
 import {DatabaseSync} from 'node:sqlite';
 import {randomUUID,randomInt} from 'node:crypto';
+import {mealStore} from './prepaid/app.mjs';
 
-export function openPilot(app) {
+export function openPilot(app,clock=Date.now) {
   const db=new DatabaseSync(':memory:');
   const run=(sql,...args)=>db.prepare(sql).run(...args);
   const one=(sql,...args)=>db.prepare(sql).get(...args);
@@ -15,6 +16,7 @@ export function openPilot(app) {
     CREATE TABLE IF NOT EXISTS reports(event TEXT, guest TEXT, PRIMARY KEY(event,guest));
     CREATE TABLE IF NOT EXISTS needs(id TEXT PRIMARY KEY, input TEXT, reference TEXT);
   `);
+  if(app.id==='prepaid')return mealStore({db,run,one,all},clock);
   function add(owner,[place,title,note,capacity,price,hour],days,state){
     const start=new Date();
     start.setDate(start.getDate()+days);

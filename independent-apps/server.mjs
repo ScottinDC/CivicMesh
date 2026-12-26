@@ -7,16 +7,18 @@ import {render} from './views.mjs';
 import pickup from './pickup/app.mjs';
 import restaurant from './restaurant/app.mjs';
 import hosted from './hosted/app.mjs';
+import prepaid from './prepaid/app.mjs';
 
 const css=readFileSync(new URL('./style.css',import.meta.url));
-export const apps={pickup,restaurant,hosted};
+export const apps={pickup,restaurant,hosted,prepaid};
 
 // This is a separate organization request, never a customer's reservation.
 export async function partnerRequest(store,app,call,{event,amount}){
   const e=store.events().find(row=>row.id===event && row.state==='open');
-  if(!e||e.starts<=Date.now()||!Number.isInteger(+amount)||+amount<1||+amount>20)throw Error();
+  if(!e||e.selling===false||e.starts<=Date.now()||!Number.isInteger(+amount)||+amount<1||+amount>20)throw Error();
   const grant=await call('check');
   if(grant.profile!==app.profile || grant.version!==1 || grant.scopes.length!==1 || grant.scopes[0]!=='request')throw Error();
+  if(app===prepaid && !store.events().some(row=>row.id===event && row.selling))throw Error();
   const input={key:randomUUID(),request:{category:app.category,unit:app.unit,zone:'Alameda',
     quantity:+amount,from:e.starts,until:e.starts+3600000}};
   store.run('INSERT OR IGNORE INTO needs VALUES(?,?,NULL)',e.id,JSON.stringify(input));
@@ -61,7 +63,7 @@ export function createPilot(app,{call,store=openPilot(app)}={}){
           if(!call||!session.staff)throw Error();
           session.note=await partnerRequest(store,app,call,input);
         }else{
-          session.note=store.change(user,session.staff,input);
+          session.note=store.change(user,session.staff,input,!call);
         }
         res.setHeader('Location',input.action==='book'?'/mine':req.url);
         return end(303,'');
@@ -88,7 +90,7 @@ export function createPilot(app,{call,store=openPilot(app)}={}){
 
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href){
   const app=Object.hasOwn(apps,process.argv[2]) && apps[process.argv[2]];
-  if(!app)throw Error('Choose pickup, restaurant or hosted');
+  if(!app)throw Error('Choose pickup, restaurant, hosted or prepaid');
   const token=process.env[app.id.toUpperCase()+'_REQUEST_TOKEN'];
   const call=token?(await import('../src/app/scoped.js')).scopedClient({token}):undefined;
   const {server,key}=createPilot(app,{call});

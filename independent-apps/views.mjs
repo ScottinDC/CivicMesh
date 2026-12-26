@@ -1,3 +1,4 @@
+import {mealView} from './prepaid/views.mjs';
 import {illustration} from './art.mjs';
 
 const escape=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
@@ -40,15 +41,20 @@ export function render(app,store,path,user,staff,connected,message=''){
       ${live&&['requested','invited','confirmed'].includes(b.state)?form('cancel',b.state==='invited'?'Decline':'Cancel reservation',id,'quiet'):''}
       ${hosted&&live?report(e):''}</article>`;
   }
-  function manage(e){
+  function partnerForm(e){
+    if(!connected || !staff || e.selling===false)return '';
     const event=hidden('event',e.id);
-    const reservations=store.all("SELECT * FROM bookings WHERE event=? AND state NOT IN ('used','canceled')",e.id);
     const pending=store.one('SELECT * FROM needs WHERE id=?',e.id);
-    const partner=connected&&staff&&e.state==='open'&&e.starts>Date.now()?
+    return e.state==='open'&&e.starts>Date.now()?
       `<details><summary>Request separate partner capacity</summary>
       <p>One organization request for this time in Alameda. Only the amount, area, resource and time go to CivicMesh. Track it on the staff desk.</p>
       ${pending?.reference?`<p>Request ${escape(pending.reference.slice(0,8))} saved</p>`:
       form('partners',pending?'Retry request':'Submit for review',event+(pending?hidden('amount',JSON.parse(pending.input).request.quantity):select(app.unit+'s','amount',numbers(20))))}</details>`:'';
+  }
+  function manage(e){
+    const event=hidden('event',e.id);
+    const reservations=store.all("SELECT * FROM bookings WHERE event=? AND state NOT IN ('used','canceled')",e.id);
+    const partner=partnerForm(e);
     return `<article><h2>${e.title}</h2>${when(e)}<p>${e.place} · ${e.state} · ${e.left} of ${e.capacity} available</p>
       ${e.state==='paused'?'<p>Reported. Reservations canceled and location hidden.</p>':''}
       ${e.state==='review'&&staff&&!host(e)?form('approve','Approve demo dinner',event):''}
@@ -62,7 +68,9 @@ export function render(app,store,path,user,staff,connected,message=''){
       ${partner}${e.state!=='closed'?form('close',hosted?'Close dinner':'Close listing',event,'quiet'):''}</article>`;
   }
   let main='';
-  if(path==='/'){
+  if(app.id==='prepaid' && (path!=='/team'||staff)){
+    main=mealView({store,events,own,path,user,connected,partnerForm},{form,hidden,select,when,fmt,empty,illustration});
+  }else if(path==='/'){
     const open=events.filter(e=>e.state==='open' && e.starts+(pickup?3600000:0)>Date.now());
     main=`<h1>${app.title}</h1><p class="intro">${app.intro}</p><div class="list">${open.map(listing).join('')||empty('No upcoming openings. Check again later.')}</div>`;
   }else if(path==='/mine'){
