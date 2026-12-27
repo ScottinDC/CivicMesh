@@ -1,12 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { z } from 'zod';
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { initializeOne, loadConfig } from '../src/federation/config.js';
 import { FederationNode } from '../src/federation/node.js';
 import { matchOffers } from '../src/federation/logistics.js';
-import { appOffer, appRequest, appReservation, appOutcome, profileSchema, APP_CONTRACT } from '../src/app/contract.js';
+import { appOffer, appRequest, appReservation, appOutcome, profileSchema, APP_CONTRACT,
+  appOfferSchema, appRequestSchema, appReservationSchema, appOutcomeSchema } from '../src/app/contract.js';
 import { createAppClient } from '../src/app/client.js';
 import { createPeerCard, inspectPeerCard } from '../src/federation/peer-card.js';
 import { bootstrapStaff } from '../src/federation/staff.js';
@@ -15,6 +17,33 @@ import { previewFileImport, applyFileImport } from '../src/federation/file-impor
 
 const food = JSON.parse(readFileSync(new URL('../profiles/food.json', import.meta.url), 'utf8'));
 const housing = JSON.parse(readFileSync(new URL('../profiles/housing.json', import.meta.url), 'utf8'));
+
+test('app v1 still agrees with the five published schemas', () => {
+  assert.equal(APP_CONTRACT, 'civicmesh-app/1');
+  const schemas = {profile:profileSchema, offer:appOfferSchema, request:appRequestSchema,
+    reservation:appReservationSchema, outcome:appOutcomeSchema};
+  for (const [name, schema] of Object.entries(schemas)) {
+    const path = new URL('../schemas/app-v1/' + name + '.schema.json', import.meta.url);
+    assert.deepEqual(z.toJSONSchema(schema), JSON.parse(readFileSync(path, 'utf8')), name);
+  }
+});
+
+test('a new domain uses the same bounded request without supplier or personal fields', async t => {
+  const { supplier, requester } = pair(t);
+  const profile = {contract:APP_CONTRACT, id:'language', version:1,
+    resources:[{category:'language:interpretation', unit:'hour', label:'Interpretation'}]};
+  const from = Date.now() + 60000, until = from + 3600000;
+  const resource = {category:'language:interpretation', unit:'hour', quantity:1, zone:'West'};
+  const {request} = appRequest(profile, {...resource, from, until});
+  for (const extra of [{peer:supplier.id}, {offerId:'source'}, {clientName:'example'}, {unit:'bed'}])
+    assert.throws(() => appRequest(profile, {...request, ...extra}));
+  supplier.publishOffer(appOffer(profile, {...resource, id:'allocation', availableFrom:from, availableUntil:until,
+    visibility:'network', audience:{peers:[requester.id],groups:[]}}).offer);
+  await requester.sync(supplier.id);
+  assert.equal(matchOffers(requester, request).length, 1);
+  for (const change of [{quantity:2}, {zone:'East'}, {from:until, until:until+1000}])
+    assert.deepEqual(matchOffers(requester, {...request, ...change}), []);
+});
 
 function pair(t) {
   const root = mkdtempSync(join(tmpdir(), 'cm-app-contract-'));
