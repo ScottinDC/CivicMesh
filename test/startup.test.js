@@ -27,7 +27,7 @@ test('default startup serves the selected independent node and CLI preserves tim
   const owner=new FederationNode(loadConfig(join(root,'harbor','node.json')));
   const requester=new FederationNode(loadConfig(path),{transport:async(_,message)=>owner.receive(message)});
   env.CIVICMESH_STAFF_TOKEN=bootstrapStaff(requester,'Test administrator').credential;
-  try{owner.publishOffer({id:'timed',category:'prepared_meals',unit:'meal',quantity:10,zone:'Alameda',availableFrom:now,availableUntil:now+3600000});await requester.sync('harbor');}finally{requester.close();owner.close();}
+  try{owner.publishOffer({visibility:'network',id:'timed',category:'prepared_meals',unit:'meal',quantity:10,zone:'Alameda',availableFrom:now,availableUntil:now+3600000});await requester.sync('harbor');}finally{requester.close();owner.close();}
   child=fork(entry,['garden'],{env,stdio:['ignore','ignore','ignore','ipc']});
   const [ready]=await once(child,'message',{signal:AbortSignal.timeout(10000)});assert.equal(ready.node,'garden');
   const response=await fetch(`http://127.0.0.1:${config.port}/health`);assert.equal((await response.json()).node,'garden');

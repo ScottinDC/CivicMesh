@@ -9,7 +9,7 @@ import {matchOffers,proposeRun,approveRun,pickupRun,deliverRun,cancelRun} from '
 async function fixture(fn){
  const root=mkdtempSync(join(tmpdir(),'cm-logistics-'));const nodes={};let now=Date.now(),offline=false;
  try{initialize(root,19900);for(const id of ['harbor','garden','wheels'])nodes[id]=new FederationNode(loadConfig(join(root,id,'node.json')),{clock:()=>now,transport:async(peer,request)=>{if(offline)throw new Error('Offline');return nodes[peer].receive(request);}});
- const publish=(id,category,unit)=>nodes[id].publishOffer({id:'test-'+id,category,unit,quantity:10,zone:'Alameda',availableFrom:now-1000,availableUntil:now+3600000});
+ const publish=(id,category,unit)=>nodes[id].publishOffer({visibility:'network',id:'test-'+id,category,unit,quantity:10,zone:'Alameda',availableFrom:now-1000,availableUntil:now+3600000});
  publish('garden','prepared_meals','meal');publish('wheels','transport','trip');
  const reserve=async(peer,qty,key)=>{await nodes.harbor.sync(peer);const i=nodes.harbor.prepare(peer,'test-'+peer,qty,key);nodes.harbor.approveIntent(i.id);await nodes.harbor.act(i.id);nodes[peer].approveReservation(i.id);await nodes.harbor.act(i.id);return i.id;};
  const food=await reserve('garden',4,'food'),trip=await reserve('wheels',1,'trip');

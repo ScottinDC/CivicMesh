@@ -66,6 +66,8 @@ Transfer only the signed file through an authorized channel. Each side verifies 
 
 ### 3. Limit sharing across groups
 
+Federated offer previews and publications default to `private` when `visibility` is omitted, including updates. For an allocation intended for the pantry, include both `"visibility":"network"` and `"audience":{"peers":["pantry"],"groups":[]}` in the offer. Check these fields in the preview before approving it. If you change them, generate a fresh preview and use its new fingerprint.
+
 Set `"groups":{"food":["pantry"],"regional":["pantry","rides"]}` in the supplier’s node.json and restart. Add `"audience":{"peers":[],"groups":["food"]}` to a network offer or reviewed allocation row. A pinned peer must appear directly or in a named group. Empty lists share with nobody. Omitting audience retains the legacy all-pinned-peers behavior. Private offers stay local. Use opaque IDs. Cached summaries can persist until their two-minute expiry. The owner rechecks access before holds and commits.
 
 Forward an array of signed cards by file and run `node examples/peer-card.js bundle cards.json`. Conflicting keys or endpoints within the bundle fail. Compare each candidate with existing pins and independently verify its fingerprint. Inspection grants no trust. No online relay is required.

@@ -192,6 +192,10 @@ Example shape; replace timestamps with a future UTC window in epoch milliseconds
 }
 ```
 
+**Migration for existing publishers.** Federated offers now default to `private`. Earlier versions shared offers when publishers omitted `visibility`. To keep sharing, send `"visibility": "network"` on every publish and update. Include an `audience` to limit which trusted peers can see the offer. An audience alone never enables sharing.
+
+Existing stored offers keep their visibility until edited. Republishing a shared offer without `visibility` makes it private. Peers may retain the previous snapshot until the next successful sync or its expiry. File imports still require an explicit visibility value.
+
 The operator's node owns the offer; input cannot impersonate another owner. Allocated offer terms cannot be overwritten; create a new offer instead. Withdrawal stops new discovery/proposals but does not cancel existing approved holds or commitments.
 
 | Application | Reusable foundation | Additional work |

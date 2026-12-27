@@ -20,7 +20,7 @@ export const reservationWindowSchema = z.object({ from: timestamp, until: timest
 export const offerInputSchema = z.object({
   audience: z.object({ peers: z.array(nodeId).max(100), groups: z.array(nodeId).max(50) }).strict().optional(),
   id: recordId, category, unit, quantity: z.number().int().positive().max(100000), zone,
-  availableFrom: timestamp, availableUntil: timestamp, visibility: z.enum(['network', 'private']).default('network')
+  availableFrom: timestamp, availableUntil: timestamp, visibility: z.enum(['network', 'private']).default('private')
 }).strict().refine(v => v.availableUntil > v.availableFrom && validResource(v.category, v.unit), 'Invalid time window or category/unit mapping');
 export const operationSchema = z.enum(['community','introduction','app-package','food-board','food-receipt','availability', 'reserve', 'status', 'commit', 'cancel', 'fulfill']);
 export const termsSchema = z.object({

@@ -75,7 +75,7 @@ test('organizations initialize their own unseeded nodes and coordinate using pin
     nodes.set(self.id, node);
   }
   const supplier = nodes.get(south.id), requester = nodes.get(north.id), now = Date.now();
-  supplier.publishOffer({ id: 'pantry-batch', category: 'pantry_boxes', unit: 'box', quantity: 5, zone: 'Alameda', availableFrom: now, availableUntil: now + 3600000 });
+  supplier.publishOffer({visibility:'network', id: 'pantry-batch', category: 'pantry_boxes', unit: 'box', quantity: 5, zone: 'Alameda', availableFrom: now, availableUntil: now + 3600000 });
   await requester.sync(south.id);
   const intent = requester.prepare(south.id, 'pantry-batch', 2, 'first-batch');
   requester.approveIntent(intent.id);
@@ -255,12 +255,12 @@ test('federation: persisted snapshot sequence increases after owner restart', as
 test('federation adaptability: dining seats and bulk meal quantities use the same signed reservation lifecycle', async t => {
   const n = network(t);
   for (const [category, unit, quantity] of [['dining_seats', 'seat', 2], ['meal_batch', 'meal', 50]]) {
-    n.garden.publishOffer({ id: category, category, unit, quantity, zone: 'Alameda', availableFrom: n.now(), availableUntil: n.now() + 3600000 });
+    n.garden.publishOffer({visibility:'network', id: category, category, unit, quantity, zone: 'Alameda', availableFrom: n.now(), availableUntil: n.now() + 3600000 });
     await n.harbor.sync('garden'); const i = n.harbor.prepare('garden', category, quantity, category); n.harbor.approveIntent(i.id);
     assert.equal((await n.harbor.act(i.id)).status, 'proposed'); n.garden.approveReservation(i.id);
     assert.equal((await n.harbor.act(i.id)).status, 'committed'); assert.equal((await n.harbor.act(i.id, 'fulfill')).status, 'fulfilled');
     assert.equal(n.garden.used(category), quantity);
-    assert.throws(() => n.garden.publishOffer({ id: category, category, unit, quantity, zone: 'Alameda', availableFrom: n.now(), availableUntil: n.now() + 3600000 }), /allocated stock/);
+    assert.throws(() => n.garden.publishOffer({visibility:'network', id: category, category, unit, quantity, zone: 'Alameda', availableFrom: n.now(), availableUntil: n.now() + 3600000 }), /allocated stock/);
   }
 });
 test('federation security: publishing rejects private data and mismatched resource units', t => {
@@ -299,7 +299,7 @@ test('federation security: boolean approval cannot authorize an outgoing reserva
 
 test('explicit reservation windows survive approval, restart and immutable retries', async t => {
   const n = network(t), now = n.now();
-  n.garden.publishOffer({id:'timed',category:'prepared_meals',unit:'meal',quantity:10,zone:'Alameda',availableFrom:now,availableUntil:now+3600000});
+  n.garden.publishOffer({visibility:'network',id:'timed',category:'prepared_meals',unit:'meal',quantity:10,zone:'Alameda',availableFrom:now,availableUntil:now+3600000});
   await n.harbor.sync('garden');
   const window = {from:now+600000,until:now+1200000};
   const i = n.harbor.prepare('garden','timed',1,'timed-key',window);

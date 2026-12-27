@@ -41,8 +41,36 @@ function availabilityPeers(t) {
     }, now);
   } });
   nodes.farm.publishOffer({ id: offer.id, category: offer.category, unit: offer.unit, quantity: 5, zone: offer.zone, availableFrom: now, availableUntil: offer.availableUntil, visibility: 'network' });
-  return { pantry: nodes.pantry, respondWith(result) { response = result; } };
+  return { farm: nodes.farm, pantry: nodes.pantry, respondWith(result) { response = result; } };
 }
+
+test('omitted visibility keeps a new offer local even with an explicit audience', async t => {
+  const { farm, pantry } = availabilityPeers(t);
+  const local = farm.publishOffer({
+    id: 'local', category: 'produce', unit: 'kg', quantity: 2, zone: offer.zone,
+    availableFrom: now, availableUntil: offer.availableUntil, audience: { peers: ['pantry'], groups: [] }
+  });
+  assert.equal(local.visibility, 'private');
+  assert.deepEqual((await pantry.sync('farm')).offers.map(o => o.id), [offer.id]);
+});
+
+test('network sharing respects the audience and an update must opt in again', async t => {
+  const { farm, pantry } = availabilityPeers(t);
+  const input = {
+    id: offer.id, category: offer.category, unit: offer.unit, quantity: 3, zone: offer.zone,
+    availableFrom: now, availableUntil: offer.availableUntil
+  };
+  farm.publishOffer({ ...input, visibility: 'network', audience: { peers: [], groups: [] } });
+  assert.deepEqual((await pantry.sync('farm')).offers, []);
+
+  const targeted = { ...input, audience: { peers: ['pantry'], groups: [] } };
+  farm.publishOffer({ ...targeted, visibility: 'network' });
+  assert.deepEqual((await pantry.sync('farm')).offers.map(o => o.id), [offer.id]);
+
+  farm.publishOffer(targeted);
+  assert.deepEqual((await pantry.sync('farm')).offers, []);
+  assert.equal(farm.store.get('offers', offer.id).visibility, 'private');
+});
 
 test('a trusted peer with an invalid food unit cannot replace a valid cached snapshot', async t => {
   const { pantry, respondWith } = availabilityPeers(t);
