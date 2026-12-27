@@ -40,7 +40,7 @@ export const availabilitySchema = z.object({
     id: recordId, owner: nodeId, category, unit, zone,
     remaining: z.number().int().nonnegative(), availableFrom: timestamp, availableUntil: timestamp,
     revision: z.number().int().positive(), observedAt: timestamp
-  }).strict()).max(1000)
+  }).strict().refine(v => validResource(v.category, v.unit), 'Invalid category/unit mapping')).max(1000)
 }).strict();
 export const envelopeSchema = z.object({
   protocol: z.literal('civicmesh-federation/0.1'), id: z.string().uuid(), issuer: nodeId, audience: nodeId,
