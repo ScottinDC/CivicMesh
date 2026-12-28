@@ -10,7 +10,8 @@ export function privateRead(path, max = 65536) {
   return readFileSync(path);
 }
 export class OAuthStore {
-  constructor(directory, organization) {
+  constructor(directory, organization, maxBytes = 65536) {
+    this.maxBytes = maxBytes;
     this.directory = directory; this.organization = organization;
     mkdirSync(directory, { recursive: true, mode: 0o700 });
     const s = lstatSync(directory);
@@ -21,7 +22,7 @@ export class OAuthStore {
     this.key = privateRead(this.keyPath, 32); if (this.key.length !== 32) throw new Error('Invalid vault key');
   }
   read() {
-    let raw; try { raw = privateRead(this.path); } catch (e) { if (e.code === 'ENOENT') return { generation: 0 }; throw e; }
+    let raw; try { raw = privateRead(this.path,this.maxBytes); } catch (e) { if (e.code === 'ENOENT') return { generation: 0 }; throw e; }
     const envelope = JSON.parse(raw); const decipher = createDecipheriv('aes-256-gcm', this.key, Buffer.from(envelope.iv, 'base64'));
     decipher.setAAD(Buffer.from(`civicmesh:airtable:${this.organization}`)); decipher.setAuthTag(Buffer.from(envelope.tag, 'base64'));
     return JSON.parse(Buffer.concat([decipher.update(Buffer.from(envelope.data, 'base64')), decipher.final()]).toString());
@@ -41,7 +42,9 @@ export class OAuthStore {
     const data = Buffer.concat([cipher.update(JSON.stringify(value)), cipher.final()]);
     const temporary = `${this.path}.${randomBytes(12).toString('hex')}.tmp`;
     try {
-      writeFileSync(temporary, JSON.stringify({ iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), data: data.toString('base64') }), { flag: 'wx', mode: 0o600 });
+      const encoded = JSON.stringify({ iv: iv.toString('base64'), tag: cipher.getAuthTag().toString('base64'), data: data.toString('base64') });
+      if (Buffer.byteLength(encoded) > this.maxBytes) throw new Error('Connection storage limit');
+      writeFileSync(temporary, encoded, { flag: 'wx', mode: 0o600 });
       const file = openSync(temporary, 'r');
       try { fsyncSync(file); } finally { closeSync(file); }
       renameSync(temporary, this.path);
